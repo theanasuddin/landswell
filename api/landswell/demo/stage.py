@@ -39,6 +39,7 @@ from landswell.db.models import (
     Profile,
     SavedSearch,
     ScoutedJob,
+    Sheet,
     Task,
     WritingSample,
 )
@@ -57,6 +58,7 @@ from landswell.demo.story import (
     PAPERS,
     SAVED_LATELY,
     SEARCHES,
+    SHEETS,
     SIGNATURE,
     Ad,
     Mailed,
@@ -127,6 +129,7 @@ async def set_the_stage(session: AsyncSession, today: date) -> None:
     for title, text in HER_TEXTS:
         await add_sample(session, DEMO_PERSON, title, text)
     session.add_all(_her_papers(today))
+    session.add_all(_her_sheets(today))
     jobs = await _put_up_ads(session, today)
     await _tell_about_employers(session, today)
     applications = {
@@ -163,6 +166,7 @@ async def _tidy_up(session: AsyncSession) -> None:
         (SavedSearch, None),
         (WritingSample, None),
         (Attachment, None),
+        (Sheet, None),
         (EmployerPerson, None),
         (CvVersion, None),
         (AgentRun, old_run),
@@ -186,6 +190,19 @@ def _her_papers(today: date) -> Iterator[Attachment]:
             updated_at=added,
             checked_at=added,
             **read[paper.name],
+        )
+
+
+def _her_sheets(today: date) -> Iterator[Sheet]:
+    for sheet in SHEETS:
+        when = moment(today, sheet.days, sheet.at)
+        yield Sheet(
+            user_id=DEMO_PERSON,
+            kind=sheet.kind,
+            title=sheet.title,
+            content=sheet.content.model_dump(mode="json"),
+            created_at=when,
+            updated_at=when,
         )
 
 

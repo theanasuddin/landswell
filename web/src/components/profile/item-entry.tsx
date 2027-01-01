@@ -19,8 +19,8 @@ export function EntryMenu({
   name,
   isFirst,
   isLast,
-  isOnCv,
-  disabled,
+  isOnCv = true,
+  disabled = false,
   onMove,
   onKeepOff,
   onRemove,
@@ -28,8 +28,8 @@ export function EntryMenu({
   name: string;
   isFirst: boolean;
   isLast: boolean;
-  isOnCv: boolean;
-  disabled: boolean;
+  isOnCv?: boolean;
+  disabled?: boolean;
   onMove: (step: -1 | 1) => void;
   onKeepOff?: (off: boolean) => void;
   onRemove: () => void;

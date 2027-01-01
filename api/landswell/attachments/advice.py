@@ -16,16 +16,19 @@ from typing import Any
 from landswell.attachments.asked import Ask, Asked, Wanted
 from landswell.attachments.kinds import AttachmentKind, Called, joined, label
 from landswell.attachments.recognise import language_tested, level_of_degree
-from landswell.db.models import Attachment
+from landswell.db.models import Attachment, Sheet
 from landswell.reading.language_names import LANGUAGE_NAMES
 from landswell.reading.skills import find_skills, with_implied
 from landswell.sources.text import fold
 
 # In the order they go out, and how many of each are enough.
 AT_MOST: Mapping[AttachmentKind, int] = {
+    "statement": 3,
+    "projects": 1,
     "work_certificate": 3,
     "diploma": 1,
     "transcript": 1,
+    "references": 1,
     "reference": 2,
     "language": 2,
     "certificate": 3,
@@ -34,12 +37,13 @@ AT_MOST: Mapping[AttachmentKind, int] = {
 }
 # What answers each thing that an ad can ask for.
 _ANSWERS: Mapping[Wanted, tuple[AttachmentKind, ...]] = {
-    "work_sample": ("work_sample",),
+    "work_sample": ("projects", "work_sample"),
     "transcript": ("transcript",),
     "diploma": ("diploma",),
     "work_certificate": ("work_certificate",),
     "certificate": ("work_certificate", "diploma", "certificate"),
-    "reference": ("reference",),
+    "reference": ("references", "reference"),
+    "statement": ("statement",),
 }
 # Where a complete application has certificates in it
 _WITH_CERTIFICATES = frozenset({"DE", "AT", "CH"})
@@ -71,7 +75,7 @@ class Job:
 class Said:
     """What we'd do with one document, and why."""
 
-    paper: Attachment
+    paper: Attachment | Sheet
     suggested: bool
     why: str
 
@@ -84,9 +88,15 @@ class Missing:
     line: str
     optional: bool
     how: str
+    # What the ad calls it: "Research plan"
+    named: str = ""
 
 
-def called(paper: Attachment) -> Called:
+def called(paper: Attachment | Sheet, *, for_whom: bool = True) -> Called:
+    """`for_whom` is whether the name of a file says which employer it was made for."""
+    if isinstance(paper, Sheet):
+        company = paper.company if for_whom else None
+        return Called(paper.kind, title=paper.title, company=company)  # type: ignore[arg-type]
     return Called(
         paper.kind,  # type: ignore[arg-type]
         title=paper.title,
@@ -95,19 +105,27 @@ def called(paper: Attachment) -> Called:
     )
 
 
-def sorted_out(asked: Asked, job: Job, papers: Collection[Attachment]) -> list[Said]:
+def sorted_out(asked: Asked, job: Job, papers: Collection[Attachment | Sheet]) -> list[Said]:
     """All of them, in the order in which they'd go out."""
     wanted: dict[str, Ask] = {}
     for ask in asked.documents:
         for kind in _ANSWERS.get(ask.what, ()):
             wanted.setdefault(kind, ask)
     seen: Counter[str] = Counter()
+    has_sample = any(paper.kind == "work_sample" for paper in papers)
     result: list[Said] = []
     for paper in in_order(papers):
         seen[paper.kind] += 1
         enough = seen[paper.kind] > AT_MOST[paper.kind]  # type: ignore[index]
         ask = wanted.get(paper.kind)
-        if ask and enough:
+        if isinstance(paper, Sheet) and paper.application_id:
+            said = Said(paper, True, "You made it for this job.")
+        elif ask and paper.kind == "statement" and not _is_what_they_want(paper, ask):
+            named = ask.named.lower() or "text of your own"
+            said = Said(paper, False, f"The ad asks for a {named}. Send this if it is one.")
+        elif ask and paper.kind == "projects" and has_sample:
+            said = Said(paper, False, "The ad asks for your work, and a sample shows more of it.")
+        elif ask and enough:
             said = Said(paper, False, "The ones above it say more, and nobody reads them all.")
         elif ask:
             why = "The ad says you can add it." if ask.optional else "The ad asks for it."
@@ -123,10 +141,23 @@ def sorted_out(asked: Asked, job: Job, papers: Collection[Attachment]) -> list[S
     return result
 
 
-def in_order(papers: Collection[Attachment]) -> list[Attachment]:
-    """Work certificates first, then studies, and the newest of each kind in front."""
+def _is_what_they_want(paper: Attachment | Sheet, ask: Ask) -> bool:
+    """Whether a text is the one that the ad names. A short bio is no research plan. Finnish
+    words have other ends in an ad than in a title."""
+    wanted = {word[:_ALIKE] for word in fold(ask.named).split() if word not in _SAY_LITTLE}
+    return any(word[:_ALIKE] in wanted for word in fold(paper.title or "").split())
+
+
+# "A personal statement" and "a research statement" have only these in common.
+_SAY_LITTLE = {"a", "an", "and", "of", "statement", "plan", "portfolio", "list"}
+_ALIKE = 8
+
+
+def in_order[Paper: Attachment | Sheet](papers: Collection[Paper]) -> list[Paper]:
+    """What they wrote themselves, then work certificates and studies, and the newest of each
+    kind in front. What was made for this job comes before the rest of its kind."""
     kinds = list(AT_MOST)
-    newest = sorted(papers, key=lambda paper: paper.issued_on or "", reverse=True)
+    newest = sorted(papers, key=_day_on, reverse=True)
     # A master's degree says more than a course certificate from last week.
     degrees = sorted(
         newest,
@@ -136,10 +167,16 @@ def in_order(papers: Collection[Attachment]) -> list[Attachment]:
     return sorted(degrees, key=lambda paper: kinds.index(paper.kind))  # type: ignore[arg-type]
 
 
-def to_take_along(papers: Collection[Attachment]) -> list[Attachment]:
+def _day_on(paper: Attachment | Sheet) -> str:
+    if isinstance(paper, Sheet):
+        return "for this job" if paper.application_id else ""
+    return paper.issued_on or ""
+
+
+def to_take_along[Paper: Attachment | Sheet](papers: Collection[Paper]) -> list[Paper]:
     """What to have on paper at an interview, whatever went out with the application."""
     seen: Counter[str] = Counter()
-    result: list[Attachment] = []
+    result: list[Paper] = []
     for paper in in_order(papers):
         seen[paper.kind] += 1
         # Nobody knows yet what the others are.
@@ -152,6 +189,9 @@ _LATER = "The ad doesn't ask for it. Have it with you at the interview."
 _WHY_NOT: Mapping[str, str] = {
     "work_sample": "The ad doesn't ask for it. A link on your CV does the same.",
     "reference": "The ad doesn't ask for it. Offer it when you talk.",
+    "references": "The ad doesn't ask for it. Hand it over when they do, often after an interview.",
+    "projects": "The ad doesn't ask for it. Your CV names the most important ones.",
+    "statement": "The ad doesn't ask for it.",
     "other": "Say what it is, and we can tell whether it helps.",
 }
 
@@ -162,8 +202,10 @@ def _usual_there(job: Job) -> str:
     return f"Employers in {joined(there)} expect it."
 
 
-def _proves(paper: Attachment, job: Job) -> str | None:
+def _proves(paper: Attachment | Sheet, job: Job) -> str | None:
     """Why it helps, when it shows something that the ad can't do without."""
+    if isinstance(paper, Sheet):
+        return None
     text = "\n".join(filter(None, (paper.title, paper.plain_text)))
     if paper.kind == "language":
         code = language_tested(text)
@@ -195,15 +237,16 @@ _HOW: Mapping[Wanted, str] = {
     "work_certificate": "Ask the employer you worked for. In Finland you can do that for ten years "
     "after you left.",
     "certificate": "Add the ones that show what this ad asks for.",
-    "reference": "Ask someone you've worked with. On your profile, their name and number can go "
-    "under a heading of their own.",
-    "work_sample": "Put a link to your work on your profile, or add a sample here.",
+    "reference": "Ask someone you've worked with, and put them on a list of references.",
+    "work_sample": "Put a link to your work on your profile, make a sheet with your best projects, "
+    "or add a sample.",
+    "statement": "Write it here, or add a file.",
 }
 
 
 def missing(
     asked: Asked,
-    papers: Collection[Attachment],
+    papers: Collection[Attachment | Sheet],
     *,
     in_finland: bool,
     links: Sequence[str],
@@ -211,12 +254,14 @@ def missing(
 ) -> list[Missing]:
     """`links` and `headings` are on their CV, and can answer a question for a portfolio or for
     references. More of it helps then, but nothing is missing."""
-    kinds = {paper.kind for paper in papers}
     named = any(re.search(r"referen|suosittel", fold(heading)) for heading in headings)
     result: list[Missing] = []
     for ask in asked.documents:
         answers = _ANSWERS.get(ask.what)
-        if answers is None or kinds & set(answers):
+        if answers is None or any(
+            paper.kind in answers and (ask.what != "statement" or _answers(paper, ask))
+            for paper in papers
+        ):
             continue
         optional = ask.optional
         how = _AT_HOME_IN_FINLAND if ask.what == "transcript" and in_finland else _HOW[ask.what]
@@ -224,8 +269,13 @@ def missing(
             optional, how = True, "The links on your CV show some already."
         elif ask.what == "reference" and named:
             optional, how = True, "Your CV names some already."
-        result.append(Missing(ask.what, ask.line, optional, how))
+        result.append(Missing(ask.what, ask.line, optional, how, ask.named))
     return result
+
+
+def _answers(paper: Attachment | Sheet, ask: Ask) -> bool:
+    made_for_it = isinstance(paper, Sheet) and paper.application_id is not None
+    return made_for_it or _is_what_they_want(paper, ask)
 
 
 # What to look at before it goes out

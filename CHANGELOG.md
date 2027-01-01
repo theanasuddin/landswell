@@ -73,6 +73,13 @@ New:
 - Keep several versions of your CV, such as one for data jobs and one for backend jobs. Make one out of a CV
   that you've got ready for a job, or start a new one under Documents. When you save a job, its CV starts from
   the version for that kind of work.
+- Make the other documents that an employer asks for: a list of references, a sheet with your best projects, or a
+  text such as a research plan or a short bio. They have the design of your CV and a proper file name, and no
+  language model reads them.
+- "What to send" offers to make what's missing, with the headings that a research plan or a teaching portfolio
+  usually has. It reminds you to ask the people on your list of references first.
+- Turn an answer to a question into a document of its own.
+- When an ad asks for a motivation letter, the file is called that.
 - Type your skills in the order you want them on a CV, and leave some out.
 - Dates on your CV can be in numbers: "08/2024" instead of "Aug 2024".
 - Before you send, Landswell tells you when your letter names something that the CV for that job leaves out.

@@ -139,6 +139,28 @@ async def test_her_documents(visit: Visit) -> None:
 
 
 @pytest.mark.db
+async def test_what_she_made_besides(visit: Visit) -> None:
+    mira = await visit()
+
+    sheets = (await mira.done("GET", "/sheets"))["items"]
+
+    assert {sheet["name"]: sheet["says"] for sheet in sheets} == {
+        "Mira-Lind-References": "2 people",
+        "Mira-Lind-Selected-Projects": "1 project, 1 job",
+    }
+    projects = next(sheet for sheet in sheets if sheet["kind"] == "projects")
+    sheet = await mira.done("GET", f"/sheets/{projects['id']}")
+    # She left one of the four points out.
+    job = next(each for each in sheet["content"]["chosen"] if each["left_out"])
+    picked = next(each for each in sheet["to_pick"] if each["key"] == job["key"])
+    assert (len(picked["points"]), len(job["left_out"])) == (4, 1)
+    assert set(job["left_out"]) < set(picked["points"])
+    # What a visitor does with it is theirs alone.
+    assert (await mira.ask("DELETE", f"/sheets/{sheet['id']}")).status_code == 204
+    assert len((await (await visit()).done("GET", "/sheets"))["items"]) == 2
+
+
+@pytest.mark.db
 async def test_what_they_offer(visit: Visit) -> None:
     mira = await visit()
     papers = await _papers(mira)

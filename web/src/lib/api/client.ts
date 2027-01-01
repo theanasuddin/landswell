@@ -64,6 +64,18 @@ export type AttachmentInput = Schemas["AttachmentIn"];
 export type FactsInput = Partial<Schemas["FactsIn"]>;
 /** A place on a page, in parts of its width and height. */
 export type Spot = Schemas["SpotOut"];
+/** A document that someone makes here besides a CV and letters. */
+export type Sheet = Schemas["SheetOut"];
+export type Sheets = Schemas["SheetsOut"];
+export type SheetPage = Schemas["SheetPageOut"];
+export type SheetKind = Sheet["kind"];
+export type SheetContent = SheetPage["content"];
+export type SheetInput = Schemas["SheetIn"];
+export type SheetNewInput = Schemas["SheetNewIn"];
+export type Referee = Schemas["Referee"];
+export type ChosenProject = Schemas["ChosenProject"];
+export type TextPart = Schemas["TextPart"];
+export type ProjectToPick = Schemas["ProjectToPickOut"];
 /** What goes out with an application: what the ad asks for, what we'd send, and what's missing. */
 export type Pack = Schemas["PackOut"];
 export type PackPart = Schemas["PackPartOut"];

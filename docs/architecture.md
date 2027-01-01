@@ -631,7 +631,7 @@ flowchart LR
 
 | File in `attachments/` | What's in it |
 | --- | --- |
-| `kinds.py` | the eight kinds, their words in four languages, and the names of the files |
+| `kinds.py` | the kinds, their words in four languages, and the names of the files |
 | `pages.py` | what's on the pages, photos made into a PDF, and copies with a black bar on them |
 | `recognise.py`, `words.py`, `dates.py` | what a document is, what it's about, who it's from and when it was written |
 | `reader.py` | asks a small model when the rules can't tell |
@@ -649,6 +649,20 @@ A file with up to 4 MB comes through the API. A bigger one goes from the browser
 `POST /attachments/arrived` tells the API about it. Files that go out are streamed, because Vercel ends any
 other answer after 4.5 MB (`api/files.py`). `applications.pack` holds what the person picked for a job. As
 long as it's empty the suggestion counts, and it follows the ad and the documents.
+
+What people make here themselves is in `sheets/`: a list of references, a sheet with their projects, or a text
+such as a research plan ([decision 29](decisions/0029-other-documents-people-make-here.md)). No model sees any
+of it.
+
+| File in `sheets/` | What's in it |
+| --- | --- |
+| `shapes.py` | what stands in each of the three kinds, as the API and the database have it |
+| `starts.py` | texts that employers ask for, and the headings they usually have, in four languages |
+| `paper.py` | a document ready for `typeset/`, with what the profile says about each project now |
+| `store.py` | making, finding and changing them, and which of them can go along with a job |
+
+The table `sheets` holds their contents and no files. `typeset/store.py` puts the top of the CV on each, and the
+PDF is set when somebody wants to see it. `sheets.application_id` and `company` say which job one was made for.
 
 A document gives no facts away for good. `facts_in` compares it with the profile each time someone looks, so
 an offer is gone once the profile says the same, and a yes that's taken back brings it up again.

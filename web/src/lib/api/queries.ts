@@ -58,6 +58,7 @@ import {
   nextRoundKey,
   nudgesKey,
   packsKey,
+  sheetsKey,
   picksKey,
   preparationsKey,
   profileKey,
@@ -158,6 +159,7 @@ function papersChanged(queryClient: QueryClient) {
   // What a certificate could add to the profile may be there now.
   void queryClient.invalidateQueries({ queryKey: attachmentsKey });
   void queryClient.invalidateQueries({ queryKey: packsKey });
+  void queryClient.invalidateQueries({ queryKey: sheetsKey });
 }
 
 export function useSaveProfile() {

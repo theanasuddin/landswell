@@ -18,14 +18,15 @@ from landswell.reading.one_language import one_version
 
 Wanted = Literal[
     "cv", "letter", "work_sample", "transcript", "diploma", "work_certificate", "certificate",
-    "reference",
+    "reference", "statement",
 ]  # fmt: skip
 
 _WORDS: dict[Wanted, str] = {
     "cv": r"cv(?:[:\u2019']?(?:s[ie]|n|t|si))?|r[eé]sum[eé]|curriculum vitae|ansioluettelo\w*|"
     r"meritförteckning|lebenslauf\w*",
     "letter": LETTER,
-    "work_sample": r"portfolios?|portfoliota?si|portfolion|(?:work|writing|code|design) samples?|"
+    "work_sample": r"(?<!teaching )portfolios?|portfoliota?si|portfolion|"
+    r"(?:work|writing|code|design) samples?|"
     r"(?:samples?|examples?) of (?:your |previous |past |earlier )*(?:work|code|writing|projects)|"
     r"työnäyt\w+|arbetsprov\w*|arbeitsprobe\w*",
     "transcript": r"(?:academic |study |grade )?transcripts?(?: of (?:academic )?(?:records?|"
@@ -41,6 +42,14 @@ _WORDS: dict[Wanted, str] = {
     "reference": r"references|referees|(?:reference|recommendation) letters?|"
     r"letters? of (?:recommendation|reference)|suosittelij\w+|suosituskirj\w+|referenser|"
     r"referenzen|referenzschreiben",
+    # What universities want, and now and then others
+    "statement": r"research (?:plans?|proposals?|statements?|interests statement)|"
+    r"(?:personal|teaching|diversity) statements?|"
+    r"statements? of (?:purpose|research(?: interests)?|teaching(?: philosophy)?)|"
+    r"teaching (?:portfolio|philosophy)|(?:list of|selected) publications|publications? lists?|"
+    r"tutkimussuunnitelm\w+|julkaisuluettelo\w*|(?:opetus|pedagogi\w+ )portfolio\w*|"
+    r"opetusansio\w+|forskningsplan\w*|publikationslista\w*|pedagogisk (?:meritp|p)ortfölj|"
+    r"forschungs(?:plan|konzept|vorhaben)\w*|publikationsliste|lehrkonzept\w*",
 }
 _NOUNS = {
     what: re.compile(rf"(?<![\w-])(?:{words})(?![\w-])", re.I) for what, words in _WORDS.items()
@@ -121,6 +130,16 @@ _PAGES = re.compile(
     re.I,
 )
 _LONGEST = 300
+# A letter under this name should have it on its file, too.
+_MOTIVATION = re.compile(
+    r"motivation\w* letter|letters? of motivation|motivaatiokirj|motivations", re.I
+)
+_MOTIVATION_LETTER: Mapping[PaperLanguage, str] = {
+    "en": "motivation letter",
+    "fi": "motivaatiokirje",
+    "sv": "motivationsbrev",
+    "de": "Motivationsschreiben",
+}
 
 
 @dataclass(frozen=True)
@@ -131,6 +150,8 @@ class Ask:
     optional: bool
     # How long it may be, when it says so
     most_pages: int | None = None
+    # What it calls it: "Motivation letter"
+    named: str = ""
 
 
 @dataclass(frozen=True)
@@ -182,6 +203,12 @@ def asked_in(html: str) -> Asked:
     return Asked(tuple(asks.values()), no_letter, one_file, written, written_line)
 
 
+def letter_called(asked: Asked, written: PaperLanguage) -> str:
+    """What to call the letter, when the ad doesn't call it a cover letter."""
+    ask = asked.ask_for("letter")
+    return _MOTIVATION_LETTER[written] if ask and _MOTIVATION.search(ask.named) else ""
+
+
 def _asks_for(what: Wanted, sentence: str) -> bool:
     plain = _ANOTHER_SENSE.sub(lambda match: "." * len(match.group()), sentence)
     return _NOUNS[what].search(plain) is not None
@@ -190,7 +217,11 @@ def _asks_for(what: Wanted, sentence: str) -> bool:
 def _ask(what: Wanted, sentence: str) -> Ask:
     # "Send us your CV and, if you like, a few words about yourself": nobody can do without a CV.
     optional = what != "cv" and _OPTIONAL.search(sentence) is not None
-    return Ask(what, _short(sentence), optional, _pages_for(what, sentence))
+    noun = _NOUNS[what].search(sentence)
+    named = " ".join(noun.group().split()) if noun else ""
+    return Ask(
+        what, _short(sentence), optional, _pages_for(what, sentence), named[:1].upper() + named[1:]
+    )
 
 
 def _pages_for(what: Wanted, sentence: str) -> int | None:
@@ -203,7 +234,7 @@ def _pages_for(what: Wanted, sentence: str) -> int | None:
     nouns = {
         other: [match.span() for match in words.finditer(sentence)]
         for other, words in _NOUNS.items()
-        if other in ("cv", "letter") or other == what
+        if other in ("cv", "letter", "statement") or other == what
     }
 
     def apart(one: tuple[int, int], other: tuple[int, int]) -> int:

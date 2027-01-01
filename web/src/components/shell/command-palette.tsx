@@ -16,6 +16,7 @@ import {
   LogOut,
   Mail,
   MessageSquareText,
+  NotebookText,
   PaletteIcon,
   PenLine,
   Plus,
@@ -255,6 +256,14 @@ function Palette({ close }: { close: () => void }) {
           >
             <FileUp aria-hidden="true" />
             Upload a CV
+          </Item>
+          <Item
+            value="Make a list of references or a project sheet"
+            keywords={["document", "research plan", "statement", "bio", "portfolio", "referee", "attachment"]}
+            onSelect={() => run(() => router.push("/documents#sheets"))}
+          >
+            <NotebookText aria-hidden="true" />
+            Make a list of references or a project sheet
           </Item>
           <Item
             value="Choose a design for your documents"

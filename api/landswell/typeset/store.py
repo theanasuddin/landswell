@@ -8,6 +8,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from landswell.applications import board
+from landswell.attachments.asked import asked_in, letter_called
 from landswell.cv import store as cvs
 from landswell.cv import versions
 from landswell.cv.document import compose
@@ -21,15 +22,18 @@ from landswell.db.models import (
     Job,
     Preferences,
     Profile,
+    Sheet,
     Signature,
 )
 from landswell.documents.headings import headings_in
 from landswell.letters.around import around, with_own
 from landswell.profile.store import read_parts
+from landswell.sheets.paper import Look, paper_of
+from landswell.sheets.shapes import Statement, content_from
 from landswell.typeset.advice import Advice, advise, years_of_work
 from landswell.typeset.design import Choices
 from landswell.typeset.ink import Ink
-from landswell.typeset.paper import CvPaper, LetterPaper, sender_of
+from landswell.typeset.paper import CvPaper, LetterPaper, SheetPaper, sender_of
 from landswell.typeset.reading import is_odd
 
 
@@ -91,6 +95,29 @@ async def version_for(session: AsyncSession, version: CvVersion) -> CvPaper:
     return CvPaper((await versions.look(session, version)).final, sender_of(profile))
 
 
+async def sheet_for(session: AsyncSession, sheet: Sheet) -> SheetPaper:
+    """One of the other documents, with the same top as their CV."""
+    content = content_from(sheet.content)
+    made_for = sheet.application_id
+    application = await session.get(Application, made_for) if made_for else None
+    profile = await session.get_one(Profile, sheet.user_id)
+    cv = await (cv_for(session, application) if application else own_cv(session, profile))
+    choices = await read_choices(session, sheet.user_id)
+    if isinstance(content, Statement):
+        # A plan in English can go along with a CV in Finnish.
+        written = language_of("\n".join(part.text for part in content.parts))
+    else:
+        # Its words are ours, so they're in the language of the headings on the CV.
+        written = choices.design(cv.written).language or cv.written
+    return paper_of(
+        content,
+        sheet.title,
+        (await read_parts(session, sheet.user_id)).items,
+        Look(cv.sender, cv.headline, written, choices.design(written).dates),
+        sheet.company,
+    )
+
+
 async def advice_on(session: AsyncSession, user_id: uuid.UUID, length: float) -> Advice | None:
     """For a CV that takes so many pages in the design they chose."""
     uploaded = await _uploaded(session, user_id)
@@ -129,7 +156,7 @@ async def letter_for(
     # Both have the same headline at the top, so they go together.
     cv = await cv_for(session, application)
     job = await session.get_one(Job, application.job_id)
-    page = around(letter.around)
+    page, written = around(letter.around), language_of(letter.body)
     return LetterPaper(
         text=with_own(letter.body, page.own),
         sender=cv.sender,
@@ -138,10 +165,11 @@ async def letter_for(
         company=job.company_name,
         place=job.location_text or "",
         on=await board.today_for(session, application.user_id),
-        written=language_of(letter.body),
+        written=written,
         ink=await read_signature(session, application.user_id),
         headed=page.subject,
         address=tuple(page.address),
+        called=letter_called(asked_in(job.description_html), written),
     )
 
 

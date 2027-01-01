@@ -1,10 +1,12 @@
 "use client";
 
-import { ArrowRight, Download, LoaderCircle } from "lucide-react";
+import { ArrowRight, Download, LoaderCircle, PenLine } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { useInDemo } from "@/components/demo/use-in-demo";
+import { NewSheetButton } from "@/components/sheets/new-sheet";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { CheckNote } from "@/components/ui/check-note";
@@ -18,6 +20,7 @@ import { useScrollToHash } from "@/components/ui/use-scroll-to-hash";
 import { countOf } from "@/lib/agent";
 import { useChoosePack, useDownloadPack, usePack, usePutInPack } from "@/lib/api/attachments";
 import type { ApplicationDetail, Attachment, Pack, PackPart, Wanted } from "@/lib/api/client";
+import { useMakeSheet, useSheets } from "@/lib/api/sheets";
 import { joined, SHOWS, sizeLabel } from "@/lib/attachments";
 import { cn } from "@/lib/cn";
 import { goToCard } from "@/lib/go-to";
@@ -27,24 +30,31 @@ import {
   inTwo,
   isPicked,
   linesOf,
+  MADE_HERE,
   nameOf,
   pickedIn,
   samePicks,
   suggestedIn,
   toggled,
 } from "@/lib/packs";
+import { begun, sheetHref } from "@/lib/sheets";
 
 import { AddButton, AddingSays } from "./adding";
 import { useAdding, type Adding } from "./use-adding";
+
+type Missing = Pack["missing"][number];
 
 const linkClasses = "font-medium text-accent-text underline-offset-4 hover:underline";
 /** More than this many that stay at home are folded away. */
 const FEW = 2;
 
 const pageOf = (id: string, applicationId: string) => `/documents/attachments/${id}?for=${applicationId}`;
+/** What they made here is on a page where they can go on with it. */
+const placeOf = ({ key, sheet }: PackPart, applicationId: string) =>
+  sheet ? sheetHref(key, applicationId) : pageOf(key, applicationId);
 
 function PartRow({
-  part: { key, label, name, why, ready, pages, size_bytes, shows },
+  part,
   applicationId,
   picked,
   downloading,
@@ -58,6 +68,7 @@ function PartRow({
   onPick: (picked: boolean) => void;
   onDownload: () => void;
 }) {
+  const { key, label, name, why, ready, pages, size_bytes, shows, sheet } = part;
   const id = useId();
   // What isn't there yet can't go along, whatever they've picked.
   const goes = ready && picked;
@@ -117,11 +128,11 @@ function PartRow({
       </div>
       {isDocument({ key }) ? (
         <ButtonLink
-          href={pageOf(key, applicationId)}
+          href={placeOf(part, applicationId)}
           variant="ghost"
           size="icon"
           className="-mr-2 -mt-2"
-          aria-label={`Look at ${label}`}
+          aria-label={`${sheet ? "Edit" : "Look at"} ${label}`}
         >
           <ArrowRight aria-hidden="true" />
         </ButtonLink>
@@ -134,19 +145,57 @@ function PartRow({
   );
 }
 
-function MissingOne({ missing: { what, optional, how }, children }: { missing: Pack["missing"][number]; children: ReactNode }) {
+function MissingOne({ missing, children }: { missing: Missing; children: ReactNode }) {
+  const { optional, how } = missing;
   return (
     <li className="space-y-3 rounded-lg bg-fill p-4 ring-1 ring-line">
       <div className="space-y-1">
         {optional ? (
-          <p className="text-sm font-medium text-fg">You could add {nameOf(what)}.</p>
+          <p className="text-sm font-medium text-fg">You could add {nameOf(missing)}.</p>
         ) : (
-          <CheckNote className="text-sm font-medium">The ad asks for {nameOf(what)}, which you don&apos;t have here.</CheckNote>
+          <CheckNote className="text-sm font-medium">The ad asks for {nameOf(missing)}, which you don&apos;t have here.</CheckNote>
         )}
         <p className="text-xs leading-relaxed text-fg-muted">{how}</p>
       </div>
       {children}
     </li>
+  );
+}
+
+/** Starts the missing document, and goes on to its page. */
+function MakeButton({ missing, applicationId }: { missing: Missing; applicationId: string }) {
+  const router = useRouter();
+  const { data: known } = useSheets();
+  const make = useMakeSheet();
+  const here = MADE_HERE[missing.what];
+  if (!here) return null;
+  const { kind, button } = here;
+
+  function begin() {
+    const common = { kind, along: applicationId };
+    const body =
+      kind === "references"
+        ? // Those who speak for them are the same for every employer.
+          common
+        : kind === "projects"
+          ? { ...common, application: applicationId }
+          : {
+              ...common,
+              application: applicationId,
+              title: missing.named,
+              content: begun(missing.named, known?.starts ?? []),
+            };
+    make.mutate(body, { onSuccess: ({ id }) => router.push(sheetHref(id, applicationId)) });
+  }
+
+  return (
+    <>
+      <Button size="sm" variant="secondary" disabled={make.isPending} onClick={begin}>
+        {make.isPending ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <PenLine aria-hidden="true" />}
+        {button}
+      </Button>
+      <Problem error={make.error} />
+    </>
   );
 }
 
@@ -266,31 +315,33 @@ function Parts({ application, pack }: { application: ApplicationDetail; pack: Pa
         <ul className="space-y-3">
           {missing.map((each) => (
             <MissingOne key={each.what} missing={each}>
-              {inDemo ? null : (
-                <AddButton size="sm" adding={addFor(each.what)} disabled={adding.progress !== null}>
-                  Add it
-                </AddButton>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                <MakeButton missing={each} applicationId={application.id} />
+                {inDemo ? null : (
+                  <AddButton size="sm" adding={addFor(each.what)} disabled={adding.progress !== null}>
+                    Add it
+                  </AddButton>
+                )}
+              </div>
             </MissingOne>
           ))}
         </ul>
       ) : null}
       <AddingSays adding={adding} />
       {added.length ? <Added papers={added} applicationId={application.id} /> : null}
-      {inDemo && isOurs ? null : (
-        <div className="-ml-3 flex flex-wrap items-center">
-          {inDemo ? null : (
-            <AddButton size="sm" variant="ghost" adding={addFor()} disabled={adding.progress !== null}>
-              Add a document
-            </AddButton>
-          )}
-          {isOurs ? null : (
-            <Button size="sm" variant="ghost" onClick={() => pick(suggestedIn(pack))}>
-              Back to our suggestion
-            </Button>
-          )}
-        </div>
-      )}
+      <div className="-ml-3 flex flex-wrap items-center">
+        {inDemo ? null : (
+          <AddButton size="sm" variant="ghost" adding={addFor()} disabled={adding.progress !== null}>
+            Add a document
+          </AddButton>
+        )}
+        <NewSheetButton quiet application={application.id} />
+        {isOurs ? null : (
+          <Button size="sm" variant="ghost" onClick={() => pick(suggestedIn(pack))}>
+            Back to our suggestion
+          </Button>
+        )}
+      </div>
       {pack.notes.length ? (
         <ul className="space-y-1.5">
           {pack.notes.map((note) => (

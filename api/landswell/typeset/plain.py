@@ -1,4 +1,5 @@
-"""A CV or a letter as plain text, for forms that have a box for it instead of a file."""
+"""A CV, a letter or a text of their own as plain text, for forms that have a box for it instead
+of a file."""
 
 from collections.abc import Iterable
 
@@ -7,17 +8,21 @@ from landswell.typeset.design import Design
 from landswell.typeset.paper import (
     CvPaper,
     CvPart,
+    Filed,
     Languages,
     Own,
-    Paper,
+    SheetEntry,
+    SheetPaper,
     Skills,
     Summary,
     parts_of,
 )
 
 
-def as_text(paper: Paper, design: Design) -> str:
+def as_text(paper: Filed, design: Design) -> str:
     """With every point in one line, however long it is."""
+    if isinstance(paper, SheetPaper):
+        return "\n\n".join(filter(None, map(_on_a_sheet, paper.entries)))
     if not isinstance(paper, CvPaper):
         return paper.text
     ways = " | ".join(text for text, _ in paper.sender.ways)
@@ -41,6 +46,20 @@ def _lines_of(part: CvPart) -> Iterable[str]:
     # What has points under it stands apart from the next.
     apart = "\n\n" if any(entry.lines for entry in part.entries) else "\n"
     return [*lines, *filter(None, [apart.join(map(_entry, part.entries))])]
+
+
+def _on_a_sheet(entry: SheetEntry) -> str:
+    said = ", ".join(filter(None, [entry.title, entry.place, entry.url]))
+    top = f"{said} ({entry.when})" if entry.when else said
+    texts = [
+        "\n".join(f"- {line}" if each.points else line for line in each.lines)
+        for each in entry.said
+    ]
+    kind, names = entry.names
+    if names:
+        texts.append(f"{kind}: {', '.join(names)}")
+    texts.append(", ".join(text for text, _ in entry.ways))
+    return "\n".join(filter(None, [top, "\n\n".join(filter(None, texts))]))
 
 
 def _entry(entry: CvEntry) -> str:

@@ -141,8 +141,7 @@ async def test_what_else_the_ad_wants(
         "Studyinfo (opintopolku.fi) gives you a link to your studies in Finland that anyone can "
         "open, and your university's own system has them as a PDF.",
         "The ad would also take a reference, and there's none in their documents. Ask someone "
-        "you've worked with. On your profile, their name and number can go under a heading of "
-        "their own.",
+        "you've worked with, and put them on a list of references.",
         "Work sample, Ferry map goes along so far. They choose that under What to send on the "
         "application's page.",
     ]

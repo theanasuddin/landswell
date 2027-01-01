@@ -213,8 +213,8 @@ const packOf = (applicationId: string) =>
     queryFn: () => call(getApi().GET("/applications/{application_id}/pack", { params: applicationOf(applicationId) })),
   });
 
-export function usePack(applicationId: string) {
-  return useQuery(packOf(applicationId));
+export function usePack(applicationId: string | null | undefined) {
+  return useQuery({ ...packOf(applicationId ?? ""), enabled: Boolean(applicationId) });
 }
 
 const choose = (applicationId: string, body: PackInput) =>
@@ -237,6 +237,14 @@ export function useChoosePack(applicationId: string) {
   });
 }
 
+/** Picks these next to whatever is picked already. */
+export async function putAlong(queryClient: QueryClient, applicationId: string, ids: string[]): Promise<void> {
+  const pack = await queryClient.fetchQuery({ ...packOf(applicationId), staleTime: 0 });
+  const picked = pickedIn(pack);
+  const all = ids.reduce((sofar, id) => toggled(sofar, id, true), picked);
+  if (all.attachments.length > picked.attachments.length) await choose(applicationId, all);
+}
+
 /** What someone adds right there goes along, whatever we'd make of it. When the ad asks for it and
  * we can't tell what it is, as with a scan, it's what they were asked for. */
 export function usePutInPack(applicationId: string) {
@@ -251,10 +259,7 @@ export function usePutInPack(applicationId: string) {
         const unknown = paper.kind === "other" && !paper.checked;
         papers.push(kind && unknown ? await sayWhatItIs(id, { kind, title, issuer, issued_on }) : paper);
       }
-      const pack = await queryClient.fetchQuery({ ...packOf(applicationId), staleTime: 0 });
-      const picked = pickedIn(pack);
-      const all = papers.reduce((sofar, { id }) => toggled(sofar, id, true), picked);
-      if (all.attachments.length > picked.attachments.length) await choose(applicationId, all);
+      await putAlong(queryClient, applicationId, papers.map(({ id }) => id));
       return papers;
     },
     onSuccess: (papers) => {

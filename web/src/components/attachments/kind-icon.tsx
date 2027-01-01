@@ -4,9 +4,12 @@ import {
   File,
   GraduationCap,
   Languages,
+  LayoutList,
   MessageSquareQuote,
+  NotebookText,
   ScrollText,
   Shapes,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 
@@ -20,6 +23,9 @@ const ICONS: Record<AttachmentKind, LucideIcon> = {
   language: Languages,
   reference: MessageSquareQuote,
   work_sample: Shapes,
+  references: Users,
+  projects: LayoutList,
+  statement: NotebookText,
   other: File,
 };
 

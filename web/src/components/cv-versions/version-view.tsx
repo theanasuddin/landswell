@@ -1,14 +1,15 @@
 "use client";
 
-import { ArrowLeft, ArrowUpNarrowWide, LoaderCircle, Palette, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowUpNarrowWide, LoaderCircle, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useMemo, useState } from "react";
 
 import { CvSheet } from "@/components/cv/cv-sheet";
+import { DesignLink } from "@/components/design/design-link";
 import { FileButtons } from "@/components/documents/file-buttons";
 import { ReadingButton } from "@/components/documents/reading";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { CheckNote } from "@/components/ui/check-note";
 import { LoadError } from "@/components/ui/load-error";
@@ -25,7 +26,7 @@ import {
 } from "@/lib/api/cv-versions";
 import { useMe } from "@/lib/api/queries";
 import { usedLabel, workLabel } from "@/lib/cv-versions";
-import { designHref, inPages } from "@/lib/design";
+import { inPages } from "@/lib/design";
 
 import { DeleteDialog, RenameDialog } from "./edit-version";
 
@@ -46,10 +47,7 @@ function TakeIt({ version }: { version: CvVersionPage }) {
       ) : null}
       <FileButtons download={useDownloadCvVersion(version.id)}>
         <ReadingButton paper={{ show: "cv", version: version.id }} />
-        <ButtonLink href={designHref(null)} size="sm" variant="ghost">
-          <Palette aria-hidden="true" />
-          Change the design
-        </ButtonLink>
+        <DesignLink />
       </FileButtons>
     </Card>
   );

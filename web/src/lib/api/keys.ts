@@ -18,6 +18,11 @@ export const attachmentsKey = ["attachments"] as const;
 export const attachmentKey = (id: string) => [...attachmentsKey, id] as const;
 /** Its pages as pictures. They stay the same whatever else changes. */
 export const attachmentPageKey = (id: string, page: number) => ["attachment-page", id, page] as const;
+/** Documents that someone makes here. They have things from the profile on them. */
+export const sheetsKey = ["sheets"] as const;
+export const sheetKey = (id: string) => [...sheetsKey, "one", id] as const;
+/** What one of them looks like, in the design of their CV. */
+export const sheetPagesKey = (id: string) => [...sheetsKey, "pages", id] as const;
 /** What goes out with each application. */
 export const packsKey = ["packs"] as const;
 export const packKey = (applicationId: string) => [...packsKey, applicationId] as const;

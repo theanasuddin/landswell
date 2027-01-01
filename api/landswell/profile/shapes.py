@@ -57,6 +57,18 @@ def _partial_date(value: str | None) -> str | None:
     return value
 
 
+def _as_a_phone(value: str | None) -> str | None:
+    if value and not re.fullmatch(r"[+(\d][\d\s()./-]{5,}", value):
+        raise ValueError("Write it with digits, such as +358 40 123 4567")
+    return value
+
+
+def _as_an_email(value: str | None) -> str | None:
+    if value and not re.fullmatch(r"[^\s@<>\",;]+@[^\s@<>\",;.]+(?:\.[^\s@<>\",;.]+)+", value):
+        raise ValueError("Write it like name@example.com")
+    return value
+
+
 def _fits_the_index(value: str | None) -> str | None:
     if value and len(value.encode()) > LONGEST_ADDRESS:
         raise ValueError("This web address is too long")
@@ -64,6 +76,12 @@ def _fits_the_index(value: str | None) -> str | None:
 
 
 ShortText = Annotated[str | None, Field(max_length=200), AfterValidator(_blank_to_none)]
+Phone = Annotated[
+    str | None, Field(max_length=40), AfterValidator(_blank_to_none), AfterValidator(_as_a_phone)
+]
+Email = Annotated[
+    str | None, Field(max_length=200), AfterValidator(_blank_to_none), AfterValidator(_as_an_email)
+]
 WebAddress = Annotated[str | None, Field(max_length=500), AfterValidator(_web_address)]
 # Links to jobs are often long, because they say where the click came from.
 JobAddress = Annotated[

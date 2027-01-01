@@ -272,9 +272,13 @@ ATTACHMENT_KINDS = (
     "certificate",
     "language",
     "reference",
+    "references",
     "work_sample",
+    "projects",
+    "statement",
     "other",
 )
+SHEET_KINDS = ("references", "projects", "statement")
 
 
 def _in_list(column: str, values: tuple[str, ...]) -> str:
@@ -373,6 +377,36 @@ class Attachment(Base):
     checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # What it says about them that they don't want on their profile.
     declined: Mapped[list[str]] = _text_list()
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = _updated_at()
+
+
+class Sheet(Base):
+    """A document that someone makes here besides their CV and letters: a list of people who speak
+    for them, a sheet with their projects, or a text of their own. The file is set in type from
+    this each time, in the design of their CV."""
+
+    __tablename__ = "sheets"
+    __table_args__ = (
+        CheckConstraint(_in_list("kind", SHEET_KINDS), name="kind_known"),
+        Index("ix_sheets_user_id", "user_id"),
+        Index("ix_sheets_application_id", "application_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = _owner()
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    # A text has one. For the others it tells two of a kind apart.
+    title: Mapped[str | None] = mapped_column(Text)
+    # From landswell.sheets.shapes, by its kind. It can name other people, so no model sees it.
+    content: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    # Only for this job, if it's for one. The employer's name stays when the job goes.
+    application_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey(f"{SCHEMA}.applications.id", ondelete="SET NULL")
+    )
+    company: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = _created_at()
     updated_at: Mapped[datetime] = _updated_at()
 

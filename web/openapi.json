@@ -2683,6 +2683,579 @@
         }
       }
     },
+    "/sheets": {
+      "get": {
+        "tags": [
+          "sheets"
+        ],
+        "summary": "List Sheets",
+        "description": "What they worked on last comes first.",
+        "operationId": "list_sheets_sheets_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SheetsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The demo doesn't do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields need fixing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "sheets"
+        ],
+        "summary": "Make Sheet",
+        "operationId": "make_sheet_sheets_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SheetNewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SheetPageOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The demo doesn't do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields need fixing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There's no such thing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not in the state it's in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/sheets/{sheet_id}": {
+      "get": {
+        "tags": [
+          "sheets"
+        ],
+        "summary": "Read Sheet",
+        "operationId": "read_sheet_sheets__sheet_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "sheet_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Sheet Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SheetPageOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The demo doesn't do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields need fixing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There's no such thing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "sheets"
+        ],
+        "summary": "Save Sheet",
+        "operationId": "save_sheet_sheets__sheet_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "sheet_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Sheet Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SheetIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SheetPageOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The demo doesn't do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields need fixing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There's no such thing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not in the state it's in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "sheets"
+        ],
+        "summary": "Delete Sheet",
+        "operationId": "delete_sheet_sheets__sheet_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "sheet_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Sheet Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in, or the session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The demo doesn't do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields need fixing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There's no such thing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sheets/{sheet_id}/pages": {
+      "get": {
+        "tags": [
+          "sheets"
+        ],
+        "summary": "Show Sheet",
+        "description": "What it looks like, in the design of their CV.",
+        "operationId": "show_sheet_sheets__sheet_id__pages_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "sheet_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Sheet Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SheetPagesOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The demo doesn't do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields need fixing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There's no such thing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Today's are used up",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sheets/{sheet_id}/file/{format}": {
+      "get": {
+        "tags": [
+          "sheets"
+        ],
+        "summary": "Download Sheet",
+        "operationId": "download_sheet_sheets__sheet_id__file__format__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "format",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "pdf",
+                "word",
+                "latex"
+              ],
+              "type": "string",
+              "title": "Format"
+            }
+          },
+          {
+            "name": "sheet_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Sheet Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A PDF, a Word file, or a LaTeX file",
+            "content": {
+              "application/pdf": {},
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {},
+              "application/x-tex": {}
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The demo doesn't do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields need fixing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There's no such thing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Today's are used up",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/jobs/look": {
       "post": {
         "tags": [
@@ -16870,7 +17443,8 @@
               "diploma",
               "work_certificate",
               "certificate",
-              "reference"
+              "reference",
+              "statement"
             ],
             "title": "What"
           },
@@ -16893,6 +17467,10 @@
             ],
             "title": "Most Pages"
           },
+          "named": {
+            "type": "string",
+            "title": "Named"
+          },
           "is_there": {
             "type": "boolean",
             "title": "Is There"
@@ -16904,6 +17482,7 @@
           "line",
           "optional",
           "most_pages",
+          "named",
           "is_there"
         ],
         "title": "AskOut",
@@ -16961,7 +17540,10 @@
               "certificate",
               "language",
               "reference",
+              "references",
               "work_sample",
+              "projects",
+              "statement",
               "other"
             ],
             "title": "Kind"
@@ -17187,7 +17769,10 @@
               "certificate",
               "language",
               "reference",
+              "references",
               "work_sample",
+              "projects",
+              "statement",
               "other"
             ],
             "title": "Kind"
@@ -17403,7 +17988,10 @@
               "certificate",
               "language",
               "reference",
+              "references",
               "work_sample",
+              "projects",
+              "statement",
               "other"
             ],
             "title": "Kind"
@@ -17499,7 +18087,10 @@
               "certificate",
               "language",
               "reference",
+              "references",
               "work_sample",
+              "projects",
+              "statement",
               "other"
             ],
             "title": "Kind"
@@ -18383,6 +18974,56 @@
         "title": "Choices",
         "description": "What someone chose. The rest stays the way the style has it, also when they change to\nanother style."
       },
+      "ChosenProject": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{12}$",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "about": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "About",
+            "default": ""
+          },
+          "left_out": {
+            "items": {
+              "type": "string",
+              "maxLength": 1000,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 25,
+            "title": "Left Out",
+            "default": []
+          },
+          "tools": {
+            "items": {
+              "type": "string",
+              "maxLength": 60,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Tools",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name"
+        ],
+        "title": "ChosenProject",
+        "description": "A project or a job from their profile. What's written there counts, so a correction is on\nthis sheet, too."
+      },
       "CompanyIn": {
         "properties": {
           "url": {
@@ -18746,6 +19387,27 @@
         ],
         "title": "ContactsOut",
         "description": "Who there is to write to about an application, and what for. What makes sense now comes\nfirst."
+      },
+      "Content": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/References"
+          },
+          {
+            "$ref": "#/components/schemas/Projects"
+          },
+          {
+            "$ref": "#/components/schemas/Statement"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "kind",
+          "mapping": {
+            "projects": "#/components/schemas/Projects",
+            "references": "#/components/schemas/References",
+            "statement": "#/components/schemas/Statement"
+          }
+        }
       },
       "CoverIn": {
         "properties": {
@@ -25981,7 +26643,8 @@
               "diploma",
               "work_certificate",
               "certificate",
-              "reference"
+              "reference",
+              "statement"
             ],
             "title": "What"
           },
@@ -25996,6 +26659,10 @@
           "how": {
             "type": "string",
             "title": "How"
+          },
+          "named": {
+            "type": "string",
+            "title": "Named"
           }
         },
         "type": "object",
@@ -26003,7 +26670,8 @@
           "what",
           "line",
           "optional",
-          "how"
+          "how",
+          "named"
         ],
         "title": "MissingOut"
       },
@@ -27257,6 +27925,22 @@
             },
             "type": "array",
             "title": "Shows"
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "references",
+                  "projects",
+                  "statement"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet"
           }
         },
         "type": "object",
@@ -28655,6 +29339,85 @@
         "title": "ProgressOut",
         "description": "How many jobs got this far or further, and how long employers took to answer."
       },
+      "ProjectToPickOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "experience",
+              "education",
+              "project",
+              "certificate",
+              "publication",
+              "volunteering"
+            ],
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "about": {
+            "type": "string",
+            "title": "About"
+          },
+          "when": {
+            "type": "string",
+            "title": "When"
+          },
+          "points": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "tools": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tools"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "kind",
+          "name",
+          "about",
+          "when",
+          "points",
+          "tools"
+        ],
+        "title": "ProjectToPickOut",
+        "description": "Something from the profile that can be on a sheet of projects."
+      },
+      "Projects": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "projects",
+            "title": "Kind",
+            "default": "projects"
+          },
+          "chosen": {
+            "items": {
+              "$ref": "#/components/schemas/ChosenProject"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Chosen",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "Projects"
+      },
       "ProposalOut": {
         "properties": {
           "jobs": {
@@ -29045,6 +29808,102 @@
         ],
         "title": "RecordedLetterOut",
         "description": "In the demo: a letter that a visitor can watch being written, and in which ways."
+      },
+      "Referee": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "company": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "knows": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Knows",
+            "default": ""
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "agreed": {
+            "type": "boolean",
+            "title": "Agreed",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "Referee",
+        "description": "Someone who speaks for them, if an employer asks."
+      },
+      "References": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "references",
+            "title": "Kind",
+            "default": "references"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/Referee"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "People",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "References"
       },
       "RegisteredOut": {
         "properties": {
@@ -30267,6 +31126,355 @@
         ],
         "title": "SharesOut"
       },
+      "SheetForOut": {
+        "properties": {
+          "application": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application"
+          },
+          "job": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job"
+          },
+          "company": {
+            "type": "string",
+            "title": "Company"
+          }
+        },
+        "type": "object",
+        "required": [
+          "application",
+          "job",
+          "company"
+        ],
+        "title": "SheetForOut",
+        "description": "The job that it was made for."
+      },
+      "SheetIn": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "content": {
+            "$ref": "#/components/schemas/Content"
+          }
+        },
+        "type": "object",
+        "required": [
+          "content"
+        ],
+        "title": "SheetIn"
+      },
+      "SheetNewIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "references",
+              "projects",
+              "statement"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Content"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "application": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "SheetNewIn"
+      },
+      "SheetOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "references",
+              "projects",
+              "statement"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "made_for": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SheetForOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "is_empty": {
+            "type": "boolean",
+            "title": "Is Empty"
+          },
+          "says": {
+            "type": "string",
+            "title": "Says"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "label",
+          "name",
+          "made_for",
+          "is_empty",
+          "says",
+          "updated_at"
+        ],
+        "title": "SheetOut"
+      },
+      "SheetPageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "references",
+              "projects",
+              "statement"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "made_for": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SheetForOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "is_empty": {
+            "type": "boolean",
+            "title": "Is Empty"
+          },
+          "says": {
+            "type": "string",
+            "title": "Says"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "content": {
+            "$ref": "#/components/schemas/Content"
+          },
+          "to_pick": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectToPickOut"
+            },
+            "type": "array",
+            "title": "To Pick"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "label",
+          "name",
+          "made_for",
+          "is_empty",
+          "says",
+          "updated_at",
+          "content",
+          "to_pick"
+        ],
+        "title": "SheetPageOut"
+      },
+      "SheetPagesOut": {
+        "properties": {
+          "pages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pages"
+          },
+          "left_out": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Left Out"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pages",
+          "left_out"
+        ],
+        "title": "SheetPagesOut",
+        "description": "What it looks like. A PNG of each page, in base64."
+      },
+      "SheetStartOut": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "headings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Headings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "headings"
+        ],
+        "title": "SheetStartOut",
+        "description": "A text that employers ask for, and the headings it usually has."
+      },
+      "SheetsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SheetOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "at_most": {
+            "type": "integer",
+            "title": "At Most"
+          },
+          "starts": {
+            "items": {
+              "$ref": "#/components/schemas/SheetStartOut"
+            },
+            "type": "array",
+            "title": "Starts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "at_most",
+          "starts"
+        ],
+        "title": "SheetsOut"
+      },
       "ShorterOut": {
         "properties": {
           "pages": {
@@ -30659,6 +31867,28 @@
         ],
         "title": "SpotOut"
       },
+      "Statement": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "statement",
+            "title": "Kind",
+            "default": "statement"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/TextPart"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Parts",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "Statement",
+        "description": "A research plan, a personal statement, a short bio, or whatever else an employer wants."
+      },
       "StepOut": {
         "properties": {
           "position": {
@@ -30905,7 +32135,14 @@
             "title": "Label"
           },
           "pages": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Pages"
           }
         },
@@ -31328,6 +32565,30 @@
         ],
         "title": "TextOut",
         "description": "A letter, an answer to a question in a form, or an email, with what the checks found."
+      },
+      "TextPart": {
+        "properties": {
+          "heading": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heading"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 40000,
+            "title": "Text",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "TextPart"
       },
       "TextsOut": {
         "properties": {

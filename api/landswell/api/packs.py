@@ -25,8 +25,11 @@ from landswell.attachments import pack, service
 from landswell.attachments.pack import Pack, Part
 from landswell.core.db import SessionDep
 from landswell.core.errors import ApiError
+from landswell.db.models import Attachment, Sheet
 from landswell.documents.extract import MIME_TYPES
 from landswell.typeset.pages import in_one
+from landswell.typeset.paper import Filed
+from landswell.typeset.store import sheet_for
 
 router = APIRouter(
     prefix="/applications/{application_id}/pack", tags=["packs"], responses=NONE | ERROR_RESPONSES
@@ -43,6 +46,7 @@ def _out(found: Pack) -> PackOut:
                 line=ask.line,
                 optional=ask.optional,
                 most_pages=ask.most_pages,
+                named=ask.named,
                 is_there=ask.what not in missing,
             )
             for ask in asked.documents
@@ -60,13 +64,13 @@ def _out(found: Pack) -> PackOut:
                 suggested=part.suggested,
                 why=part.why,
                 ready=part.ready,
-                pages=part.paper.pages if part.paper else None,
-                size_bytes=(part.paper.covered_bytes or part.paper.size_bytes)
-                if part.paper
-                else None,
-                shows=what_it_shows(part.paper) if part.paper else [],
+                pages=file.pages if file else None,
+                size_bytes=(file.covered_bytes or file.size_bytes) if file else None,
+                shows=what_it_shows(file) if file else [],
+                sheet=part.paper.kind if isinstance(part.paper, Sheet) else None,  # type: ignore[arg-type]
             )
             for part in found.parts
+            for file in [part.paper if isinstance(part.paper, Attachment) else None]
         ],
         missing=[MissingOut.model_validate(each, from_attributes=True) for each in found.missing],
         notes=list(found.notes),
@@ -143,12 +147,16 @@ async def files_of(
     session: SessionDep, storage: Storage, user_id: uuid.UUID, found: Pack, going: Sequence[Part]
 ) -> list[tuple[str, bytes]]:
     """With their names. Commits."""
-    papers = {pack.LETTER: found.letter, pack.CV: found.cv}
+    papers: dict[str, Filed | None] = {pack.LETTER: found.letter, pack.CV: found.cv}
+    for part in going:
+        if isinstance(part.paper, Sheet):
+            papers[part.key] = await sheet_for(session, part.paper)
     typed = [papers[part.key] for part in going if part.key in papers]
     printed = iter(await typeset_files(session, user_id, [paper for paper in typed if paper]))
     files: list[tuple[str, bytes]] = []
     with in_plain_words():
         for part in going:
-            data = await service.file_of(storage, part.paper) if part.paper else next(printed)
+            kept = part.paper if isinstance(part.paper, Attachment) else None
+            data = await service.file_of(storage, kept) if kept else next(printed)
             files.append((part.name, data))
     return files

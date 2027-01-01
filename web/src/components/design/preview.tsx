@@ -14,7 +14,6 @@ import { useOnLeave } from "@/components/ui/use-on-leave";
 import type { Design, DesignPreview, DesignPreviewInput } from "@/lib/api/client";
 import { useDownloadCv } from "@/lib/api/cvs";
 import { cn } from "@/lib/cn";
-import type { Shown } from "@/lib/design";
 
 /** How wide the paper is for its height. */
 const RATIOS: Record<Design["paper"], number> = { a4: 210 / 297, letter: 8.5 / 11 };
@@ -58,17 +57,20 @@ export function PreviewStatus({ working, saved, children }: { working: boolean; 
 
 /** The document the way it comes out. A press shows it larger. */
 export function Pages({
-  preview: { pages, title },
-  show,
+  pages,
+  title,
+  what,
   working,
 }: {
-  preview: DesignPreview;
-  show: Shown;
+  /** A PNG of each, in base64. */
+  pages: string[];
+  title: string;
+  /** What these are pages of: "CV", "letter". */
+  what: string;
   working: boolean;
 }) {
   const [closer, setCloser] = useState(false);
   useOnLeave(() => setCloser(false));
-  const what = show === "cv" ? "CV" : "letter";
   const pictures = pages.map((picture, index) => (
     // The API draws them for this page, so there's nothing to make smaller.
     // eslint-disable-next-line @next/next/no-img-element

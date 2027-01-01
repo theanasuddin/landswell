@@ -18,6 +18,7 @@ from landswell.demo.story import (
     PAPERS,
     SAVED_LATELY,
     SEARCHES,
+    SHEETS,
     SIGNATURE,
 )
 from landswell.interviews import coach, wording
@@ -67,5 +68,5 @@ LETTER_VERSIONS: Mapping[tuple[VoiceName, Opening], str] = {
 ON_STAGE = _version(
     LETTER_VERSIONS,
     INTERVIEW_VERSION,
-    (SEARCHES, SIGNATURE, HER_TEXTS, PAPERS, HER_PEOPLE, FORMS, HER_VERSION),
+    (SEARCHES, SIGNATURE, HER_TEXTS, PAPERS, HER_PEOPLE, FORMS, HER_VERSION, SHEETS),
 )

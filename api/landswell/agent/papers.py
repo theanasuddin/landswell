@@ -227,6 +227,7 @@ _BESIDES: Mapping[Wanted, str] = {
     "work_certificate": "a work certificate",
     "certificate": "certificates",
     "reference": "a reference",
+    "statement": "a text of their own, such as a research plan",
 }
 
 

@@ -2,7 +2,7 @@
 
 import re
 from collections.abc import Iterator, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 
 from landswell.cv.document import Cv, CvEntry, CvSection, in_language
@@ -17,6 +17,7 @@ from landswell.typeset.ink import Ink
 from landswell.typeset.points import ending_alike
 
 _OTHER, _SPOKEN = "Other", "Languages"
+_POINT = re.compile(r"[-*\u2022\u2013]\s+")
 # With so many kinds that have only one skill, they share a line.
 _LONELY = 3
 
@@ -85,6 +86,8 @@ class LetterPaper:
     address: tuple[str, ...] = ()
     # What goes along, if it lists that.
     enclosed: tuple[str, ...] = ()
+    # What the employer calls a letter, if that's something else: "motivation letter".
+    called: str = ""
 
     @property
     def words(self) -> Wording:
@@ -92,7 +95,7 @@ class LetterPaper:
 
     @property
     def kind(self) -> str:
-        return self.words.both if self.with_cv else self.words.letter
+        return self.words.both if self.with_cv else self.called or self.words.letter
 
     @property
     def subject(self) -> str:
@@ -155,8 +158,55 @@ class DayPaper:
         return f"Interview at {as_people_say(self.company)}"
 
 
+@dataclass(frozen=True)
+class Said:
+    """A paragraph with its lines, or a list of points."""
+
+    lines: tuple[str, ...]
+    points: bool = False
+
+
+@dataclass(frozen=True)
+class SheetEntry:
+    """A person, a project, or a part of a text."""
+
+    title: str
+    # "Engineering manager, Saunavuoro Oy"
+    place: str = ""
+    when: str = ""
+    url: str | None = None
+    said: tuple[Said, ...] = ()
+    # What a line of names is called, and the names: "Tools", and "Python", "PostgreSQL".
+    names: tuple[str, tuple[str, ...]] = ("", ())
+    # How to reach someone, each with the address behind it.
+    ways: tuple[tuple[str, str], ...] = ()
+
+
+@dataclass(frozen=True)
+class SheetPaper:
+    """A document that goes along with a CV and a letter: people who speak for them, projects, or
+    a text that an employer asks for."""
+
+    sender: Sender
+    headline: str
+    # "References", "Research plan"
+    title: str
+    entries: tuple[SheetEntry, ...]
+    # Whether it's read from the top to the bottom, like a letter.
+    is_prose: bool = False
+    # The employer it's for, if it's only for one.
+    company: str = ""
+    written: PaperLanguage = "en"
+
+    @property
+    def kind(self) -> str:
+        return self.title
+
+
+# What people can have as a PDF, a Word file or a LaTeX file
 type Paper = CvPaper | LetterPaper
-type Printable = Paper | DayPaper
+type Filed = Paper | SheetPaper
+type Printable = Filed | DayPaper
 
 
 def title_of(paper: Printable) -> str:
@@ -170,7 +220,7 @@ def file_name(paper: Printable, says: FileNames) -> str:
     if isinstance(paper, DayPaper):
         # Nobody has to see from the name whose it is.
         return name_of_file(paper.kind, as_people_say(paper.company), paper.day)
-    job = paper.job if says == "job" else ""
+    job = paper.job if says == "job" and not isinstance(paper, SheetPaper) else ""
     company = "" if says == "short" else as_people_say(paper.company)
     return name_of_file(paper.sender.name, paper.kind, job, company, written=paper.written)
 
@@ -309,6 +359,22 @@ def paragraphs(text: str) -> list[list[str]]:
         for paragraph in re.split(r"\n\s*\n", text)
     ]
     return [lines for lines in found if lines]
+
+
+def blocks_of(text: str) -> tuple[Said, ...]:
+    """Paragraphs and lists of points, the way people type them: an empty line ends a paragraph,
+    and a hyphen begins a point."""
+    found: list[Said] = []
+    for lines in paragraphs(text):
+        for index, line in enumerate(lines):
+            point = _POINT.match(line)
+            said = line[point.end() :] if point else line
+            goes_on = found and found[-1].points == bool(point) and (point or index)
+            if goes_on:
+                found[-1] = replace(found[-1], lines=(*found[-1].lines, said))
+            else:
+                found.append(Said((said,), bool(point)))
+    return tuple(found)
 
 
 def roles_in(headline: str) -> list[str]:

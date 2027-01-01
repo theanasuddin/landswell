@@ -37,7 +37,13 @@ from landswell.core.auth import CurrentUserDep, not_in_the_demo
 from landswell.core.config import Settings
 from landswell.core.db import SessionDep
 from landswell.core.errors import ApiError
-from landswell.db.models import Application, InterviewPrep, InterviewQuestion, InterviewTry
+from landswell.db.models import (
+    Application,
+    Attachment,
+    InterviewPrep,
+    InterviewQuestion,
+    InterviewTry,
+)
 from landswell.db.usage import DAILY_LIMITS, give_back, left_today, use_one
 from landswell.demo import interview as demo
 from landswell.documents.extract import MIME_TYPES
@@ -134,7 +140,11 @@ async def _out(
         take_along=None
         if found.along is None
         else [
-            TakeAlongOut(id=paper.id, label=label(called(paper)), pages=paper.pages)
+            TakeAlongOut(
+                id=paper.id,
+                label=label(called(paper)),
+                pages=paper.pages if isinstance(paper, Attachment) else None,
+            )
             for paper in found.along
         ],
         can_hear=not user.in_demo and bool(settings.groq_api_key or settings.cloudflare_api_token),

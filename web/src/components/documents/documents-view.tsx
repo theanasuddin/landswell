@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { AttachmentsSection } from "@/components/attachments/attachments-section";
 import { DemoOr } from "@/components/demo/demo-or";
+import { SheetsSection } from "@/components/sheets/sheets-section";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Dotted } from "@/components/ui/dotted";
@@ -152,6 +153,7 @@ function Documents() {
       {hasProfile ? null : files}
       <CvList />
       <LetterList />
+      <SheetsSection />
       <AttachmentsSection />
       {hasProfile ? files : null}
     </>

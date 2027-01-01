@@ -57,6 +57,14 @@ export const ATTACHMENT_KINDS: Record<AttachmentKind, Words> = {
     issuer: null,
     like: "Bus times on a map",
   },
+  references: { label: "List of references", title: "What it's called", issuer: null, like: "References" },
+  projects: { label: "Project sheet", title: "What it's called", issuer: null, like: "Selected projects" },
+  statement: {
+    label: "Research plan, statement or bio",
+    title: "What it is",
+    issuer: null,
+    like: "Research plan",
+  },
   other: { label: "Something else", title: "What it is", issuer: "Who it's from", like: "Military record" },
 };
 

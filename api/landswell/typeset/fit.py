@@ -7,7 +7,7 @@ from dataclasses import dataclass, replace
 from landswell.cv.document import without
 from landswell.typeset.design import Design, Squeeze
 from landswell.typeset.engine import Printed, run
-from landswell.typeset.paper import CvPaper, Printable
+from landswell.typeset.paper import CvPaper, Printable, SheetPaper
 from landswell.typeset.tex import as_tex
 
 # Each is a little closer than the one before.
@@ -60,9 +60,9 @@ class Fitted:
 
 async def fit(paper: Printable, design: Design, room: float = 1) -> Fitted:
     """The room is the share of its pages that it may take, if there's a number to keep to."""
-    # A letter that goes on overleaf doesn't get read to the end.
-    one = not isinstance(paper, CvPaper)
-    most = 1 if one else design.pages
+    # A letter that goes on overleaf doesn't get read to the end. A research plan can have ten.
+    one = not isinstance(paper, CvPaper | SheetPaper)
+    most = 1 if one else design.pages if isinstance(paper, CvPaper) else None
     chosen = await _set(paper, design, STEPS[0])
     pages, last_page = chosen.printed.pages, chosen.printed.last_page
     found = None

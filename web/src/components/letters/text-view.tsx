@@ -4,6 +4,7 @@ import { Check, ChevronRight, CircleCheck, Columns2, LoaderCircle, Pencil } from
 import { useId, useState, type ReactNode } from "react";
 
 import { useAddingSkills } from "@/components/profile/use-adding-skills";
+import { NewSheetDialog } from "@/components/sheets/new-sheet";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { ConfirmDialog } from "@/components/ui/dialog";
@@ -84,6 +85,7 @@ export function TextView({
   const [open, setOpen] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [keeping, setKeeping] = useState(false);
   const [undo, setUndo] = useUndoable<{ said: string; back: () => void }>();
   // Skills in a sentence that they've just said is true, and that their profile lacks.
   const [unlisted, setUnlisted] = useUndoable<string[]>();
@@ -173,6 +175,7 @@ export function TextView({
               compareHref={isLetter ? compareHref(applicationId) : undefined}
               onNew={onNew}
               onOther={onOther}
+              onKeep={text.kind === "answer" ? () => setKeeping(true) : undefined}
               onGoBack={() => goBack.mutate(undefined, { onSuccess: settle })}
               onDelete={() => setDeleting(true)}
             />
@@ -343,6 +346,7 @@ export function TextView({
         error={messageOf(remove.error)}
         onConfirm={() => remove.mutate()}
       />
+      <NewSheetDialog open={keeping} onOpenChange={setKeeping} application={applicationId} text={text.body} />
     </div>
   );
 }

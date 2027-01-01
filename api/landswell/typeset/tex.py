@@ -1,4 +1,5 @@
-"""A CV or a letter as one LaTeX file, which anyone can also compile and change by hand."""
+"""A CV, a letter or whatever goes along with them as one LaTeX file, which anyone can also
+compile and change by hand."""
 
 import json
 from collections.abc import Iterable
@@ -25,13 +26,16 @@ from landswell.typeset.paper import (
     DayLine,
     DayPaper,
     DayPart,
+    Filed,
     Languages,
     LetterPaper,
     Line,
     Own,
-    Paper,
     Printable,
+    Said,
     Sender,
+    SheetEntry,
+    SheetPaper,
     Skills,
     Summary,
     bare,
@@ -96,10 +100,12 @@ def _whole(paper: Printable, design: Design, *, together: bool) -> list[str]:
     header = _header(paper.sender, paper.headline)
     if isinstance(paper, LetterPaper):
         return [header, _letter(paper, design)]
+    if isinstance(paper, SheetPaper):
+        return [header, _prose(paper) if paper.is_prose else _sheet(paper)]
     return [header, _cv(paper, design, together=together)]
 
 
-def left_out(paper: Paper, design: Design) -> list[str]:
+def left_out(paper: Filed, design: Design) -> list[str]:
     """The characters on it that LaTeX's typefaces don't have."""
     if isinstance(paper, CvPaper):
         # The job and the employer aren't on it.
@@ -176,7 +182,7 @@ def _read(name: str) -> str:
 
 
 def _header(sender: Sender, headline: str) -> str:
-    ways = [link(address, text) if address else latex(text) for text, address in sender.ways]
+    ways = _ways(sender.ways)
     links = [link(address, bare(address)) for address in sender.links]
     roles = r" \cvbar ".join(latex(role) for role in roles_in(headline))
     return "\n  ".join(
@@ -186,6 +192,10 @@ def _header(sender: Sender, headline: str) -> str:
             f"{{{_side_by_side(links)}}}\n",
         ]
     )
+
+
+def _ways(ways: Iterable[tuple[str, str]]) -> list[str]:
+    return [link(address, text) if address else latex(text) for text, address in ways]
 
 
 def _side_by_side(ways: list[str]) -> str:
@@ -290,6 +300,55 @@ def _letter(paper: LetterPaper, design: Design) -> str:
         names = "; ".join(map(latex, paper.enclosed))
         parts.append(rf"\cvenclosed{{{latex(paper.words.enclosed)}}}{{{names}}}")
     return "\n".join(parts)
+
+
+def _sheet(paper: SheetPaper) -> str:
+    parts = [rf"\cvsection{{{latex(paper.title)}}}", *map(_sheet_entry, paper.entries)]
+    return "\n".join(parts) + "\n"
+
+
+def _sheet_entry(entry: SheetEntry) -> str:
+    where = filter(None, [latex(entry.place), entry.url and link(entry.url, bare(entry.url))])
+    beside = f"{{{r' \cvbar '.join(where)}}}{{}}{{{latex(entry.when)}}}"
+    lines = [rf"\cventry{{{latex(entry.title)}}}{beside}"]
+    for said in entry.said:
+        if said.points:
+            lines += [rf"\cvpoint{{{latex(point)}}}" for point in said.lines]
+        else:
+            lines.append(rf"\cvsaid{{{_broken(said)}}}")
+    kind, names = entry.names
+    if names:
+        lines.append(rf"\cvsaid{{\cvkind{{{latex(kind)}}} {_listed(names)}}}")
+    if entry.ways:
+        lines.append(rf"\cvsaid{{\cvquiet{{{_side_by_side(_ways(entry.ways))}}}}}")
+    return "\n".join([*lines, r"\cvend"])
+
+
+def _prose(paper: SheetPaper) -> str:
+    """A text with headings of its own, set like a letter."""
+    found: list[str] = []
+    for entry in paper.entries:
+        texts = [
+            "\n".join(rf"\cvbullet{{{latex(point)}}}" for point in said.lines)
+            if said.points
+            else _broken(said)
+            for said in entry.said
+        ]
+        if entry.title:
+            first, *texts = texts or [""]
+            found.append(f"\\cvsubhead{{{latex(entry.title)}}}{{%\n{first}}}")
+        found += texts
+    return "\n".join(
+        [
+            rf"\cvsection{{{latex(paper.title)}}}",
+            "\\begin{cvprose}\n" + "\n\n".join(found) + "\n\\end{cvprose}",
+            "",
+        ]
+    )
+
+
+def _broken(said: Said) -> str:
+    return "\\\\\n".join(map(latex, said.lines))
 
 
 def _day_header(paper: DayPaper) -> str:

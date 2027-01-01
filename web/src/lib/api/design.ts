@@ -16,6 +16,7 @@ import {
   designReadingsKey,
   noticesKey,
   packsKey,
+  sheetsKey,
   shorterKey,
 } from "./keys";
 
@@ -40,6 +41,8 @@ export function useSaveDesign() {
       void queryClient.invalidateQueries({ queryKey: noticesKey });
       // What the files are called is a choice of theirs, too.
       void queryClient.invalidateQueries({ queryKey: packsKey });
+      // So is how they look.
+      void queryClient.invalidateQueries({ queryKey: sheetsKey });
     },
   });
 }

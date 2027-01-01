@@ -128,6 +128,9 @@ pages. Landswell says what each one is and names it properly, such as
 bar over it. What a document knows and your profile doesn't, such as the month you left or a skill, is yours to
 add with a yes.
 
+What you don't have yet, you can make: a list of references, a sheet with your best projects, or a text such as a
+research plan. They look like your CV, and a model never reads them.
+
 For each job you see what the ad wants, what to send, and what you could leave out. You get all of it in one
 PDF, in a ZIP file or file by file. Scans are read on Landswell's own server, and neither they nor a file with
 an identity code ever go to a model.
@@ -215,6 +218,7 @@ waits. [The architecture](docs/architecture.md) explains each part, and
 26. [Rules read an employer's form, and a model answers what's picked](docs/decisions/0026-a-whole-form-at-once.md)
 27. [What stands around a letter comes from the person](docs/decisions/0027-what-stands-around-a-letter.md)
 28. [A version of a CV is a list of changes to the profile](docs/decisions/0028-several-versions-of-a-cv.md)
+29. [Other documents are made here, and no model reads them](docs/decisions/0029-other-documents-people-make-here.md)
 
 </details>
 

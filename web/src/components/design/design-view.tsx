@@ -214,7 +214,12 @@ function Designer({ page, application }: { page: DesignPage; application: string
               </div>
               <PageRoom paper={design.paper}>
                 {data ? (
-                  <Pages preview={data} show={show} working={working} />
+                  <Pages
+                    pages={data.pages}
+                    title={data.title}
+                    what={show === "cv" ? "CV" : "letter"}
+                    working={working}
+                  />
                 ) : error ? (
                   <div className="space-y-3 rounded-lg border border-dashed border-field p-6">
                     <Problem error={error} />

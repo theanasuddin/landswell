@@ -10,9 +10,17 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from landswell.attachments import service
-from landswell.attachments.advice import Job, Missing, called, missing, sorted_out, warnings
-from landswell.attachments.asked import Asked, asked_in
-from landswell.attachments.kinds import file_names, label
+from landswell.attachments.advice import (
+    Job,
+    Missing,
+    called,
+    missing,
+    sorted_out,
+    warnings,
+)
+from landswell.attachments.advice import Said as Advised
+from landswell.attachments.asked import Asked, asked_in, letter_called
+from landswell.attachments.kinds import file_names, joined, label
 from landswell.attachments.together import left_off
 from landswell.cv import store as cvs
 from landswell.cv.wording import WORDINGS, PaperLanguage
@@ -22,6 +30,7 @@ from landswell.db.models import (
     Attachment,
     JobRequirements,
     Profile,
+    Sheet,
 )
 from landswell.db.models import Job as JobRow
 from landswell.forms import store as forms
@@ -31,6 +40,9 @@ from landswell.letters.store import letter_of
 from landswell.letters.wishes import left_to_say, wishes_in
 from landswell.profile.store import read_parts
 from landswell.reading.language_names import LANGUAGE_NAMES
+from landswell.sheets import store as sheets
+from landswell.sheets.paper import not_asked_yet
+from landswell.sheets.shapes import References, content_from
 from landswell.typeset.design import Choices
 from landswell.typeset.paper import CvPaper, LetterPaper, file_name
 from landswell.typeset.store import cv_for, letter_for, read_choices
@@ -64,7 +76,7 @@ class Part:
     why: str
     # Without it, there's nothing to download yet.
     ready: bool = True
-    paper: Attachment | None = None
+    paper: Attachment | Sheet | None = None
 
 
 @dataclass(frozen=True)
@@ -98,7 +110,10 @@ async def pack_for(session: AsyncSession, application: Application) -> Pack:
     letter = await letter_for(session, application, approved) if approved else None
     cv = await cv_for(session, application)
     every = (await read_parts(session, application.user_id)).items
-    papers = await service.all_of(session, application.user_id)
+    papers = [
+        *await sheets.for_job(session, application.user_id, application.id),
+        *await service.all_of(session, application.user_id),
+    ]
     told = sorted_out(
         asked,
         Job(
@@ -112,7 +127,12 @@ async def pack_for(session: AsyncSession, application: Application) -> Pack:
     picked = application.pack
     how_far = (await cvs.standings(session, application.user_id)).get(application.id)
     written = letter.written if letter else cv.written
-    names = file_names(cv.sender.name, [called(each.paper) for each in told], written)
+    says = choices.design(written).file_names
+    names = file_names(
+        cv.sender.name,
+        [called(each.paper, for_whom=says != "short") for each in told],
+        written,
+    )
     parts = (
         _letter(asked, form, letter, cv, choices, picked, is_draft=bool(text and text.body)),
         Part(
@@ -124,19 +144,12 @@ async def pack_for(session: AsyncSession, application: Application) -> Pack:
             why=_why_cv(how_far.state if how_far else None, cv.version),
         ),
         *(
-            Part(
-                str(each.paper.id),
-                label=label(called(each.paper)),
-                name=f"{name}.pdf",
-                chosen=str(each.paper.id) in picked["attachments"] if picked else each.suggested,
-                suggested=each.suggested,
-                why=each.why,
-                paper=each.paper,
-            )
+            _paper(each, name, picked=picked["attachments"] if picked else None)
             for each, name in zip(told, names, strict=True)
         ),
     )
     chosen = [part.paper for part in parts if part.paper and part.chosen]
+    files = [paper for paper in chosen if isinstance(paper, Attachment)]
     said = around(approved.around if approved else None)
     if letter and said.lists_files:
         letter = replace(letter, enclosed=_enclosed(parts, letter.written))
@@ -161,13 +174,38 @@ async def pack_for(session: AsyncSession, application: Application) -> Pack:
             *left_to_say(wishes_in(job.description_html), letter.text if letter else ""),
             *left_off(letter.text if letter else "", cv.cv, every, _most_skills(cv, choices)),
             *_more_files(form),
-            *warnings(chosen, one_file=bool(asked.one_file)),
+            *_ask_them_first(chosen),
+            *warnings(files, one_file=bool(asked.one_file)),
         ),
         is_theirs=picked is not None,
-        name=file_name(both, choices.design(written).file_names),
+        name=file_name(both, says),
         letter=letter,
         cv=cv,
     )
+
+
+def _paper(said: Advised, name: str, picked: Sequence[str] | None) -> Part:
+    paper, key = said.paper, str(said.paper.id)
+    ready = isinstance(paper, Attachment) or sheets.has_something(paper)
+    return Part(
+        key,
+        label=label(called(paper)),
+        name=f"{name}.pdf",
+        chosen=said.suggested if picked is None else key in picked,
+        suggested=said.suggested,
+        why=said.why if ready else "There's nothing in it yet.",
+        ready=ready,
+        paper=paper,
+    )
+
+
+def _ask_them_first(chosen: Sequence[Attachment | Sheet]) -> list[str]:
+    """Whoever is on a list of references should know that it goes out."""
+    lists = [content_from(each.content) for each in chosen if isinstance(each, Sheet)]
+    names = [name for each in lists if isinstance(each, References) for name in not_asked_yet(each)]
+    if not names:
+        return []
+    return [f"Ask {joined(names)} before you send your list of references."]
 
 
 async def letter_to_send(
@@ -223,9 +261,10 @@ def _letter(
     else:
         why = "The ad doesn't mention one, and a good letter helps."
     suggested = asked.no_letter is None
+    name = letter_called(asked, "en") or WORDINGS["en"].letter
     return Part(
         LETTER,
-        label="Cover letter",
+        label=name[0].upper() + name[1:],
         name=_named(letter, choices) if letter else "",
         chosen=picked.get(LETTER, True) if picked else suggested,
         suggested=suggested,
@@ -269,6 +308,7 @@ async def choose(
     """What they want to send, whatever we'd suggest. Documents that aren't theirs are left out.
     The caller commits."""
     own = {paper.id for paper in await service.all_of(session, application.user_id)}
+    own |= {sheet.id for sheet in await sheets.all_of(session, application.user_id)}
     picked = [str(each) for each in dict.fromkeys(attachments) if each in own]
     application.pack = {LETTER: letter, CV: cv, "attachments": picked}
 

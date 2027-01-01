@@ -18,6 +18,8 @@
 \newcommand{\cvkind}[1]{\textbf{#1:}} % of skills
 % One of several short texts. What doesn't fit on its line goes on a little further in.
 \newcommand{\cvitem}[1]{{\cvragged\hangindent=1em\strut#1\par}}
+% What's said about a person or a project, below the line with the name
+\newcommand{\cvsaid}[1]{\cvskip{1.5pt}\strut#1\par}
 % A right edge that isn't straight, with the same space between all words. The last line gets a
 % few words if it can.
 \newcommand{\cvragged}{%
@@ -47,7 +49,14 @@
 \newenvironment{cvletter}
   {\par\cvskip{12pt}\cvfont{1.05}\setlength{\parskip}{.6\cvleading}}
   {\par}
-% What goes along with it
+% A longer text has headings of its own, and lists
+\newenvironment{cvprose}
+  {\par\cvfont{1.05}\setlength{\parskip}{.6\cvleading}}
+  {\par}
+\newcommand{\cvsubhead}[2]{\cvskip{3pt}{\cvragged\bfseries#1\par}\nobreak{\parskip=.2\cvleading#2\par}}
+\newcommand{\cvbullet}[1]{{%
+  \parskip=.15\cvleading\hangindent=1.2em\makebox[1.2em][l]{\hskip.2em\textbullet}#1\par}}
+% What goes along with a letter
 \newcommand{\cvenclosed}[2]{\cvskip{14pt}{\cvragged\strut\cvquiet{#1: #2}\par}}
 
 % A signature: how wide it is, how high, and the ink

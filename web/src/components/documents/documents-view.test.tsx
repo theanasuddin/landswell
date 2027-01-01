@@ -7,6 +7,7 @@ import { DocumentsView } from "./documents-view";
 
 const data = vi.hoisted(() => ({ profile: {} as unknown, items: [] as unknown[] }));
 const action = vi.hoisted(() => () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, error: null }));
+vi.mock("@/components/sheets/sheets-section", () => ({ SheetsSection: () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/documents" }));
 vi.mock("@/components/demo/demo-or", () => ({ DemoOr: ({ children }: { children: unknown }) => children }));
 vi.mock("./cv-list", () => ({ CvList: () => <h2>CVs from your profile</h2> }));

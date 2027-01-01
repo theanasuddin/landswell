@@ -27,6 +27,7 @@ from landswell.db.models import (
     InterviewQuestion,
     InterviewTry,
     Job,
+    Sheet,
 )
 from landswell.db.usage import give_back, use_one
 from landswell.interviews import planned
@@ -49,6 +50,7 @@ from landswell.letters.text import as_people_say
 from landswell.llm.grounding import Line
 from landswell.llm.own import routes_for
 from landswell.llm.router import NoModelAvailable
+from landswell.sheets import store as sheets
 from landswell.tasks.queue import enqueue
 
 log = logging.getLogger(__name__)
@@ -113,7 +115,7 @@ class Preparation:
     notes: Mapping[Key, Said] = field(default_factory=dict)
     answers: Mapping[str, Said] = field(default_factory=dict)
     # Their documents, for the next talk if it's in person.
-    along: Sequence[Attachment] | None = None
+    along: Sequence[Attachment | Sheet] | None = None
 
     @property
     def status(self) -> Literal["none", "writing", "ready"]:
@@ -162,7 +164,11 @@ async def read(session: AsyncSession, application: Application) -> Preparation:
     focus = focus_of(ahead)
     along = None
     if ahead and planned.is_in_person(ahead):
-        along = to_take_along(await attachments.all_of(session, application.user_id))
+        papers = [
+            *await sheets.for_job(session, application.user_id, application.id),
+            *await attachments.all_of(session, application.user_id),
+        ]
+        along = to_take_along([each for each in papers if _has_something(each)])
     prep = await session.get(InterviewPrep, application.id, populate_existing=True)
     if prep is None:
         return Preparation(None, focus, sides, along=along)
@@ -194,6 +200,10 @@ async def read(session: AsyncSession, application: Application) -> Preparation:
         },
         along=along,
     )
+
+
+def _has_something(paper: Attachment | Sheet) -> bool:
+    return isinstance(paper, Attachment) or sheets.has_something(paper)
 
 
 def _heard(row: InterviewQuestion) -> str | None:

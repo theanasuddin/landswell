@@ -61,11 +61,13 @@ from landswell.profile.shapes import (
     MAX_LINKS,
     MAX_SKILLS,
     MAX_STORIES,
+    Email,
     ItemKind,
     JobAddress,
     LanguageLevel,
     OwnSection,
     OwnSections,
+    Phone,
     ProfileItemIn,
     ShortText,
     SkillName,
@@ -77,6 +79,7 @@ from landswell.profile.shapes import (
 from landswell.reading.language_names import LanguageCode
 from landswell.reading.people import MOST_CONTACTS
 from landswell.reading.roles import ROLES
+from landswell.sheets.shapes import Content, SheetKind
 from landswell.typeset.advice import Advice
 from landswell.typeset.design import (
     Choices,
@@ -104,24 +107,6 @@ def _blank_to_none(value: str | None) -> str | None:
     return value or None
 
 
-def _as_a_phone(value: str | None) -> str | None:
-    if value and not re.fullmatch(r"[+(\d][\d\s()./-]{5,}", value):
-        raise ValueError("Write it with digits, such as +358 40 123 4567")
-    return value
-
-
-def _as_an_email(value: str | None) -> str | None:
-    if value and not re.fullmatch(r"[^\s@<>\",;]+@[^\s@<>\",;.]+(?:\.[^\s@<>\",;.]+)+", value):
-        raise ValueError("Write it like name@example.com")
-    return value
-
-
-Phone = Annotated[
-    str | None, Field(max_length=40), AfterValidator(_blank_to_none), AfterValidator(_as_a_phone)
-]
-Email = Annotated[
-    str | None, Field(max_length=200), AfterValidator(_blank_to_none), AfterValidator(_as_an_email)
-]
 Text80 = Annotated[str | None, Field(max_length=80), AfterValidator(_blank_to_none)]
 Text120 = Annotated[str | None, Field(max_length=120), AfterValidator(_blank_to_none)]
 Text160 = Annotated[str | None, Field(max_length=160), AfterValidator(_blank_to_none)]
@@ -732,6 +717,104 @@ class AttachmentListOut(BaseModel):
     items_at_most: int
 
 
+# Other documents that they make here
+
+
+class SheetIn(BaseModel):
+    # What stands on top of it, and in the name of its file. A list of references and a sheet of
+    # projects have a name already.
+    title: Text120 = None
+    content: Content
+
+    @model_validator(mode="after")
+    def _a_text_has_a_title(self) -> Self:
+        if self.content.kind == "statement" and not self.title:
+            raise ValueError("Say what it is, such as a research plan.")
+        return self
+
+
+class SheetNewIn(BaseModel):
+    kind: SheetKind
+    title: Text120 = None
+    # Without it, it begins with what the profile has.
+    content: Content | None = None
+    # Only for this job
+    application: uuid.UUID | None = None
+
+    @model_validator(mode="after")
+    def _is_whole(self) -> Self:
+        if self.kind == "statement" and not self.title:
+            raise ValueError("Say what it is, such as a research plan.")
+        if self.content and self.content.kind != self.kind:
+            raise ValueError("This belongs in another kind of document.")
+        return self
+
+
+class SheetForOut(BaseModel):
+    """The job that it was made for."""
+
+    # None when the job is gone from their board.
+    application: uuid.UUID | None
+    job: str | None
+    company: str
+
+
+class SheetOut(BaseModel):
+    id: uuid.UUID
+    kind: SheetKind
+    # What they called it, and what it's called
+    title: str | None
+    label: str
+    # The name of the file, without its ending
+    name: str
+    made_for: SheetForOut | None
+    is_empty: bool
+    # "3 people", "2 projects, 1 job" or "410 words"
+    says: str
+    updated_at: datetime
+
+
+class SheetStartOut(BaseModel):
+    """A text that employers ask for, and the headings it usually has."""
+
+    title: str
+    headings: list[str]
+
+
+class SheetsOut(BaseModel):
+    items: list[SheetOut]
+    at_most: int
+    # In the language of their CV
+    starts: list[SheetStartOut]
+
+
+class ProjectToPickOut(BaseModel):
+    """Something from the profile that can be on a sheet of projects."""
+
+    key: str
+    kind: ItemKind
+    name: str
+    # "Saunavuoro Oy"
+    about: str
+    when: str
+    points: list[str]
+    # What its own words say it was made with
+    tools: list[str]
+
+
+class SheetPageOut(SheetOut):
+    content: Content
+    to_pick: list[ProjectToPickOut]
+
+
+class SheetPagesOut(BaseModel):
+    """What it looks like. A PNG of each page, in base64."""
+
+    pages: list[str]
+    # Characters that the typeface doesn't have
+    left_out: list[str]
+
+
 # What to send for one job
 
 
@@ -743,6 +826,8 @@ class AskOut(BaseModel):
     optional: bool
     # How long it may be, when the ad says so
     most_pages: int | None
+    # In the ad's own words: "Research plan"
+    named: str
     is_there: bool
 
 
@@ -752,6 +837,8 @@ class MissingOut(BaseModel):
     optional: bool
     # Where to get one
     how: str
+    # What the ad calls it: "Research plan"
+    named: str
 
 
 class PackPartOut(BaseModel):
@@ -769,6 +856,8 @@ class PackPartOut(BaseModel):
     pages: int | None
     size_bytes: int | None
     shows: list[PrivateKind]
+    # What it is, if they made it here, so that it can be opened and changed.
+    sheet: SheetKind | None = None
 
 
 class PackOut(BaseModel):
@@ -1510,7 +1599,8 @@ class TakeAlongOut(BaseModel):
 
     id: uuid.UUID
     label: str
-    pages: int
+    # Of a file. Without it, it's one that they made here.
+    pages: int | None
 
 
 class PreparationOut(BaseModel):

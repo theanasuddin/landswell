@@ -1,4 +1,5 @@
-"""CVs and letters as files to take along: a PDF, a Word file, or the LaTeX behind the PDF."""
+"""CVs, letters and what goes along with them as files: a PDF, a Word file, or the LaTeX behind the
+PDF."""
 
 import logging
 import uuid
@@ -18,7 +19,7 @@ from landswell.documents.extract import MIME_TYPES
 from landswell.typeset.design import Design, Squeeze
 from landswell.typeset.engine import LatexFailed
 from landswell.typeset.fit import Fitted, fit
-from landswell.typeset.paper import CvPaper, DayPaper, Paper, Printable, file_name
+from landswell.typeset.paper import CvPaper, DayPaper, Filed, Printable, SheetPaper, file_name
 from landswell.typeset.store import read_choices
 
 log = logging.getLogger(__name__)
@@ -41,7 +42,7 @@ A_FILE: Responses = {
 
 
 async def file_of(
-    session: AsyncSession, user_id: uuid.UUID, paper: Paper, format: FileFormat
+    session: AsyncSession, user_id: uuid.UUID, paper: Filed, format: FileFormat
 ) -> Response:
     """It looks the way they chose. Commits."""
     design = (await read_choices(session, user_id)).design(paper.written)
@@ -57,7 +58,7 @@ async def file_of(
 
 
 async def typeset_files(
-    session: AsyncSession, user_id: uuid.UUID, papers: Sequence[Paper]
+    session: AsyncSession, user_id: uuid.UUID, papers: Sequence[Filed]
 ) -> list[bytes]:
     """A PDF of each, the way they chose. Commits."""
     choices = await read_choices(session, user_id)
@@ -100,11 +101,11 @@ def _download(data: bytes, name: str, format: FileFormat) -> Response:
 
 
 async def _how_close(
-    session: AsyncSession, user_id: uuid.UUID, paper: Paper, design: Design
+    session: AsyncSession, user_id: uuid.UUID, paper: Filed, design: Design
 ) -> Squeeze | None:
     """Only Word knows how many pages its file takes. So when there's a number to keep to, the file
     is set as close as the PDF has to be, or a little closer. It works without that, too."""
-    if not design.pages and isinstance(paper, CvPaper):
+    if isinstance(paper, SheetPaper) or (not design.pages and isinstance(paper, CvPaper)):
         return None
     try:
         return (await set_in_type(session, user_id, paper, design, _ROOM_IN_WORD)).squeeze

@@ -10,6 +10,7 @@ import { Problem } from "@/components/ui/problem";
 import { countOf } from "@/lib/agent";
 import type { Preparation } from "@/lib/api/client";
 import { useDownloadPapers } from "@/lib/api/interviews";
+import { sheetHref } from "@/lib/sheets";
 
 const JOB_MARKET_FINLAND = "https://tyomarkkinatori.fi/en/henkiloasiakkaat/tyonhaku/vinkkeja-tyonhakuun";
 
@@ -38,12 +39,14 @@ export function TakeAlongCard({
           {papers.map(({ id, label, pages }) => (
             <li key={id} className="flex items-baseline justify-between gap-4">
               <Link
-                href={`/documents/attachments/${id}`}
+                href={pages === null ? sheetHref(id) : `/documents/attachments/${id}`}
                 className="min-w-0 text-fg underline-offset-4 [overflow-wrap:anywhere] hover:underline"
               >
                 {label}
               </Link>
-              <span className="shrink-0 text-xs text-fg-muted">{countOf(pages, "page")}</span>
+              {pages === null ? null : (
+                <span className="shrink-0 text-xs text-fg-muted">{countOf(pages, "page")}</span>
+              )}
             </li>
           ))}
         </ul>

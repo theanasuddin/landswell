@@ -32,6 +32,10 @@ export function PrivacyNote() {
           anything with a personal identity code in it go to no model.
         </p>
         <p>
+          No model reads the documents you make here, such as a list of references, a project sheet or a research
+          plan. Whoever is on your list of references only learns of it from you.
+        </p>
+        <p>
           The models run at Groq in the US. When Groq is busy, one at Cloudflare does the work.
           Neither trains models with your documents. Groq is set to keep nothing from the request, and
           Cloudflare drops it when it&apos;s no longer needed.

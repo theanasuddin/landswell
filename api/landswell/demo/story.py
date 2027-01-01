@@ -10,13 +10,17 @@ from datetime import time
 from pathlib import Path
 
 from landswell.applications.board import Outcome, Stage
-from landswell.cv.changes import TextKind
+from landswell.cv.changes import TextKind, key_of
+from landswell.db.models import ProfileItem
 from landswell.employers.notes import Topic as AboutThem
 from landswell.forms.shapes import Field, Form
 from landswell.interviews.planned import Kind
 from landswell.interviews.topics import Topic
 from landswell.jobs.listing import Search
 from landswell.outreach.purposes import Purpose
+from landswell.profile.sample import SAMPLE_ITEMS
+from landswell.profile.shapes import ItemKind
+from landswell.sheets.shapes import ChosenProject, Projects, Referee, References, SheetKind
 from landswell.typeset.ink import Ink
 
 MADE_UP = "{company} doesn't exist. This ad was written for the Landswell demo."
@@ -175,6 +179,27 @@ class Paper:
     name: str
     days: int
     at: time
+
+
+@dataclass(frozen=True)
+class KeptSheet:
+    """A document that she made here, and when she last worked on it."""
+
+    kind: SheetKind
+    title: str | None
+    content: References | Projects
+    days: int
+    at: time
+
+
+def _chosen(
+    kind: ItemKind, name: str, about: str, *, tools: list[str], leaves_out: str = ""
+) -> ChosenProject:
+    """One of the things on her profile."""
+    (item,) = (each for each in SAMPLE_ITEMS[kind] if each.title == name)
+    left_out = [line for line in item.highlights if leaves_out and line.startswith(leaves_out)]
+    key = key_of(ProfileItem(kind=kind, **item.model_dump()))
+    return ChosenProject(key=key, name=name, about=about, left_out=left_out, tools=tools)
 
 
 @dataclass(frozen=True)
@@ -775,6 +800,60 @@ SEARCHES = (
 
 # She had sorted her CV for Tuulikello, and the next data job can begin from there.
 HER_VERSION = KeptCv("Data jobs", ("data_engineering", "analytics"), WIND, 4, _at(18, 40))
+
+# Two people who can speak for her, one of whom doesn't know yet, and her best work.
+SHEETS = (
+    KeptSheet(
+        "references",
+        None,
+        References(
+            people=[
+                Referee(
+                    name="Aksel Rannik",
+                    role="Harbour master",
+                    company="Rändkivi Guest Harbour",
+                    knows="I worked for him for four summers, from 2016 to 2019.",
+                    email="aksel.rannik@randkivi.example",
+                    agreed=True,
+                ),
+                Referee(
+                    name="Satu Vuorela",
+                    role="Head of Development",
+                    company="Saunavuoro Oy",
+                    knows="She has led the team I work in since I started in 2024.",
+                    email="satu.vuorela@saunavuoro.example",
+                ),
+            ]
+        ),
+        6,
+        _at(21, 50),
+    ),
+    KeptSheet(
+        "projects",
+        "Selected projects",
+        Projects(
+            chosen=[
+                _chosen(
+                    "project",
+                    "Bus times on a map",
+                    "After I moved to Hervanta I kept missing my bus, so I put them all on a map. "
+                    "About 200 people look at it on a rainy Monday.",
+                    tools=["React", "TypeScript", "Leaflet"],
+                ),
+                _chosen(
+                    "experience",
+                    "Software Developer",
+                    "Residents book shared saunas and laundry rooms with it. I built the service "
+                    "and look after it with two colleagues.",
+                    leaves_out="Moved four services",
+                    tools=["Python", "FastAPI", "PostgreSQL", "React", "TypeScript"],
+                ),
+            ]
+        ),
+        12,
+        _at(20, 30),
+    ),
+)
 
 PAPERS = (
     Paper("work.pdf", 20, _at(19, 15)),

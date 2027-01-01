@@ -1,4 +1,4 @@
-import type { AttachmentKind, Pack, PackInput, PackPart, Wanted } from "@/lib/api/client";
+import type { AttachmentKind, Pack, PackInput, PackPart, SheetKind, Wanted } from "@/lib/api/client";
 import { joined } from "@/lib/attachments";
 import { inPages } from "@/lib/design";
 import { languageName } from "@/lib/languages";
@@ -14,7 +14,10 @@ const NAMES: Record<Wanted, string> = {
   work_certificate: "work certificates",
   certificate: "certificates",
   reference: "references",
+  statement: "a text of your own",
 };
+/** Words of ours for what an English ad names. Others stand there the way the ad has them. */
+const ENGLISH = /^(?:list|personal|publication|research|statement|teaching)\b/i;
 
 /** What a document is that someone adds because the ad asks for it. Certificates in general can be
  * several things. */
@@ -24,9 +27,21 @@ export const KIND_OF: Partial<Record<Wanted, AttachmentKind>> = {
   diploma: "diploma",
   work_certificate: "work_certificate",
   reference: "reference",
+  statement: "statement",
 };
 
-export const nameOf = (what: Wanted) => NAMES[what];
+/** What someone can make here when the ad asks for it. */
+export const MADE_HERE: Partial<Record<Wanted, { kind: SheetKind; button: string }>> = {
+  reference: { kind: "references", button: "Make a list" },
+  work_sample: { kind: "projects", button: "Make a project sheet" },
+  statement: { kind: "statement", button: "Write it here" },
+};
+
+export function nameOf({ what, named }: { what: Wanted; named: string }): string {
+  if (what === "letter" && /motivation/i.test(named)) return "a motivation letter";
+  if (what !== "statement" || !named) return NAMES[what];
+  return ENGLISH.test(named) ? `a ${named.toLowerCase()}` : `“${named}”`;
+}
 
 /** What the ad says about documents. */
 export function askedFor({ asked, no_letter, one_file, written }: Pack): string {
@@ -34,7 +49,7 @@ export function askedFor({ asked, no_letter, one_file, written }: Pack): string 
     joined(
       asked
         .filter((ask) => ask.optional === optional)
-        .map(({ what, most_pages: most }) => `${NAMES[what]}${most ? ` of ${inPages(most)} at most` : ""}`),
+        .map(({ most_pages: most, ...ask }) => `${nameOf(ask)}${most ? ` of ${inPages(most)} at most` : ""}`),
     );
   const must = names(false);
   const may = names(true);

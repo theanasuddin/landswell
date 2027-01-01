@@ -65,7 +65,7 @@ test("a visitor sends documents along", async ({ page }) => {
     // The letter is a draft, so the CV and the work sample go without it.
     await expect(pack.getByRole("checkbox", { name: "Cover letter" })).toBeDisabled();
     await expect(pack.getByRole("checkbox", { name: "Work sample, Bus times on a map" })).toBeChecked();
-    await pack.getByText("3 more documents that we'd leave out").click();
+    await pack.getByText("5 more documents that we'd leave out").click();
     await pack.getByRole("checkbox", { name: "Reference letter, Aksel Rannik" }).click();
     const zip = await fileFrom(page, pack.getByRole("button", { name: "3 files in a ZIP" }));
     expect(zip.name).toBe("Mira-Lind-Application-Kaarnavene-Labs.zip");
@@ -78,6 +78,23 @@ test("a visitor sends documents along", async ({ page }) => {
     ]);
     await pack.getByRole("button", { name: "Back to our suggestion" }).click();
     await expect(pack.getByRole("button", { name: "2 files in a ZIP" })).toBeVisible();
+  });
+
+  await test.step("a text of their own for this job, in the design of the CV", async () => {
+    const pack = page.getByRole("region", { name: "What to send" });
+    await pack.getByRole("button", { name: "Make a document" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByText("A text of your own", { exact: true }).click();
+    await dialog.getByText("Short bio", { exact: true }).click();
+    await dialog.getByRole("button", { name: "Make it" }).click();
+    await page.getByRole("textbox", { name: "Text of Part 1" }).fill("Mira keeps the booking of shared saunas running.");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByRole("img", { name: "The document" })).toBeVisible();
+    const bio = await fileFrom(page, page.getByRole("button", { name: "Download PDF" }));
+    expect(bio.name).toBe("Mira-Lind-Short-Bio-Kaarnavene-Labs.pdf");
+    await page.getByRole("link", { name: "Back to the application" }).click();
+    await expect(pack.getByRole("checkbox", { name: "Short bio" })).toBeChecked();
+    await expect(pack.getByRole("button", { name: "3 files in a ZIP" })).toBeVisible();
   });
 
   await leaveDemo(page);

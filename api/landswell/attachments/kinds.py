@@ -1,4 +1,4 @@
-"""The kinds of documents someone can keep here, and what each is called.
+"""The kinds of documents that go along with an application, and what each is called.
 
 A file goes to an employer under a name that says whose it is, what it is and where it's from:
 "Mira-Lind-Work-Certificate-Saunavuoro.pdf".
@@ -19,7 +19,10 @@ AttachmentKind = Literal[
     "certificate",
     "language",
     "reference",
+    "references",
     "work_sample",
+    "projects",
+    "statement",
     "other",
 ]
 KINDS: tuple[AttachmentKind, ...] = get_args(AttachmentKind)
@@ -56,17 +59,27 @@ WORDS: dict[AttachmentKind, dict[PaperLanguage, str]] = {
         "sv": "Rekommendationsbrev",
         "de": "Empfehlungsschreiben",
     },
+    "references": {
+        "en": "References",
+        "fi": "Suosittelijat",
+        "sv": "Referenser",
+        "de": "Referenzen",
+    },
     "work_sample": {
         "en": "Work sample",
         "fi": "Työnäyte",
         "sv": "Arbetsprov",
         "de": "Arbeitsprobe",
     },
+    "projects": {"en": "Projects", "fi": "Projektit", "sv": "Projekt", "de": "Projekte"},
+    "statement": {"en": "Statement", "fi": "Liite", "sv": "Bilaga", "de": "Anlage"},
     "other": {"en": "Document", "fi": "Asiakirja", "sv": "Dokument", "de": "Dokument"},
 }
 # Who it's from says more than what it's about: people had one job there, and the employer reads
 # the title on the page anyway.
 _BY_ISSUER: Collection[AttachmentKind] = ("work_certificate", "transcript", "reference")
+# These are what their title says: "Research plan", not "Statement, research plan".
+_BY_TITLE: Collection[AttachmentKind] = ("references", "projects", "statement")
 
 
 @dataclass(frozen=True)
@@ -77,6 +90,8 @@ class Called:
     title: str | None = None
     issuer: str | None = None
     issued_on: str | None = None
+    # The employer it was made for, if it's only for one.
+    company: str | None = None
 
 
 def joined(names: Sequence[str]) -> str:
@@ -95,6 +110,8 @@ def says_what(called: Called) -> str | None:
 def label(called: Called, written: PaperLanguage = "en") -> str:
     """ "Work certificate, Saunavuoro"."""
     word, what = WORDS[called.kind][written], says_what(called)
+    if called.kind in _BY_TITLE:
+        return called.title or word
     return f"{word}, {what}" if what else word
 
 
@@ -105,6 +122,8 @@ def file_names(
     names: list[str] = []
     for each in documents:
         word, what = WORDS[each.kind][written], says_what(each) or ""
+        if each.kind in _BY_TITLE:
+            word, what = label(each, written), as_people_say(each.company or "")
         name = name_of_file(person, word, what, written=written)
         year = (each.issued_on or "")[:4]
         others = [name_of_file(name, year)] if year else []

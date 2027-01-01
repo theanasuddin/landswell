@@ -21,6 +21,7 @@ from landswell.llm import openrouter, own
 from landswell.llm.router import NoModelAvailable
 from landswell.outreach import people
 from landswell.outreach import store as emails
+from landswell.sheets import store as sheets
 from landswell.voice import store as writing
 from landswell.voice.writing import MOST_SAMPLES
 
@@ -152,6 +153,13 @@ _PROBLEMS: dict[type[Exception], tuple[int, str, str]] = {
         409,
         "too_many_sources",
         f"There's room for {MOST_OWN_SOURCES} links and files. Delete one you don't need.",
+    ),
+    sheets.NoSuchSheet: (404, "not_found", "We couldn't find that document. It may be deleted."),
+    sheets.WrongKind: (422, "another_kind", "This belongs in another kind of document."),
+    sheets.TooManySheets: (
+        409,
+        "too_many_documents",
+        f"There's room for {sheets.MOST_SHEETS} of these. Delete one you don't need.",
     ),
     NoModelAvailable: (
         503,

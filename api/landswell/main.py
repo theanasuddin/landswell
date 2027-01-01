@@ -38,6 +38,7 @@ from landswell.api import (
     profile,
     ratings,
     searches,
+    sheets,
     texts,
     writing,
 )
@@ -102,6 +103,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(profile.router)
     app.include_router(documents.router)
     app.include_router(attachments.router)
+    app.include_router(sheets.router)
     app.include_router(adding.router)
     app.include_router(jobs.router)
     app.include_router(companies.router)

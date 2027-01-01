@@ -6,7 +6,8 @@ import { aPack, aPart } from "./attachments.fixture";
 import { askedFor, linesOf, pickedIn, samePicks, suggestedIn, toggled } from "./packs";
 
 const ask = (what: Pack["asked"][number]["what"], optional = false, line = `Send ${what}.`) => ({
-  what, line, optional, most_pages: null, is_there: true,
+  what, line, optional, most_pages: null,
+  named: "", is_there: true,
 });
 
 describe("what the ad says about documents", () => {
@@ -25,6 +26,16 @@ describe("what the ad says about documents", () => {
     expect(askedFor(aPack({ no_letter: "No cover letter needed." }))).toBe("The ad can do without a cover letter.");
     expect(askedFor(aPack({ written: "fi", written_line: "Hakemus suomeksi." }))).toBe(
       "The ad wants everything in Finnish.",
+    );
+  });
+
+  it("by the names that the ad has for them", () => {
+    const named = (what: Pack["asked"][number]["what"], name: string) => ({ ...ask(what), named: name });
+    expect(askedFor(aPack({ asked: [named("letter", "Motivation letter"), named("statement", "Research plan")] }))).toBe(
+      "The ad asks for a motivation letter and a research plan.",
+    );
+    expect(askedFor(aPack({ asked: [named("statement", "Tutkimussuunnitelma")] }))).toBe(
+      "The ad asks for “Tutkimussuunnitelma”.",
     );
   });
 

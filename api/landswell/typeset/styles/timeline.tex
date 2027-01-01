@@ -24,6 +24,9 @@
   \cvpass{1.5pt}\cvtime{}{}{\hangindent=1em\makebox[1em][l]{\cvquiet{\textbullet}}#1}%
   \global\cvtopfalse}
 \newcommand{\cvend}{}
+\renewcommand{\cvsaid}[1]{%
+  \ifcvtop\else\pagebreak[0]\fi
+  \cvpass{1.5pt}\cvtime{}{}{#1}\global\cvtopfalse}
 \newcommand{\cvline}[3]{%
   \ifcvfirst\else\pagebreak[0]\fi
   \cvtime{#3}{\cvstop}{\textbf{#1}\IfBlankF{#2}{, #2}}}

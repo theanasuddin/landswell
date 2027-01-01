@@ -37,11 +37,13 @@ from landswell.typeset.ink import Ink
 from landswell.typeset.pages import signature
 from landswell.typeset.paper import (
     CvPaper,
+    Filed,
     Languages,
     LetterPaper,
     Line,
     Own,
-    Paper,
+    SheetEntry,
+    SheetPaper,
     Skills,
     Summary,
     bare,
@@ -94,18 +96,20 @@ _CHARACTER = 0.46
 _BAR = "  |  "
 
 
-def as_word(paper: Paper, design: Design, squeeze: Squeeze | None = None) -> bytes:
+def as_word(paper: Filed, design: Design, squeeze: Squeeze | None = None) -> bytes:
     writer = _Writer(paper, design, squeeze or Squeeze())
     writer.top()
     if isinstance(paper, CvPaper):
         writer.cv(paper)
+    elif isinstance(paper, SheetPaper):
+        writer.sheet(paper)
     else:
         writer.letter(paper)
     return writer.file()
 
 
 class _Writer:
-    def __init__(self, paper: Paper, design: Design, squeeze: Squeeze) -> None:
+    def __init__(self, paper: Filed, design: Design, squeeze: Squeeze) -> None:
         self._paper, self._design, self._page = paper, design, measures(design, squeeze)
         self._look, self._together = _LOOKS[design.style], squeeze.together
         self._classic = design.style == "classic"
@@ -140,7 +144,8 @@ class _Writer:
         styles = self._word.styles
         for language in styles.element.iter(qn("w:lang")):
             language.set(qn("w:val"), WORDINGS[self._paper.written].code)
-        share = _LETTER if isinstance(self._paper, LetterPaper) else 1
+        is_prose = isinstance(self._paper, SheetPaper) and self._paper.is_prose
+        share = _LETTER if is_prose or isinstance(self._paper, LetterPaper) else 1
         normal, points = styles["Normal"], styles["List Bullet"]
         font, space = normal.font, normal.paragraph_format  # type: ignore[attr-defined]
         font.name, font.size = TYPEFACES[self._design.typeface].word, self._size(share)
@@ -290,12 +295,15 @@ class _Writer:
                 self._entry([self._title(entry, entry.place, entry.url)], entry.lines)
 
     def _entry(self, top: list[Paragraph], lines: tuple[CvText, ...]) -> None:
-        points = [self._word.add_paragraph(_neat(line.text), "List Bullet") for line in lines]
+        points = [self._point(line.text) for line in lines]
         paragraphs = top + points
         # The title of a job doesn't stay behind on the page before it.
         for paragraph in paragraphs[:-1][:2]:
             paragraph.paragraph_format.keep_with_next = True
         paragraphs[-1].paragraph_format.space_after = self._air(self._look.apart)
+
+    def _point(self, text: str) -> Paragraph:
+        return self._word.add_paragraph(_neat(text), "List Bullet")
 
     def _row(self) -> Paragraph:
         """What comes after a tab stands at the right edge."""
@@ -340,6 +348,60 @@ class _Writer:
     def _beside(self, paragraph: Paragraph, text: str) -> None:
         """Where something was, next to what it was."""
         self._quietly(paragraph, _neat(text)).italic = self._classic or None
+
+    # What goes along with them
+
+    def sheet(self, paper: SheetPaper) -> None:
+        self._word.add_heading(_neat(paper.title), 1)
+        for entry in paper.entries:
+            if paper.is_prose:
+                self._prose(entry)
+            else:
+                self._sheet_entry(entry)
+
+    def _sheet_entry(self, entry: SheetEntry) -> None:
+        like_a_job = CvEntry("", entry.title, entry.place, "", entry.when, entry.url, ())
+        if self._look.in_one_line:
+            rest = [self._title(like_a_job, entry.place, entry.url)]
+        else:
+            rest = [self._title(like_a_job), *self._place(like_a_job)]
+        for said in entry.said:
+            if said.points:
+                rest += map(self._point, said.lines)
+            else:
+                rest.append(self._text(list(said.lines)))
+        kind, names = entry.names
+        if names:
+            self._skills((Line(kind, names),))
+            rest.append(self._word.paragraphs[-1])
+        if entry.ways:
+            line = self._word.add_paragraph()
+            for index, (text, address) in enumerate(entry.ways):
+                if index:
+                    self._quietly(line, _BAR, 1, self._faint)
+                run = self._quietly(line, text)
+                if address:
+                    _make_link(line, run, address)
+            rest.append(line)
+        # Nobody turns a page between someone's name and their number.
+        for paragraph in rest[:-1][:3]:
+            paragraph.paragraph_format.keep_with_next = True
+        rest[-1].paragraph_format.space_after = self._air(self._look.apart)
+
+    def _prose(self, entry: SheetEntry) -> None:
+        apart = Pt(self._page.leading * 0.6)
+        if entry.title:
+            heading = self._word.add_paragraph()
+            heading.add_run(_neat(entry.title)).bold = True
+            heading.paragraph_format.keep_with_next = True
+            heading.paragraph_format.space_before = self._air(3)
+            heading.paragraph_format.space_after = Pt(self._page.leading * 0.2)
+        for said in entry.said:
+            if said.points:
+                *_, last = map(self._point, said.lines)
+            else:
+                last = self._text(list(said.lines))
+            last.paragraph_format.space_after = apart
 
     # A letter
 

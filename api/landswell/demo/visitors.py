@@ -47,6 +47,7 @@ from landswell.db.models import (
     ProfileLanguage,
     ProfileSkill,
     SavedSearch,
+    Sheet,
     Signature,
     WritingSample,
 )
@@ -236,6 +237,11 @@ async def _copy_everything(session: AsyncSession, visitor: uuid.UUID) -> None:
     for table in (ApplicationEvent, InterviewPrep):
         of = theirs(table.application_id)
         await _copy(session, table, table.application_id.in_(ids), application_id=of)
+    made_for = Sheet.application_id
+    await _copy(
+        session, Sheet, user_id=mine, id=theirs(Sheet.id),
+        application_id=case((made_for.is_not(None), theirs(made_for))),
+    )  # fmt: skip
     began_from = ApplicationCv.version_id
     await _copy(
         session, ApplicationCv, ApplicationCv.application_id.in_(ids),

@@ -13,6 +13,7 @@ export function TextMenu({
   compareHref,
   onNew,
   onOther,
+  onKeep,
   onGoBack,
   onDelete,
 }: {
@@ -23,6 +24,8 @@ export function TextMenu({
   onNew?: () => void;
   /** Have one written that begins differently, to choose from. */
   onOther?: () => void;
+  /** Make a document of its own from it. */
+  onKeep?: () => void;
   onGoBack: () => void;
   onDelete: () => void;
 }) {
@@ -57,7 +60,12 @@ export function TextMenu({
               Switch to the other version
             </DropdownMenu.Item>
           ) : null}
-          {onNew || text.before ? <DropdownMenu.Separator className="my-1 h-px bg-line" /> : null}
+          {onKeep ? (
+            <DropdownMenu.Item className={menuItemClasses} onSelect={onKeep}>
+              Make a document of it
+            </DropdownMenu.Item>
+          ) : null}
+          {onNew || onKeep || text.before ? <DropdownMenu.Separator className="my-1 h-px bg-line" /> : null}
           <DropdownMenu.Item className={menuItemClasses} onSelect={onDelete}>
             Delete the {text.kind === "answer" ? "question" : text.kind}
           </DropdownMenu.Item>

@@ -8,14 +8,15 @@ import { saveFile } from "@/lib/save-file";
 
 import { PackCard } from "./pack-card";
 
-const { api, inDemo } = vi.hoisted(() => ({
+const { api, inDemo, push } = vi.hoisted(() => ({
+  push: vi.fn(),
   api: { GET: vi.fn(), PUT: vi.fn(), POST: vi.fn(), DELETE: vi.fn() },
   inDemo: vi.fn(() => false),
 }));
 vi.mock("@/lib/api/client", () => ({ getApi: () => api }));
 vi.mock("@/lib/save-file", () => ({ saveFile: vi.fn() }));
 vi.mock("@/components/demo/use-in-demo", () => ({ useInDemo: inDemo }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/applications/a1" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/applications/a1", useRouter: () => ({ push }) }));
 
 const says = (data: unknown) => Promise.resolve({ data, response: { ok: true, status: 200 } });
 /** What goes out, as the API has it. */
@@ -32,7 +33,7 @@ async function show(more: Partial<Pack> = {}, stage: ApplicationDetail["stage"] 
 }
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 const box = (name: string) => screen.getByRole<HTMLInputElement>("checkbox", { name });
-const REFERENCE = { what: "reference", line: "Send references.", optional: false, how: "Ask someone you've worked with." } as const;
+const REFERENCE = { what: "reference", line: "Send references.", optional: false, how: "Ask someone you've worked with.", named: "References" } as const;
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -111,7 +112,7 @@ describe("what to send", () => {
   it("says where the ad asks for it, and that it wants one file", async () => {
     const line = "Send your CV and references as one PDF.";
     await show({
-      asked: [{ what: "cv", line, optional: false, most_pages: null, is_there: true }], one_file: line, missing: [REFERENCE],
+      asked: [{ what: "cv", line, optional: false, most_pages: null, named: "CV", is_there: true }], one_file: line, missing: [REFERENCE],
     });
     expect(screen.getByText("The ad asks for a CV, in one file.")).toBeTruthy();
     expect(screen.getByText(line)).toBeTruthy();
@@ -149,11 +150,47 @@ describe("what's missing", () => {
     expect(screen.getByRole("link", { name: "Reference letter" }).getAttribute("href")).toBe("/documents/attachments/p9?for=a1");
   });
 
-  it("has no button in the demo, which takes no files", async () => {
+  it("can be made here, and then goes along with what they picked", async () => {
+    await show({ missing: [REFERENCE], is_theirs: true });
+    api.POST.mockImplementation(() => {
+      pack = { ...pack, parts: [...pack.parts, aPart("s1", { sheet: "references", label: "References" })], missing: [] };
+      return says({ id: "s1" });
+    });
+    press("Make a list");
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/documents/sheets/s1?for=a1"));
+    // People who speak for them are the same for every employer.
+    expect(api.POST.mock.lastCall).toEqual(["/sheets", { body: { kind: "references" } }]);
+    expect(api.PUT.mock.lastCall?.[1].body).toEqual({ letter: true, cv: true, attachments: ["s1"] });
+    const link = await screen.findByRole("link", { name: "Edit References" });
+    expect(link.getAttribute("href")).toBe("/documents/sheets/s1?for=a1");
+  });
+
+  it("begins with the headings that such a text has, under the name from the ad", async () => {
+    const answer = api.GET.getMockImplementation()!;
+    api.GET.mockImplementation((path: string) =>
+      path === "/sheets"
+        ? says({ items: [], at_most: 30, starts: [{ title: "Research plan", headings: ["Background", "Timetable"] }] })
+        : answer(path),
+    );
+    api.POST.mockReturnValue(says({ id: "s2" }));
+    await show({ missing: [{ ...REFERENCE, what: "statement", named: "Research plan" }] });
+    expect(screen.getByText("The ad asks for a research plan, which you don't have here.")).toBeTruthy();
+    await waitFor(() => expect(api.GET).toHaveBeenCalledWith("/sheets"));
+    await new Promise((done) => setTimeout(done));
+    press("Write it here");
+    await waitFor(() => expect(api.POST).toHaveBeenCalled());
+    expect(api.POST.mock.lastCall?.[1].body).toEqual({
+      kind: "statement", application: "a1", title: "Research plan",
+      content: { kind: "statement", parts: [{ heading: "Background", text: "" }, { heading: "Timetable", text: "" }] },
+    });
+  });
+
+  it("takes no files in the demo, where documents can still be made", async () => {
     inDemo.mockReturnValue(true);
     await show({ missing: [{ ...REFERENCE, optional: true }] });
     expect(screen.getByText("You could add references.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Add/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Make a list" })).toBeTruthy();
   });
 });
 

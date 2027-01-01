@@ -626,6 +626,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sheets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Sheets
+         * @description What they worked on last comes first.
+         */
+        get: operations["list_sheets_sheets_get"];
+        put?: never;
+        /** Make Sheet */
+        post: operations["make_sheet_sheets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sheets/{sheet_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Sheet */
+        get: operations["read_sheet_sheets__sheet_id__get"];
+        /** Save Sheet */
+        put: operations["save_sheet_sheets__sheet_id__put"];
+        post?: never;
+        /** Delete Sheet */
+        delete: operations["delete_sheet_sheets__sheet_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sheets/{sheet_id}/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show Sheet
+         * @description What it looks like, in the design of their CV.
+         */
+        get: operations["show_sheet_sheets__sheet_id__pages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sheets/{sheet_id}/file/{format}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Sheet */
+        get: operations["download_sheet_sheets__sheet_id__file__format__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/jobs/look": {
         parameters: {
             query?: never;
@@ -3318,13 +3395,15 @@ export interface components {
              * What
              * @enum {string}
              */
-            what: "cv" | "letter" | "work_sample" | "transcript" | "diploma" | "work_certificate" | "certificate" | "reference";
+            what: "cv" | "letter" | "work_sample" | "transcript" | "diploma" | "work_certificate" | "certificate" | "reference" | "statement";
             /** Line */
             line: string;
             /** Optional */
             optional: boolean;
             /** Most Pages */
             most_pages: number | null;
+            /** Named */
+            named: string;
             /** Is There */
             is_there: boolean;
         };
@@ -3353,7 +3432,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "work_certificate" | "diploma" | "transcript" | "certificate" | "language" | "reference" | "work_sample" | "other";
+            kind: "work_certificate" | "diploma" | "transcript" | "certificate" | "language" | "reference" | "references" | "work_sample" | "projects" | "statement" | "other";
             /** Title */
             title: string | null;
             /** Issuer */
@@ -3417,7 +3496,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "work_certificate" | "diploma" | "transcript" | "certificate" | "language" | "reference" | "work_sample" | "other";
+            kind: "work_certificate" | "diploma" | "transcript" | "certificate" | "language" | "reference" | "references" | "work_sample" | "projects" | "statement" | "other";
             /** Title */
             title: string | null;
             /** Issuer */
@@ -3477,7 +3556,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "work_certificate" | "diploma" | "transcript" | "certificate" | "language" | "reference" | "work_sample" | "other";
+            kind: "work_certificate" | "diploma" | "transcript" | "certificate" | "language" | "reference" | "references" | "work_sample" | "projects" | "statement" | "other";
             /** Title */
             title?: string | null;
             /** Issuer */
@@ -3507,7 +3586,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "work_certificate" | "diploma" | "transcript" | "certificate" | "language" | "reference" | "work_sample" | "other";
+            kind: "work_certificate" | "diploma" | "transcript" | "certificate" | "language" | "reference" | "references" | "work_sample" | "projects" | "statement" | "other";
             /** Title */
             title: string | null;
             /** Issuer */
@@ -3766,6 +3845,32 @@ export interface components {
             /** Dates */
             dates?: ("words" | "numbers") | null;
         };
+        /**
+         * ChosenProject
+         * @description A project or a job from their profile. What's written there counts, so a correction is on
+         *     this sheet, too.
+         */
+        ChosenProject: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /**
+             * About
+             * @default
+             */
+            about: string;
+            /**
+             * Left Out
+             * @default []
+             */
+            left_out: string[];
+            /**
+             * Tools
+             * @default []
+             */
+            tools: string[];
+        };
         /** CompanyIn */
         CompanyIn: {
             /** Url */
@@ -3876,6 +3981,7 @@ export interface components {
             /** Questions */
             questions: string[];
         };
+        Content: components["schemas"]["References"] | components["schemas"]["Projects"] | components["schemas"]["Statement"];
         /** CoverIn */
         CoverIn: {
             /** Bars */
@@ -6068,13 +6174,15 @@ export interface components {
              * What
              * @enum {string}
              */
-            what: "cv" | "letter" | "work_sample" | "transcript" | "diploma" | "work_certificate" | "certificate" | "reference";
+            what: "cv" | "letter" | "work_sample" | "transcript" | "diploma" | "work_certificate" | "certificate" | "reference" | "statement";
             /** Line */
             line: string;
             /** Optional */
             optional: boolean;
             /** How */
             how: string;
+            /** Named */
+            named: string;
         };
         /**
          * MixIn
@@ -6480,6 +6588,8 @@ export interface components {
             size_bytes: number | null;
             /** Shows */
             shows: ("identity_code" | "birth_date")[];
+            /** Sheet */
+            sheet?: ("references" | "projects" | "statement") | null;
         };
         /**
          * PageIn
@@ -6884,6 +6994,42 @@ export interface components {
             longest: components["schemas"]["WaitOut"] | null;
         };
         /**
+         * ProjectToPickOut
+         * @description Something from the profile that can be on a sheet of projects.
+         */
+        ProjectToPickOut: {
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "experience" | "education" | "project" | "certificate" | "publication" | "volunteering";
+            /** Name */
+            name: string;
+            /** About */
+            about: string;
+            /** When */
+            when: string;
+            /** Points */
+            points: string[];
+            /** Tools */
+            tools: string[];
+        };
+        /** Projects */
+        Projects: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "projects";
+            /**
+             * Chosen
+             * @default []
+             */
+            chosen: components["schemas"]["ChosenProject"][];
+        };
+        /**
          * ProposalOut
          * @description What the agent would change if the person says yes.
          */
@@ -7006,6 +7152,45 @@ export interface components {
             company: string;
             /** Takes */
             takes: components["schemas"]["TakeOut"][];
+        };
+        /**
+         * Referee
+         * @description Someone who speaks for them, if an employer asks.
+         */
+        Referee: {
+            /** Name */
+            name: string;
+            /** Role */
+            role?: string | null;
+            /** Company */
+            company?: string | null;
+            /**
+             * Knows
+             * @default
+             */
+            knows: string;
+            /** Email */
+            email?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /**
+             * Agreed
+             * @default false
+             */
+            agreed: boolean;
+        };
+        /** References */
+        References: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "references";
+            /**
+             * People
+             * @default []
+             */
+            people: components["schemas"]["Referee"][];
         };
         /**
          * RegisteredOut
@@ -7414,6 +7599,127 @@ export interface components {
              */
             renews_at: string;
         };
+        /**
+         * SheetForOut
+         * @description The job that it was made for.
+         */
+        SheetForOut: {
+            /** Application */
+            application: string | null;
+            /** Job */
+            job: string | null;
+            /** Company */
+            company: string;
+        };
+        /** SheetIn */
+        SheetIn: {
+            /** Title */
+            title?: string | null;
+            content: components["schemas"]["Content"];
+        };
+        /** SheetNewIn */
+        SheetNewIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "references" | "projects" | "statement";
+            /** Title */
+            title?: string | null;
+            content?: components["schemas"]["Content"] | null;
+            /** Application */
+            application?: string | null;
+        };
+        /** SheetOut */
+        SheetOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "references" | "projects" | "statement";
+            /** Title */
+            title: string | null;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            made_for: components["schemas"]["SheetForOut"] | null;
+            /** Is Empty */
+            is_empty: boolean;
+            /** Says */
+            says: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** SheetPageOut */
+        SheetPageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "references" | "projects" | "statement";
+            /** Title */
+            title: string | null;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            made_for: components["schemas"]["SheetForOut"] | null;
+            /** Is Empty */
+            is_empty: boolean;
+            /** Says */
+            says: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            content: components["schemas"]["Content"];
+            /** To Pick */
+            to_pick: components["schemas"]["ProjectToPickOut"][];
+        };
+        /**
+         * SheetPagesOut
+         * @description What it looks like. A PNG of each page, in base64.
+         */
+        SheetPagesOut: {
+            /** Pages */
+            pages: string[];
+            /** Left Out */
+            left_out: string[];
+        };
+        /**
+         * SheetStartOut
+         * @description A text that employers ask for, and the headings it usually has.
+         */
+        SheetStartOut: {
+            /** Title */
+            title: string;
+            /** Headings */
+            headings: string[];
+        };
+        /** SheetsOut */
+        SheetsOut: {
+            /** Items */
+            items: components["schemas"]["SheetOut"][];
+            /** At Most */
+            at_most: number;
+            /** Starts */
+            starts: components["schemas"]["SheetStartOut"][];
+        };
         /** ShorterOut */
         ShorterOut: {
             /** Pages */
@@ -7522,6 +7828,22 @@ export interface components {
             /** Kind */
             kind: ("identity_code" | "birth_date") | null;
         };
+        /**
+         * Statement
+         * @description A research plan, a personal statement, a short bio, or whatever else an employer wants.
+         */
+        Statement: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "statement";
+            /**
+             * Parts
+             * @default []
+             */
+            parts: components["schemas"]["TextPart"][];
+        };
         /** StepOut */
         StepOut: {
             /** Position */
@@ -7606,7 +7928,7 @@ export interface components {
             /** Label */
             label: string;
             /** Pages */
-            pages: number;
+            pages: number | null;
         };
         /** TakeOut */
         TakeOut: {
@@ -7718,6 +8040,16 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** TextPart */
+        TextPart: {
+            /** Heading */
+            heading?: string | null;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
         };
         /** TextsOut */
         TextsOut: {
@@ -10120,6 +10452,444 @@ export interface operations {
             };
             /** @description The file storage didn't answer */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    list_sheets_sheets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SheetsOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    make_sheet_sheets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SheetNewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SheetPageOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not in the state it's in */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    read_sheet_sheets__sheet_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sheet_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SheetPageOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    save_sheet_sheets__sheet_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sheet_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SheetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SheetPageOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not in the state it's in */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    delete_sheet_sheets__sheet_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sheet_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    show_sheet_sheets__sheet_id__pages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sheet_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SheetPagesOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Today's are used up */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    download_sheet_sheets__sheet_id__file__format__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                format: "pdf" | "word" | "latex";
+                sheet_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A PDF, a Word file, or a LaTeX file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": unknown;
+                    "application/x-tex": unknown;
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Today's are used up */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
