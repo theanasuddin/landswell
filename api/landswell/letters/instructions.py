@@ -81,7 +81,7 @@ The letter fills most of a page: 250 to 350 words in five paragraphs, and one wi
 is too short for this ad. The reader has the CV beside it, with all the facts. So the letter tells \
 of two or three pieces of work the way this person would tell a colleague over coffee, and leaves \
 out the others, even where the plan names them.
-{first}}
+{{first}}
 2. One other piece of work from MORE, which shows something that CLOSEST doesn't. What it was for \
 comes first, then what they did themselves, then what came of it. A second one may follow in a \
 short paragraph of its own, if it shows something new again.
