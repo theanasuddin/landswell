@@ -2,6 +2,7 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import type { Ref } from "react";
 
+import { EmployerLink } from "@/components/employers/employer-link";
 import { TimelineItem, type DotKind } from "@/components/ui/timeline-item";
 import { addJobHref } from "@/lib/adding";
 import { countOf, durationLabel, isThinking, writtenBy } from "@/lib/agent";
@@ -64,6 +65,16 @@ function StepJobs({ step }: { step: RunStep }) {
         <Link href={written.href} className={linkClasses}>
           {written.action}
         </Link>
+      </p>
+    );
+  }
+  const [job] = step.jobs;
+  if (step.kind === "about_employer" && job) {
+    return (
+      <p>
+        <EmployerLink employerKey={job.employer} className={linkClasses}>
+          What&apos;s known about {job.company}
+        </EmployerLink>
       </p>
     );
   }

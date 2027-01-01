@@ -98,6 +98,11 @@ class Grounds:
     whole_ad: tuple[Line, ...]
     profile: tuple[Line, ...]
     whole_profile: tuple[Line, ...]
+    # What's known about the employer besides the ad: the notes a model gets, and all there is.
+    notes: tuple[Line, ...] = ()
+    known: tuple[Line, ...] = ()
+    # What the person noted there about themselves: "I met two of them at a fair."
+    noted: tuple[Line, ...] = ()
     # What the person said about this job in their own words.
     own: tuple[Line, ...] = ()
     # What they've told about themselves, and what of it goes to a model: the story that has to do
@@ -149,17 +154,22 @@ class Grounds:
         )
 
     @property
+    def given(self) -> list[Line]:
+        """What a model gets about the employer, in the order of its numbers."""
+        return [*self.ad, *self.notes]
+
+    @property
     def theirs(self) -> list[Line]:
-        return list(dict.fromkeys([*self.ad, *self.whole_ad, *self.own]))
+        return list(dict.fromkeys([*self.given, *self.whole_ad, *self.known, *self.own]))
 
     @property
     def mine(self) -> list[Line]:
-        return list(dict.fromkeys([*self.profile, *self.whole_profile, *self.own]))
+        return list(dict.fromkeys([*self.profile, *self.whole_profile, *self.noted, *self.own]))
 
     @cached_property
     def said(self) -> tuple[Line, ...]:
         """All that's in their own words, about this job or anywhere."""
-        return (*self.own, *(line for story in self.stories for line in story.lines))
+        return (*self.own, *self.noted, *(line for story in self.stories for line in story.lines))
 
     @cached_property
     def about(self) -> frozenset[str]:
@@ -227,7 +237,7 @@ def check_claims(sentence: str, grounds: Grounds, before: Side | None = None) ->
             _of_either(part.text, grounds, found)
     if names:
         told = _side_by_side(names, sentence)
-        found.doubts.append(f"Neither the ad nor your profile mentions {_list(told)}.")
+        found.doubts.append(f"{_nothing_mentions(grounds)} {_list(told)}.")
     if has_link(sentence):
         found.doubts.append("It has a link or an address in it.")
     return Checked(
@@ -379,7 +389,7 @@ def _of_person(part: Part, grounds: Grounds, here: Sequence[Entry], found: _Foun
     ]
     plain = PLAIN_IN_LETTERS | EVERYDAY | _told_by(grounds.skills) | shown
     basis = basis_of(
-        text, [], own, grounds.ad,
+        text, [], own, grounds.given,
         known_skills=_amounting_to(grounds), also_plain=plain, about=grounds.about,
     )  # fmt: skip
     said = fold(" ".join(re.findall(r"\u201c(.+?)\u201d", " ".join(found.doubts)))).split()
@@ -717,9 +727,14 @@ def _of_employer(text: str, grounds: Grounds, found: _Found) -> None:
     if (best := _AT_THE_TOP.search(text)) and not any(
         _AT_THE_TOP.search(line.text) for line in theirs
     ):
-        found.doubts.append(f"The ad doesn't say this (\u201c{best[0]}\u201d).")
+        says = (
+            "Neither the ad nor a note about them says" if grounds.known else "The ad doesn't say"
+        )
+        found.doubts.append(f"{says} this (\u201c{best[0]}\u201d).")
     elif missing := _as_written(unfounded, _miscounted(text, theirs, A_FEW), text):
-        found.doubts.append(f"The ad doesn't mention {_list(missing)}.")
+        known = "Neither the ad nor a note mentions"
+        says = known if grounds.known else "The ad doesn't mention"
+        found.doubts.append(f"{says} {_list(missing)}.")
     found.ad += basis.lines
 
 
@@ -757,16 +772,20 @@ def _is_about_both(text: str, side: Side, grounds: Grounds) -> bool:
     return any(has_stem(others, stem) and not has_stem(known, stem) for stem in words)
 
 
+def _nothing_mentions(grounds: Grounds) -> str:
+    notes = ", a note about them" if grounds.known else ""
+    return f"Neither the ad{notes} nor your profile mentions"
+
+
 def _of_either(text: str, grounds: Grounds, found: _Found) -> None:
     """What someone would like, or a sentence that doesn't say whose it is."""
     lines = [*grounds.theirs, *grounds.mine]
     text = _FACTOR.sub(" ", text)
     basis = basis_of(text, [], lines, (), known_skills=grounds.skills, about=grounds.about)
     if basis.unfounded:
-        found.doubts.append(f"Neither the ad nor your profile mentions {_list(basis.unfounded)}.")
+        found.doubts.append(f"{_nothing_mentions(grounds)} {_list(basis.unfounded)}.")
     found.doubts += [
-        f"Neither the ad nor your profile mentions {what}."
-        for what in _miscounted(text, lines, A_FEW)
+        f"{_nothing_mentions(grounds)} {what}." for what in _miscounted(text, lines, A_FEW)
     ]
     mine = set(grounds.mine)
     found.profile += [line for line in basis.lines if line in mine]

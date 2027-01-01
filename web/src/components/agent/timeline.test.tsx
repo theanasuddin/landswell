@@ -8,7 +8,7 @@ import { Timeline } from "./timeline";
 vi.mock("@/lib/api/agent", () => ({}));
 afterEach(cleanup);
 
-const JOB = { id: 7, title: "Data Engineer", company: "Acme", application_id: "a7" };
+const JOB = { id: 7, title: "Data Engineer", company: "Acme", employer: "acme", application_id: "a7" };
 
 function show(kind: RunStep["kind"], changes: Partial<RunStep> = {}) {
   const step: RunStep = {
@@ -65,6 +65,11 @@ describe("Timeline", () => {
     const link = "https://refuses.example/ad/1?a=b";
     show("open_link", { status: "failed", jobs: [], found: "refuses.example doesn't let Landswell read this page.", link });
     expect(addresses()).toEqual([["Add it yourself", `/jobs/add?url=${encodeURIComponent(link)}`]]);
+  });
+
+  it("leads to what's known about an employer", () => {
+    show("about_employer");
+    expect(addresses()).toEqual([["What's known about Acme", "/employers/acme"]]);
   });
 
   it("leads to a job that has come in", () => {

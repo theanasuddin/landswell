@@ -7,6 +7,8 @@ import { useEffect, useState } from "react";
 
 import { PackCard } from "@/components/attachments/pack-card";
 import { CvCard } from "@/components/cv/cv-card";
+import { EmployerCard } from "@/components/employers/employer-card";
+import { EmployerLink } from "@/components/employers/employer-link";
 import { InterviewsCard, InvitedCard } from "@/components/interviews/interviews-card";
 import { JOB_BACK_KEY } from "@/components/jobs/back-link";
 import { ScoreMark } from "@/components/jobs/score";
@@ -59,7 +61,12 @@ function Header({ application }: { application: ApplicationDetail }) {
         <div className="min-w-0 space-y-2">
           <h1 className="text-3xl font-bold tracking-tight text-fg [overflow-wrap:anywhere]">{job.title}</h1>
           <Dotted className="text-fg-muted">
-            <span className="font-medium text-fg">{job.company.name}</span>
+            <EmployerLink
+              employerKey={job.company.key}
+              className="font-medium text-fg underline-offset-4 hover:underline"
+            >
+              {job.company.name}
+            </EmployerLink>
             {placeLabel(job)}
           </Dotted>
         </div>
@@ -128,6 +135,7 @@ export function ApplicationView({ id }: { id: string }) {
             <aside className="min-w-0 space-y-6">
               <NextStepCard application={application} />
               <InvitedCard application={application} />
+              <EmployerCard company={application.job.company} />
               <HistoryCard application={application} />
             </aside>
           </div>

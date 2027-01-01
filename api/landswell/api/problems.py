@@ -8,8 +8,11 @@ from typing import Any
 from landswell.api.schemas import ErrorOut
 from landswell.applications import board
 from landswell.core.errors import ApiError
+from landswell.core.outside import CannotOpen
 from landswell.cv.store import NoSuchChange
 from landswell.db.usage import DAILY_LIMITS, Action
+from landswell.employers import service as employers
+from landswell.employers.store import MOST_OWN_SOURCES
 from landswell.interviews import speech
 from landswell.interviews import store as preparing
 from landswell.letters import store
@@ -94,6 +97,21 @@ _PROBLEMS: dict[type[Exception], tuple[int, str, str]] = {
         "There are hardly any whole sentences in this. A letter, a long email or a page of a "
         "blog works well.",
     ),
+    employers.AlreadyReading: (
+        409,
+        "still_reading",
+        "Someone is reading up on them right now. The notes will be here in a minute.",
+    ),
+    employers.MadeUp: (
+        409,
+        "made_up",
+        "This employer only exists in the demo, so there's nothing to read about it.",
+    ),
+    employers.TooManySources: (
+        409,
+        "too_many_sources",
+        f"There's room for {MOST_OWN_SOURCES} links and files. Delete one you don't need.",
+    ),
     NoModelAvailable: (
         503,
         "models_busy",
@@ -124,6 +142,7 @@ _LIMITS: dict[Action, str] = {
     "suggest_cv": "You've had suggestions for {limit} CVs today. Try again tomorrow.",
     "prepare_interview": "You've had questions for {limit} interviews today. Try again tomorrow.",
     "practise_answer": "You've practised {limit} answers today. That's plenty, get some sleep.",
+    "read_up": "You've had {limit} employers or pages read today. Try again tomorrow.",
     "hear_answer": "That was recording number {limit} today. You can still type your answers.",
 }
 
@@ -141,5 +160,8 @@ def in_plain_words() -> Iterator[None]:
     except store.LimitReached as exc:
         said = _LIMITS[exc.action].format(limit=DAILY_LIMITS[exc.action])
         raise ApiError(429, "daily_limit", said) from exc
+    except (CannotOpen, employers.NothingToRead) as exc:
+        # These say themselves what's wrong.
+        raise ApiError(422, "cannot_read", str(exc)) from exc
     except tuple(_PROBLEMS) as exc:
         raise ApiError(*_PROBLEMS[type(exc)]) from exc

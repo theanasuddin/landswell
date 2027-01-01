@@ -1,4 +1,4 @@
-# 5. One agent with twelve tools, which asks before it changes anything
+# 5. One agent with thirteen tools, which asks before it changes anything
 
 Date: 2026-12-22. Status: accepted. The four tools for applications came later the same day, the one for
 links on 2026-12-25, and the one for interviews on 2026-12-26.
@@ -14,7 +14,7 @@ to 6,000 to 18,000.
 
 ## Decision
 
-One agent, built with the OpenAI Agents SDK, has twelve tools and can do nothing else:
+One agent, built with the OpenAI Agents SDK, has thirteen tools and can do nothing else:
 
 | Tool | What it does |
 | --- | --- |
@@ -26,6 +26,7 @@ One agent, built with the OpenAI Agents SDK, has twelve tools and can do nothing
 | `draft_cover_letter` | has a letter written for one job |
 | `suggest_cv_changes` | has the CV compared with the ad of one job |
 | `prepare_interview` | has the likely questions put together for an interview, or reads the ones that are there |
+| `about_employer` | reads the notes about an employer, and has them written when there are none (decision 24) |
 | `add_job` | opens a link that the person wrote, and adds the job behind it |
 | `save_jobs` | puts jobs on the person's list, with a note on each |
 | `update_application` | writes down that they applied, have an interview or heard no, and what they do next |

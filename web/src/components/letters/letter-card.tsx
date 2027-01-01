@@ -203,6 +203,7 @@ function Letters({
         ) : canWrite ? (
           <LetterForm
             texts={texts}
+            company={application.job.company}
             language={application.job.language}
             starting={write.isPending}
             error={write.error}

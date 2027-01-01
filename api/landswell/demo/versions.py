@@ -9,6 +9,8 @@ from typing import Any
 from landswell.demo.story import (
     BOARD,
     HER_TEXTS,
+    HER_WORDS,
+    KNOWN,
     MADE_UP,
     PAPERS,
     SAVED_LATELY,
@@ -34,7 +36,7 @@ def _version(*told: Any) -> str:
 
 _PERSON = [getattr(sample, name) for name in sorted(vars(sample)) if name.startswith("SAMPLE")]
 # What the agent sees of it. Its runs are recorded again when this changes.
-VERSION = _version(STAGE_VERSION, (BOARD, SAVED_LATELY, MADE_UP), _PERSON)
+VERSION = _version(STAGE_VERSION, (BOARD, SAVED_LATELY, MADE_UP, KNOWN, HER_WORDS), _PERSON)
 # The same for the questions of her next interview, by what a model gets told.
 INTERVIEW_VERSION = _version(VERSION, wording.SYSTEM, coach.SYSTEM)
 

@@ -123,7 +123,7 @@ describe("what a run is up to", () => {
     expect(changedBoard([step({ kind: "change_preferences" })])).toBe(false);
     expect(changedBoard([step({ kind: "save_jobs" })])).toBe(true);
     expect(changedBoard([step({ kind: "update_application" })])).toBe(true);
-    const job = { id: 7, title: "Data Engineer", company: "Acme" };
+    const job = { id: 7, title: "Data Engineer", company: "Acme", employer: "acme" };
     expect(changedBoard([step({ kind: "add_job", jobs: [{ ...job, application_id: null }] })])).toBe(false);
     expect(changedBoard([step({ kind: "add_job", jobs: [{ ...job, application_id: "a7" }] })])).toBe(true);
   });
@@ -152,7 +152,7 @@ describe("nextHint", () => {
 });
 
 describe("what a run wrote", () => {
-  const job = { id: 7, title: "Data Engineer", company: "Acme", application_id: "a7" };
+  const job = { id: 7, title: "Data Engineer", company: "Acme", employer: "acme", application_id: "a7" };
   const letter = step({ kind: "draft_cover_letter", jobs: [job] });
 
   it("is on the application's page", () => {

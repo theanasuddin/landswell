@@ -13,6 +13,7 @@ export const config = {
     "/today/:path*",
     "/jobs/:path*",
     "/applications/:path*",
+    "/employers/:path*",
     "/documents/:path*",
     "/profile/:path*",
     "/insights/:path*",

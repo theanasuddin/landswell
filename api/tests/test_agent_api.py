@@ -138,7 +138,7 @@ async def test_watching_a_run(
     assert search["found"] == "3 jobs, 1 strong and 2 possible. 2 in Tampere, 1 remote"
     assert search["jobs"][0] == {
         "id": ids[SAUNAS], "title": "Backend Engineer", "company": "Borealis",
-        "application_id": None,
+        "employer": "borealis", "application_id": None,
     }  # fmt: skip
     assert (read["kind"], read["proposal"]) == ("read_jobs", None)
     # Whoever opens the chat later sees the same.

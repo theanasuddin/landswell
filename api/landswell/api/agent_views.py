@@ -22,6 +22,7 @@ from landswell.api.schemas import (
 )
 from landswell.applications.board import Stage
 from landswell.db.models import AgentRun, AgentStep, Application, Job, Preferences
+from landswell.employers.names import key_for
 from landswell.interviews import planned
 from landswell.jobs.search import JobRow, Viewer, read_viewer, select_jobs
 from landswell.letters.text import as_people_say
@@ -154,7 +155,13 @@ async def _refs(session: AsyncSession, user_id: uuid.UUID, ids: set[int]) -> dic
         .where(Job.id.in_(ids))
     )
     return {
-        job_id: JobRefOut(id=job_id, title=title, company=company, application_id=application_id)
+        job_id: JobRefOut(
+            id=job_id,
+            title=title,
+            company=company,
+            employer=key_for(company),
+            application_id=application_id,
+        )
         for job_id, title, company, application_id in rows
     }
 

@@ -11,6 +11,7 @@ from pathlib import Path
 
 from landswell.applications.board import Outcome, Stage
 from landswell.cv.changes import TextKind
+from landswell.employers.notes import Topic as AboutThem
 from landswell.interviews.planned import Kind
 from landswell.interviews.topics import Topic
 from landswell.jobs.listing import Search
@@ -150,6 +151,18 @@ class Kept:
     at: time
 
 
+@dataclass(frozen=True)
+class Page:
+    """What an agent would have read about an employer, if there were one, and its notes."""
+
+    title: str
+    url: str
+    # What it's about, the note, and the words on the page.
+    notes: tuple[tuple[AboutThem, str, str], ...]
+    # How many days ago it came out.
+    published: int | None = None
+
+
 HARBOURS = Ad(
     title="Backend Developer (Python)",
     company="Kaarnavene Labs",
@@ -188,6 +201,66 @@ Apply by {closes}. Send us your CV, a cover letter and a work sample. One page a
 you've built is plenty.
 """,
 )
+
+# What's known about some of them, by their names, and what Mira adds.
+KNOWN: dict[str, tuple[Page, ...]] = {
+    HARBOURS.company: (
+        Page(
+            "About us",
+            "https://kaarnavene.example/about",
+            (
+                (
+                    "does",
+                    "They began with one guest harbour in Naantali, and it still tries out every "
+                    "release before the others.",
+                    "We began with one guest harbour in Naantali, and it still tries out every "
+                    "release before the others.",
+                ),
+                (
+                    "customers",
+                    "Boaters book a berth on their phone, and the harbour sees it on one screen "
+                    "with its sauna and its boat lift.",
+                    "Boaters book a berth on their phone. The harbour sees it on one screen, "
+                    "beside its sauna and its boat lift.",
+                ),
+                (
+                    "team",
+                    "They're 14 people, and most of them sail.",
+                    "There are 14 of us, and most of us sail.",
+                ),
+            ),
+        ),
+        Page(
+            "What July taught us",
+            "https://kaarnavene.example/blog/what-july-taught-us",
+            (
+                (
+                    "ways",
+                    "In July every developer answers the harbours' phone for a week.",
+                    "In July every developer answers the harbours' phone for a week, because "
+                    "nothing else shows so fast what to fix.",
+                ),
+                (
+                    "tech",
+                    "They moved payments into a service of its own, so a slow terminal no longer "
+                    "stops a booking.",
+                    "We moved payments into a service of its own, so a slow terminal no longer "
+                    "stops a booking.",
+                ),
+                (
+                    "news",
+                    "They've had harbours in Estonia since last summer, nine of them so far.",
+                    "Since last summer we've had harbours in Estonia, too, nine of them so far.",
+                ),
+            ),
+            published=96,
+        ),
+    ),
+}
+HER_WORDS: dict[str, str] = {
+    HARBOURS.company: "I talked with one of their developers at a meetup in Tampere. She said that "
+    "in summer a payment terminal wakes somebody up most weeks.",
+}
 
 WIND = Ad(
     title="Software Engineer, Data Platform",

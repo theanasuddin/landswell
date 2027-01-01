@@ -25,6 +25,7 @@ const KEPT = [
   "The jobs you want, the searches you keep, the jobs you saved or rated, and how well each opening fits you.",
   "The ads you added, with the people they name for questions. Nobody else sees them.",
   "Your applications, with their letters, answers, notes and dates.",
+  "What you write about an employer, and the links and files you add about one. Nobody else sees them.",
   "The texts you gave us so that letters sound like you, and what you told us about how you write. We take email addresses, phone numbers and links out of them first.",
   "Your interviews: when and where they are, who you'll meet, your notes, and the answers you've practised.",
   "What your documents look like, and your signature if you add one. When you take it from a photo, we keep only the ink.",
@@ -55,6 +56,11 @@ const HELPERS = [
     name: "OpenRouter",
     place: "United States",
     does: "Only if you connect your account there. It passes questions on to the model you've picked.",
+  },
+  {
+    name: "Tavily",
+    place: "United States",
+    does: "Searches the web for an employer. It gets the employer's name, and nothing about you.",
   },
   { name: "Gmail", place: "Worldwide", does: "Sends our emails and brings us your feedback, and holds a copy of each one." },
 ];
@@ -97,7 +103,7 @@ export default function PrivacyPage() {
           <h1 className="text-3xl font-bold tracking-tight text-fg md:text-4xl">Privacy</h1>
           <p>
             Landswell has to know a lot about you to be of any use. Here is what it keeps, who gets
-            to see it, and how you get rid of it. Last changed on 26 December 2026.
+            to see it, and how you get rid of it. Last changed on 1 January 2027.
           </p>
         </div>
 
@@ -201,6 +207,19 @@ export default function PrivacyPage() {
             Landswell opens a link for you, so the site sees our server and not you. The button for your
             bookmarks bar and Share on your phone bring over what you have open there, and only when
             you press them. From a file or a picture we take the text and keep nothing else.
+          </p>
+        </Part>
+
+        <Part title="When an agent reads up on an employer">
+          <p>
+            It looks for the employer&apos;s name on their own site, in the Finnish business register, on Wikipedia and
+            in a web search. None of them hear who&apos;s asking or why. The notes it takes from public pages are for
+            everyone here who looks at the same employer. They name no people, and they don&apos;t say who wanted them.
+          </p>
+          <p>
+            What you write or add about an employer is for you alone, and so are the notes from it. Letters, answers,
+            interview questions and the agent can use them, so the models behind those read them. We take email addresses and
+            phone numbers out first, and sentences about pay, permits and your first day stay with us.
           </p>
         </Part>
 

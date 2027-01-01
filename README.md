@@ -95,6 +95,16 @@ profile is in Finnish, Swedish or German, so are the headings and dates.
   <img src="docs/images/design-dark.png" alt="The page where people choose the design of their documents. Pictures of the five styles, a list of typefaces, and beside them a whole CV in the style Shoreline, with thin red lines that fade out.">
 </picture>
 
+### Knows the employer
+
+Each employer has a page. An agent reads their own site, the Finnish business register, Wikipedia and a web
+search, and writes short notes. Every note comes with its source and the words it rests on, and you cross out
+what's wrong. Add what you know yourself, such as what their recruiter told you on the phone, or a link or a
+file. That part only you see.
+
+Letters, answers and interview questions use the notes, so there's something to say when a form asks "Why us?".
+A sentence about the employer that neither the ad nor a note backs up gets a mark.
+
 ### Packs what the ad asks for
 
 Add your certificates, diplomas, letters of reference and samples of your work, as PDFs or as photos of the
@@ -166,7 +176,7 @@ waits. [The architecture](docs/architecture.md) explains each part, and
 2. [Collect jobs from public ATS feeds](docs/decisions/0002-job-collection.md)
 3. [Rules read job ads, free models read CVs](docs/decisions/0003-models-and-rules.md)
 4. [Arithmetic makes the scores, models compare and explain](docs/decisions/0004-scores.md)
-5. [One agent with twelve tools, which asks before it changes anything](docs/decisions/0005-agent.md)
+5. [One agent with thirteen tools, which asks before it changes anything](docs/decisions/0005-agent.md)
 6. [Models write letters, rules check them, and the person decides](docs/decisions/0006-letters.md)
 7. [A CV for one job is the profile and a list of changes](docs/decisions/0007-cv-changes.md)
 8. [The app comes to people once a day, with a few jobs and by email](docs/decisions/0008-daily-round.md)
@@ -185,6 +195,7 @@ waits. [The architecture](docs/architecture.md) explains each part, and
 21. [Only what a job needs goes along, and scans are read on our own server](docs/decisions/0021-documents-that-go-along.md)
 22. [People tell what a CV leaves out, and rules choose when it helps](docs/decisions/0022-stories.md)
 23. [An ad that says everything twice is read once, and a letter answers what the ad asks](docs/decisions/0023-one-half-of-an-ad.md)
+24. [An agent reads up on an employer once, and everybody's letters use the notes](docs/decisions/0024-knowing-the-employer.md)
 
 </details>
 

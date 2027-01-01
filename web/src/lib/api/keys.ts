@@ -41,6 +41,11 @@ export const applicationsKey = ["applications"] as const;
 export const nudgesKey = [...applicationsKey, "nudges"] as const;
 export const applicationPagesKey = ["application"] as const;
 export const applicationKey = (id: string) => [...applicationPagesKey, id] as const;
+/** What's known about single employers. */
+export const employersKey = ["employer"] as const;
+export const employerKey = (key: string) => [...employersKey, key] as const;
+/** Under the jobs, because saving one there or turning it down changes it. */
+export const employerJobsKey = (key: string) => [...jobsKey, "employer", key] as const;
 /** The letter and the answers of an application. */
 export const allTextsKey = ["texts"] as const;
 export const textsKey = (applicationId: string) => [...allTextsKey, applicationId] as const;

@@ -110,6 +110,14 @@ _THERE = """
 THERE ALREADY means that they know this employer from the inside. The letter says so in half a \
 sentence of its first paragraph, with "here" or "with you", and doesn't explain to the reader what \
 the place is. It asks for no favour because of it."""
+# Whoever has read about a company likes to show it, and so do models. The letter is about the work.
+_KNOWN = """
+
+ABOUT THEM has what's known about the employer besides the ad, and its lines count like the ad's. \
+Take one of them at most, if it shows what has to go right there better than the ad does, and say \
+it in passing, in your own words, in the sentence about the reader's team. "Your own notes" are \
+what the person wrote down themselves, so such a line goes first. Never say that they've read or \
+heard it, don't praise anyone for it, and leave it out when it has nothing to do with this job."""
 _SAID_LATER = """\
 If the \
 profile has lines marked "Said about this job", they say why this job, and they come in the place \
@@ -158,16 +166,17 @@ def letter_shape(
     told: bool = False,
     asked: bool = False,
     there: bool = False,
+    known: bool = False,
 ) -> str:
     """What goes where. A letter isn't asked for a gap that its plan doesn't have, or a model makes
     one up. What the person said about the job can have one, though. `told` is whether the plan has
     something that they've told about themselves, `asked` whether the ad says what it wants to read,
-    and `there` whether they know the employer from the inside."""
+    `there` whether they know the employer from the inside, and `known` whether there are notes
+    about the employer."""
     first = (_FIRST_ON_A_PAGE if length == "page" else _FIRST)[opens]
     return (
-        f"{_SHAPES[length]}{_ASKED if asked else ''}{_THERE if there else ''}".replace(
-            "{first}", first
-        )
+        f"{_SHAPES[length]}{_ASKED if asked else ''}{_THERE if there else ''}"
+        f"{_KNOWN if known else ''}".replace("{first}", first)
         .replace("{told}", _TOLD if told else "")
         .replace("{gap}", _GAP if gap else "" if told else "Now ")
         .replace("{no_gap}", "" if gap or may_confess else _NO_GAP)
@@ -188,6 +197,13 @@ _TOLD_BEFORE = """\
 Lines that begin with {labels} are what they've told about themselves. Where they answer the \
 question, build the answer on them and stay close to their words. The other lines are there for \
 what they did, where and when."""
+_KNOWN_HERE = """\
+ABOUT THEM has what's known about the employer besides the ad, and its lines count like the ad's. \
+When the question is about them, or about why this person wants to work there, take the one or two \
+that go best with the person's own work. For any other question they stay out. Don't praise anyone \
+for them, and never say where they were read.
+
+"""
 _ANSWER = f"""\
 You answer questions in job application forms for people who'd rather be judged by their work. \
 You get the question, the job ad and the person's profile, the last two as numbered lines. \
@@ -198,7 +214,7 @@ question. Then comes what shows it: one or two pieces of their work, with what t
 what it was for. Stop there. If the honest answer is no, say so, and then name the closest \
 thing they've done.
 
-{{told}}{{their_own}}{{sound}}
+{{told}}{{known}}{{their_own}}{{sound}}
 
 {_FACTS}
 
@@ -226,7 +242,7 @@ without summing it up.
 It's for the ear: short sentences, everyday words, the names of tools only where they matter. \
 Lines marked "Said about this job" are their own notes on this question, so begin with those.
 
-{{told}}{{sound}}
+{{told}}{{known}}{{sound}}
 
 {_FACTS}
 
@@ -276,23 +292,28 @@ def _told_before(labels: Iterable[str]) -> str:
     return f"{_TOLD_BEFORE.replace('{labels}', either)}\n\n"
 
 
-def for_an_answer(voice: Voice, words: int, told: Iterable[str] = ()) -> str:
+def for_an_answer(
+    voice: Voice, words: int, told: Iterable[str] = (), *, known: bool = False
+) -> str:
     """The instructions for an answer in a form with so many words at most. `told` has the labels
-    of the stories that go with the question."""
+    of the stories that go with the question, and `known` says whether there are notes about the
+    employer."""
     own = f"{voice.their_own}\n\n" if voice.their_own else ""
     return (
         _ANSWER.replace("{words}", str(words))
         .replace("{told}", _told_before(told))
+        .replace("{known}", _KNOWN_HERE if known else "")
         .replace("{their_own}", own)
         .replace("{sound}", voice.sound)
     )
 
 
-def for_an_answer_aloud(words: int, told: Iterable[str] = ()) -> str:
+def for_an_answer_aloud(words: int, told: Iterable[str] = (), *, known: bool = False) -> str:
     """The same for an interview. Nobody writes the way they talk, so this one has no tone."""
     return (
         _SPOKEN.replace("{words}", str(words))
         .replace("{told}", _told_before(told))
+        .replace("{known}", _KNOWN_HERE if known else "")
         .replace("{sound}", Voice().sound)
     )
 

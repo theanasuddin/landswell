@@ -85,8 +85,10 @@ After that, a push to `main` that changes a migration migrates `prod` on its own
    Vercel blocks 25). `CORS_ALLOWED_ORIGINS` takes more addresses that may call the API, with
    commas between them. `SEALING_SECRET` locks the keys to people's own OpenRouter accounts. Any
    long random text will do, for example from `openssl rand -base64 32`. Without it the key to Groq
-   does the locking, and after a new one everybody has to connect their account again. A new
-   variable counts from the next deployment.
+   does the locking, and after a new one everybody has to connect their account again.
+   `TAVILY_API_KEY` is a free key for the web search that reads up on employers, with 1,000 searches
+   a month. Without it the search has a lower limit that Tavily doesn't name. A new variable counts
+   from the next deployment.
 
 4. Deploy, then open `<api address>/health` and `<api address>/health/db`. Both should say
    `ok`.

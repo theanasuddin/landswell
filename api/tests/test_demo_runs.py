@@ -37,7 +37,7 @@ from landswell.demo.ahead import Turn, begin, take_turn
 from landswell.demo.letter import Take
 from landswell.demo.reel import GOALS, Goal, NotKept, goals_on_show, goals_to_record, record
 from landswell.demo.stage import ZONE, set_the_stage
-from landswell.demo.story import BOARD
+from landswell.demo.story import BOARD, HARBOURS
 from landswell.llm.router import NoModelAvailable
 from landswell.matching import explain
 from tests.agent_helpers import FERRIES, PIPELINES, SAUNAS, Opening, add_openings, calls, says
@@ -48,7 +48,7 @@ from tests.letter_helpers import code
 
 pytestmark = [pytest.mark.db, pytest.mark.usefixtures("db")]
 
-SHORTLIST, INTERVIEW, FOLLOW_UP, LEARN = GOALS
+SHORTLIST, INTERVIEW, FOLLOW_UP, LEARN, ABOUT_THEM = GOALS
 MARINA = Opening("Python Developer", ("Python", "PostgreSQL"), "Helsinki, Finland", "marina")
 # What the agent says about the two that she hasn't saved.
 NOTES = {SAUNAS: "You know Python and Docker.", PIPELINES: "You wrote your thesis on data."}
@@ -100,6 +100,14 @@ async def record_it(app: FastAPI, goal: Goal = SHORTLIST) -> None:
     await record(app.state.sessionmaker, app.state.settings, goal)
 
 
+async def harbours(app: FastAPI) -> int:
+    """The job that the last goal is about."""
+    async with app.state.sessionmaker() as session:
+        found = await session.scalar(select(Job.id).where(Job.company_name == HARBOURS.company))
+    assert found
+    return found
+
+
 async def visit(client: httpx.AsyncClient) -> Browser:
     response = await client.post("/demo")
     assert response.status_code == 200, response.text
@@ -136,7 +144,7 @@ async def test_a_run_is_kept(app: FastAPI, ids: dict[Opening, int], script: Scri
             ("read_jobs", "working"), ("read_jobs", "done"),
             ("save_jobs", "waiting"), ("save_jobs", "working"), ("save_jobs", "done"),
         ]  # fmt: skip
-        assert await goals_to_record(session) == [INTERVIEW, FOLLOW_UP, LEARN]
+        assert await goals_to_record(session) == [INTERVIEW, FOLLOW_UP, LEARN, ABOUT_THEM]
         assert await goals_on_show(session) == [SHORTLIST.text]
     # It worked on a copy. Mira's own board has only what the story put there.
     assert await count(app, Application, Application.user_id == DEMO_PERSON) == len(BOARD) + 2
@@ -210,7 +218,11 @@ async def test_when_a_recording_is_out_of_date(
     app: FastAPI, ids: dict[Opening, int], script: Script
 ) -> None:
     for goal in GOALS:
-        does = {SHORTLIST: saves(ids), INTERVIEW: (calls("prepare_interview", "c1"), says("Go."))}
+        does = {
+            SHORTLIST: saves(ids),
+            INTERVIEW: (calls("prepare_interview", "c1"), says("Go.")),
+            ABOUT_THEM: (calls("about_employer", "c1", id=await harbours(app)), says("They sail.")),
+        }
         script(*does.get(goal, [says("Nothing for now.")]))
         await record_it(app, goal)
     now = datetime.now(UTC)
@@ -230,6 +242,7 @@ async def test_when_a_recording_is_out_of_date(
         assert await goals_on_show(session, now + timedelta(days=3)) == [
             SHORTLIST.text,
             LEARN.text,
+            ABOUT_THEM.text,
         ]
         await session.execute(update(Job).where(Job.id == ids[SAUNAS]).values(closed_at=func.now()))
         assert await due() == [SHORTLIST]
@@ -427,10 +440,10 @@ async def test_first_the_runs_and_then_the_words(
             break
         turn = Turn.of(found[-1].payload)
     # Everything is done, and the one that no model had words for wasn't tried twice.
-    assert set(done[:6]) == {"record_letter", "record_interview", *GOALS}
-    on_board = set(done[6:])
-    assert len(done[6:]) == len(on_board) and ids[PIPELINES] in on_board
-    assert turn.skip == [ids[MARINA]] and turn.runs == 6
+    assert set(done[:7]) == {"record_letter", "record_interview", *GOALS}
+    on_board = set(done[7:])
+    assert len(done[7:]) == len(on_board) and ids[PIPELINES] in on_board
+    assert turn.skip == [ids[MARINA]] and turn.runs == 7
     assert ids[FERRIES] in on_board and ids[SAUNAS] in on_board
     # The ads that are gone count too, because someone may open their page.
     assert len(on_board) == len(BOARD) + 3

@@ -4,13 +4,14 @@ import { LoaderCircle, PenLine } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 
+import { KnownLine } from "@/components/employers/known-line";
 import { ModelChoice } from "@/components/models/model-button";
 import { Button } from "@/components/ui/button";
 import { SingleChoiceChips } from "@/components/ui/choice-chips";
 import { Field, Textarea } from "@/components/ui/field";
 import { Problem } from "@/components/ui/problem";
 import { countOf, nextDay, timeLabel } from "@/lib/agent";
-import type { LetterInput, LetterLength, VoiceName, WrittenTexts } from "@/lib/api/client";
+import type { ApplicationDetail, LetterInput, LetterLength, VoiceName, WrittenTexts } from "@/lib/api/client";
 import { languageName } from "@/lib/languages";
 import { lengthToStart, LENGTHS } from "@/lib/letters";
 import { toneHint, tonesFor } from "@/lib/writing";
@@ -20,6 +21,7 @@ import { LetterWishes } from "./letter-wishes";
 /** What a letter should build on, and a button to have it written. */
 export function LetterForm({
   texts,
+  company,
   language,
   starting,
   error,
@@ -28,6 +30,7 @@ export function LetterForm({
   onCancel,
 }: {
   texts: WrittenTexts;
+  company: ApplicationDetail["job"]["company"];
   /** The ad's. */
   language: string | null;
   starting: boolean;
@@ -98,6 +101,7 @@ export function LetterForm({
           </div>
         ) : null}
       </Field>
+      <KnownLine company={company} />
       <div className="space-y-2">
         <SingleChoiceChips
           name={`${id}-length`}

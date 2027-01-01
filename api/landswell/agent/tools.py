@@ -36,6 +36,8 @@ from landswell.agent.changes import (
     save,
 )
 from landswell.agent.desk import Desk
+from landswell.agent.employers import about_employer as look_up_employer
+from landswell.agent.employers import about_employers
 from landswell.agent.interviews import about_interviews, get_ready
 from landswell.agent.jobs import Wanted, describe, find_gaps, find_jobs, read_jobs, table
 from landswell.agent.links import add_found, open_link
@@ -338,6 +340,13 @@ async def prepare_interview(
     return await get_ready(ctx.context, why, id, again=again)
 
 
+@tool(strict_mode=False, failure_error_function=_tool_failed)
+async def about_employer(ctx: Context, why: Why, id: int) -> str:
+    """What's known about the employer of one job besides its ad: notes from their own site, the
+    web and the business register, and what the person wrote down themselves."""
+    return await look_up_employer(ctx.context, why, id)
+
+
 class JobToSave(BaseModel):
     id: int
     note: Annotated[str, Field(description="Why this one, in a sentence that starts with You")]
@@ -506,8 +515,8 @@ def _short_schema(schema: Any) -> Any:
 
 TOOLS: list[FunctionTool] = [
     search_jobs, read_ads, skill_gaps, read_profile, list_applications, draft_cover_letter,
-    suggest_cv_changes, prepare_interview, save_jobs, update_application, change_preferences,
-    add_job,
+    suggest_cv_changes, prepare_interview, about_employer, save_jobs, update_application,
+    change_preferences, add_job,
 ]  # fmt: skip
 for each in TOOLS:
     each.params_json_schema = _short_schema(each.params_json_schema)
@@ -515,8 +524,12 @@ for each in TOOLS:
 
 def tools_for(desk: Desk) -> list[FunctionTool]:
     """Each tool goes along with every question, so the one for links is only there with one, and
-    the one for interviews when there's any talk of them."""
-    needed = {add_job.name: desk.links, prepare_interview.name: about_interviews(desk)}
+    those for interviews and employers when there's any talk of them."""
+    needed = {
+        add_job.name: desk.links,
+        prepare_interview.name: about_interviews(desk),
+        about_employer.name: about_employers(desk),
+    }
     return [tool for tool in TOOLS if needed.get(tool.name, True)]
 
 

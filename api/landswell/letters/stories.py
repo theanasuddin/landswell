@@ -65,7 +65,7 @@ class Story:
     @cached_property
     def for_models(self) -> tuple[Line, ...]:
         """Pay, permits and the first day stay away from models here as well."""
-        return tuple(line for line in self.lines if not _is_private(line.text))
+        return tuple(line for line in self.lines if not is_private(line.text))
 
     @property
     def label(self) -> str:
@@ -103,7 +103,7 @@ _PRIVATE = re.compile(
 )
 
 
-def _is_private(text: str) -> bool:
+def is_private(text: str) -> bool:
     return only_they_know(text) in ("salary", "start", "permit") or bool(_PRIVATE.search(text))
 
 

@@ -29,6 +29,7 @@ vi.mock("@/lib/api/texts", () => ({
   }),
   useDownloadText: action,
 }));
+vi.mock("@/lib/api/employers", () => ({ useEmployer: () => ({}) }));
 vi.mock("@/lib/api/undo", () => ({ useAddSkills: action, useUndoOnProfile: action }));
 
 const LETTER: WrittenText = {
@@ -42,7 +43,7 @@ const LETTER: WrittenText = {
 /** What a press asks for when nobody has said anything. */
 const LIKE_THE_AD = { own_words: null, length: "usual", tone: "formal", opens: "them" };
 
-const job = { language: "en", company: { name: "Tulva" } };
+const job = { language: "en", company: { key: "tulva", name: "Tulva" } };
 const card = () => <LetterCard application={{ id: "b", stage: "saved", job } as ApplicationDetail} />;
 
 function setTexts(changes: Partial<WrittenText> | null, more: Partial<WrittenTexts> = {}) {

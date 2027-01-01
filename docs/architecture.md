@@ -295,7 +295,7 @@ the same jobs, among them a second embedding model that's only there for this co
 flowchart LR
   goal[A goal] --> run[A run]
   run -->|what was said so far| models[Free models in turn]
-  models -->|the next call| tools[Up to twelve tools]
+  models -->|the next call| tools[Up to thirteen tools]
   tools -->|what they found| run
   tools -->|a change| person{Yes or no}
   person --> run
@@ -314,6 +314,7 @@ flowchart LR
 | `applications.py`, `stages.py` | the board as the agent sees it, and updates to it |
 | `papers.py` | letters and CV changes, made by the same code as on the application's page |
 | `interviews.py` | interviews that the person writes about, and the likely questions for them |
+| `employers.py` | what's known about an employer, and reading up on one |
 | `desk.py`, `deadline.py` | what a run knows about the person and the jobs, and how long it has |
 | `models.py` | the model behind the SDK, which asks ours in turn |
 | `answer.py` | the check on what the model wrote |
@@ -377,7 +378,8 @@ a sentence is fine as soon as the profile backs it up.
 Writing goes like this (`letters/write.py`):
 
 1. `sources.py` picks up to 5,000 characters of the ad and 6,000 of the profile as numbered lines,
-   and marks the must-haves that the profile doesn't show. Name, email, phone number and links stay
+   and marks the must-haves that the profile doesn't show. Up to eight notes about the employer go with
+   the ad. Name, email, phone number and links stay
    out, also from what the person wrote about the job. So do interests, references and all other
    sections with a heading of their own, which only our checks go by (decision 14).
 2. `plan.py` settles what goes in: the work it opens with, what that work and the ad have in common,
@@ -390,8 +392,8 @@ Writing goes like this (`letters/write.py`):
    tone that the person picked. For their own tone they also say how the person writes.
 4. `review.py` looks up every sentence and finds the lines it rests on. Two checks go over it.
    `claims.py` holds what it says about the person to the profile, and what it says about the employer
-   to the ad. `private.py` finds what only the person can know, such as a childhood or a visit to the
-   office. `style.py` looks for the phrases that make a letter sound like a machine or like nobody in
+   to the ad and the notes. `private.py` finds what only the person can know, such as a childhood or a
+   visit to the office. `style.py` looks for the phrases that make a letter sound like a machine or like nobody in
    particular.
 5. Where only a part of a sentence doesn't hold, `shorter.py` cuts that part: ", so nobody waits" at the
    end, or "and Go" in a list. What's left has to pass every check in its place, and the cut may not take
@@ -468,6 +470,32 @@ An answer is written, checked and approved like a letter, in the same table. It 
   (`asks`).
 - An approved answer is offered again when another employer asks the same. One that names the
   employer it was for isn't.
+
+## Employers
+
+Each employer has a page with what's known about them, what the person adds, and the jobs there
+(`/employers/[key]`). Decision 24 has the reasons.
+
+| File in `employers/` | What's in it |
+| --- | --- |
+| `names.py` | one key for all the ways to write a name: "Example Oy" and "Example" |
+| `register.py`, `wikipedia.py`, `search.py` | the places that are asked about a name |
+| `pages.py` | the text of a page, and the links on it that are worth opening |
+| `read_up.py` | the agent: look around, open a page, write notes, go on |
+| `notes.py` | which notes hold. Each has the words on its page that it rests on |
+| `store.py` | what one person sees: shared notes, their own, and those they've crossed out |
+| `choose.py` | the few that go into a letter, by what they share with the ad |
+| `service.py`, `ahead.py` | who may start it, and doing it behind the scenes once a job is saved |
+
+`employers` has a row for each key, with what the register says and the steps of the last reading.
+`employer_sources` are the pages and files. Those without a `user_id` are for everyone. `employer_notes`
+hang on a source and go with it. A new reading puts new rows in the place of the old ones, so
+`struck_notes` remembers what someone has crossed out by its words and not by its ID. Of public pages only
+the notes are kept. Of a link or a file that someone adds the text stays too, because a letter may say more
+of it than the notes do.
+
+A reading is a stream like a letter is, and goes on when the page is closed. `reading_since` keeps two
+people from starting one at the same time.
 
 ## CVs for one job
 
@@ -778,6 +806,8 @@ over the real jobs (`demo/`). Decision 9 has the reasons.
 - She has four documents: a work certificate with a made-up identity code on it, a course, a letter of
   reference that's a photo, and a sample of her work for an ad that asks for one. They're PDFs in
   `demo/papers/`, made by `scripts/demo_papers.py`, and each says that it's made up.
+- One of the made-up employers has notes, which we wrote (`KNOWN` in `story.py`), and Mira has added words
+  of her own. Letters are written with them, the recorded ones too.
 - Whatever needs a model, a file or an address answers with what to do instead (`not_in_the_demo` in
   `core/auth.py`).
 
@@ -900,7 +930,7 @@ Since then it goes by steps, each with a [milestone on GitHub](https://github.co
 | 3 (live) | Preparing for an interview: the invitation, likely questions, practice, and a page for the day |
 | 4 (live) | Letters that sound like the person who sends them, and a choice of model |
 | 5 (live) | Certificates and other documents, which of them to attach, and what people tell about themselves |
-| 6 | Knowing the employer before a letter gets written |
+| 6 (live) | Knowing the employer: notes with their sources, and what people add themselves |
 | 7 | Every text an application needs: emails, motivation letters, answers to forms |
 | 8 | More places that jobs come from |
 | 9 | Safer and tougher |

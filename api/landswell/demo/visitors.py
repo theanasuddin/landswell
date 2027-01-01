@@ -30,6 +30,7 @@ from landswell.db.models import (
     Base,
     DemoVisitor,
     Document,
+    EmployerSource,
     Interview,
     InterviewPrep,
     InterviewQuestion,
@@ -207,6 +208,8 @@ async def _copy_everything(session: AsyncSession, visitor: uuid.UUID) -> None:
         await _copy(session, table, user_id=mine)
     for table in (Document, WritingSample, Attachment):
         await _copy(session, table, user_id=mine, id=theirs(table.id))
+    # Words of her own about employers. Notes from public pages are for everyone anyway.
+    await _copy(session, EmployerSource, user_id=mine, id=theirs(EmployerSource.id))
     for table in (MatchProfile, Match, MatchExplanation):
         await _copy(session, table, user_id=mine)
 

@@ -47,6 +47,13 @@ New:
 - When an ad asks what you'd like to earn or when you could start, Landswell reminds you before you send. It
   leaves the answer to you. It also tells you when an ad wants no text from a machine.
 - For an interview in person there's a list of what to take along, and one PDF with all of it to print.
+- Each employer has a page. An agent reads their own site, the Finnish business register, Wikipedia and a
+  web search, and writes short notes, each with its source and the words it rests on. Cross out what's wrong.
+- Write down what you know about an employer yourself, such as what their recruiter told you, or add a link
+  or a file. Only you see it.
+- Letters, answers and interview questions use those notes, so a letter can say why this employer. What it
+  says about them has to be in the ad or in a note, or it gets a mark.
+- Ask the agent about an employer, and it looks them up before it answers.
 - One press puts a skill on your profile where an ad asks for it, and another takes it off again.
 - Your design can take over the headings of the CV you uploaded.
 - Jobs say what they pay and whom to ask, when the ad does.

@@ -4,6 +4,7 @@ import { ArrowLeft, Plus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
+import { EmployerLink } from "@/components/employers/employer-link";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { LoadError } from "@/components/ui/load-error";
@@ -149,7 +150,10 @@ export function InterviewView({ applicationId }: { applicationId: string }) {
           <title>{`Interview at ${application.data.job.company.name} | Applications | Landswell`}</title>
           <header className="space-y-2 [overflow-wrap:anywhere]">
             <h1 className="text-3xl font-bold tracking-tight text-fg">
-              Interview at {application.data.job.company.name}
+              Interview at{" "}
+              <EmployerLink employerKey={application.data.job.company.key} className="underline-offset-4 hover:underline">
+                {application.data.job.company.name}
+              </EmployerLink>
             </h1>
             <p className="text-fg-muted">{application.data.job.title}</p>
           </header>

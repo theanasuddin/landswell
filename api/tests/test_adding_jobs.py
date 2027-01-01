@@ -147,7 +147,8 @@ async def test_a_job_from_a_link(mira: Person, web: Sites) -> None:
 
     job = await mira.add(looked)
     assert job["mine"] and job["url"] == URL
-    assert job["company"] == {"id": None, "slug": None, "name": COMPANY, "website": None}
+    company = {"id": None, "slug": None, "name": COMPANY, "key": "kaarnavene-labs", "website": None}
+    assert job["company"] == company
     assert (job["title"], job["countries"], job["cities"]) == (TITLE, ["FI"], ["Tampere"])
     assert (job["salary"], job["closes_on"]) == ("€4,500 to €5,800 a month", str(OPEN_UNTIL))
     assert job["closing_text"] == ad["closing_text"] and job["salary_text"] == ad["salary_text"]

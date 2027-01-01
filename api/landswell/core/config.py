@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     cloudflare_api_token: SecretStr | None = None
     cloudflare_account_id: str | None = None
     cloudflare_url: str = "https://api.cloudflare.com/client/v4"
+    # A search on the web when we read up on an employer. It works without a key as well, a few
+    # times an hour.
+    tavily_api_key: SecretStr | None = None
     # Where people can bring an account of their own, for stronger models. There's no key for
     # everyone: each person connects theirs in the app.
     openrouter_url: str = "https://openrouter.ai/api/v1"
@@ -81,6 +84,7 @@ class Settings(BaseSettings):
         "groq_api_key",
         "cloudflare_api_token",
         "cloudflare_account_id",
+        "tavily_api_key",
         "sealing_secret",
         "smtp_username",
         "owner_email",

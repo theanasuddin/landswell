@@ -105,7 +105,7 @@ def read_page(page: _Element, url: str, heading: str | None) -> PageAd:
     if body is None:
         return PageAd(title=heading)
     names = [*islice(_names_of(page), _MOST_NAMES), *islice(_site_names(page), _MOST_NAMES)]
-    _drop_noise(body)
+    drop_noise(body)
     pieces = pieces_of(body)
     inside = set(_main_part(body).iter())
     ad = [index for index, piece in enumerate(pieces) if piece.source in inside]
@@ -239,7 +239,7 @@ def _others_named(names: Collection[str], heading: str | None) -> list[str]:
 # Which part of the page is the ad
 
 
-def _drop_noise(body: _Element) -> None:
+def drop_noise(body: _Element) -> None:
     whole = len(text_of(body)) or 1
     for element in list(body.iter()):
         if element is body or not isinstance(element.tag, str) or element.getparent() is None:

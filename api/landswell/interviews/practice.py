@@ -288,8 +288,10 @@ def _on_the_motive(
 
 
 def _about_them(grounds: Grounds) -> list[Line]:
-    """What the ad says about them and the work, and not about whom they look for."""
-    return [line for line in grounds.ad if line.where in ("The employer", "The work", "In short")]
+    """What the ad says about them and the work, and not about whom they look for. And what's known
+    about them from elsewhere."""
+    said = [line for line in grounds.ad if line.where in ("The employer", "The work", "In short")]
+    return [*said, *grounds.known]
 
 
 def _on_a_story(

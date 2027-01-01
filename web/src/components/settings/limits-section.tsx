@@ -20,6 +20,7 @@ const NAMES: Record<Share["what"], string> = {
   practise_answer: "Practised answers looked at",
   hear_answer: "Spoken answers written down",
   explain_match: "Matches explained",
+  read_up: "Employers read up on",
   read_cv: "CVs read by a model",
   add_job: "Jobs added by you",
   open_link: "Links opened for you",

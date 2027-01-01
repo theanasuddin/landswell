@@ -7,7 +7,10 @@ from typing import Literal, TypedDict
 
 # A "reader" was a second model that said what it made of a letter. A few letters from 26 December
 # 2026 still have that step.
-StepKind = Literal["read", "plan", "draft", "check", "reader", "fix"]
+WritingStep = Literal["read", "plan", "draft", "check", "reader", "fix"]
+# Reading up on an employer: looking things up, opening a page, and writing notes.
+ReadingStep = Literal["look", "open", "note"]
+StepKind = WritingStep | ReadingStep
 
 
 class Rewrite(TypedDict):

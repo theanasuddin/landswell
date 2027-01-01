@@ -59,6 +59,7 @@ GOALS = (
     Goal("Help me get ready for my next interview", of_the_day=True, does="prepare_interview"),
     Goal("Which of my applications need a follow-up?", of_the_day=True),
     Goal("What should I learn next to get more strong matches?"),
+    Goal("Tell me about Kaarnavene Labs before I write to them", does="about_employer"),
 )
 
 

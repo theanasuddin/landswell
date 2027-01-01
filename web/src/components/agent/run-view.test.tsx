@@ -28,7 +28,7 @@ const LETTER = {
   kind: "draft_cover_letter",
   title: "Drafted a letter for Data Engineer at Acme",
   status: "done",
-  jobs: [{ id: 7, title: "Data Engineer", company: "Acme", application_id: "a7" }],
+  jobs: [{ id: 7, title: "Data Engineer", company: "Acme", employer: "acme", application_id: "a7" }],
   milliseconds: 30_000,
 } as RunStep;
 

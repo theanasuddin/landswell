@@ -25,7 +25,7 @@ from landswell.attachments.asked import Wanted
 from landswell.attachments.facts import FactKind
 from landswell.attachments.kinds import AttachmentKind
 from landswell.attachments.words import Misplaced
-from landswell.core.steps import StepKind
+from landswell.core.steps import ReadingStep, WritingStep
 from landswell.cv.changes import ChangeKind, ChangeState, PartKind, TextKind, key_of, key_of_own
 from landswell.cv.wording import Headed, PaperLanguage
 from landswell.db.usage import Share
@@ -33,6 +33,9 @@ from landswell.documents.draft import Draft
 from landswell.documents.extract import FileKind
 from landswell.documents.identity import PrivateKind
 from landswell.documents.naming import FileNames
+from landswell.employers.notes import Topic as NoteTopic
+from landswell.employers.register import Trouble as CompanyTrouble
+from landswell.employers.store import MOST_OWN_WORDS
 from landswell.interviews.planned import Kind as InterviewKind
 from landswell.interviews.practice import Kind as RemarkKind
 from landswell.interviews.topics import Focus as InterviewFocus
@@ -823,6 +826,8 @@ class CompanyRef(BaseModel):
     # Null for a job that someone added: it comes from no board we follow.
     id: int | None
     slug: str | None
+    # Where their page is: /employers/{key}.
+    key: str
     name: str
     website: str | None
 
@@ -1752,7 +1757,7 @@ class ChangedSentenceOut(BaseModel):
 
 
 class WritingStepOut(BaseModel):
-    kind: StepKind
+    kind: WritingStep
     title: str
     status: Literal["working", "done", "failed"]
     # What came of it: "2 say more than your profile or the ad."
@@ -2509,6 +2514,8 @@ class JobRefOut(BaseModel):
     id: int
     title: str
     company: str
+    # Finds the employer's page.
+    employer: str
     # The person's application for it, when it's on their board now.
     application_id: uuid.UUID | None
 
@@ -2559,6 +2566,7 @@ class StepOut(BaseModel):
         "draft_cover_letter",
         "suggest_cv_changes",
         "prepare_interview",
+        "about_employer",
         "open_link",
         "add_job",
         "save_jobs",
@@ -2676,3 +2684,96 @@ class AgentOut(BaseModel):
     suggestions: list[str]
     runs_left: int
     runs_a_day: int
+
+
+# Employers
+
+
+class RegisteredOut(BaseModel):
+    """What the Finnish business register says."""
+
+    # The business ID.
+    number: str
+    name: str
+    url: str
+    # A day, a month or a year.
+    since: str | None
+    town: str | None
+    does: str | None
+    # Something that the person should know before they start there.
+    trouble: CompanyTrouble | None
+
+
+class EmployerSourceOut(BaseModel):
+    id: uuid.UUID
+    kind: Literal["site", "register", "wikipedia", "search", "link", "file"]
+    # The title of the page, or the name of the file.
+    title: str
+    # "kaarnavene.fi", "Wikipedia" or "Business register". Null for a file.
+    place: str | None
+    url: str | None
+    published_on: date | None
+    read_at: datetime
+    # Added by this person, and only they see it.
+    mine: bool
+
+
+class EmployerNoteOut(BaseModel):
+    id: uuid.UUID
+    about: NoteTopic
+    says: str
+    # The words on the page that it rests on, when it's from a page.
+    quote: str | None
+    source_id: uuid.UUID
+    # Crossed out by this person: nothing uses it for them any more.
+    struck: bool
+
+
+class ReadingStepOut(BaseModel):
+    kind: ReadingStep
+    title: str
+    status: Literal["working", "done", "failed"]
+    found: str | None
+    made_by: str | None
+
+
+class KnownEmployerOut(BaseModel):
+    key: str
+    name: str
+    website: str | None
+    # It's from the demo and doesn't exist.
+    made_up: bool
+    registered: RegisteredOut | None
+    # By what they're about, and what the person added first.
+    notes: list[EmployerNoteOut]
+    sources: list[EmployerSourceOut]
+    # What they know about them themselves.
+    own_words: str
+    # When someone last read up on them. Null when nobody has.
+    read_at: datetime | None
+    being_read: bool
+    # Why the last go came to nothing.
+    problem: str | None
+    # How it goes, or went the last time.
+    steps: list[ReadingStepOut]
+    # How often this person can have something read today.
+    readings_left: int
+
+
+class EmployerJobsOut(BaseModel):
+    """What they have open, and every job there that the person has saved."""
+
+    items: list[JobSummaryOut]
+
+
+class OwnWordsIn(BaseModel):
+    # An empty text takes it away.
+    text: Annotated[str, StringConstraints(strip_whitespace=True, max_length=MOST_OWN_WORDS)]
+
+
+class EmployerLinkIn(BaseModel):
+    url: Annotated[str, StringConstraints(strip_whitespace=True, min_length=4, max_length=4000)]
+
+
+class StrikeIn(BaseModel):
+    struck: bool

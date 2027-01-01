@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/field";
 import { Problem } from "@/components/ui/problem";
 import type { CheckedSentence, SentenceDecision } from "@/lib/api/client";
 import type { TextActions } from "@/lib/api/texts";
+import { fromTheAd } from "@/lib/known-employers";
 import { couldBePlainer, isInDoubt, isMisspelt, isOpen } from "@/lib/letters";
 
 function titleOf(sentence: CheckedSentence): string {
@@ -100,7 +101,11 @@ export function SentencePanel({
 
       {sources ? (
         <dl className="space-y-3 border-l border-line pl-3">
-          <SourceLines from={doubt ? "Closest in the ad" : "In the ad"} lines={sentence.ad} />
+          <SourceLines from={doubt ? "Closest in the ad" : "In the ad"} lines={sentence.ad.filter(fromTheAd)} />
+          <SourceLines
+            from={doubt ? "Closest in what's known about them" : "Known about them"}
+            lines={sentence.ad.filter((line) => !fromTheAd(line))}
+          />
           <SourceLines from={doubt ? "Closest on your profile" : "On your profile"} lines={sentence.profile} />
         </dl>
       ) : sentence.doubts.length || plainer || misspelt ? null : (

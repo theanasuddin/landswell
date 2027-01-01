@@ -32,8 +32,18 @@ from landswell.db.models import (
 from landswell.db.usage import DAILY_LIMITS
 from landswell.demo import DEMO_PERSON, ahead, visitors
 from landswell.demo.stage import ZONE, queue_demo_day, set_the_stage
-from landswell.demo.story import BOARD, HARBOURS, READING, SIGNATURE, TILLS, WIND
+from landswell.demo.story import (
+    BOARD,
+    HARBOURS,
+    HER_WORDS,
+    KNOWN,
+    READING,
+    SIGNATURE,
+    TILLS,
+    WIND,
+)
 from landswell.demo.visitors import AT_LEAST, LASTS, clear_out
+from landswell.employers.notes import Note, Shown, held
 from landswell.jobs import refresh
 from landswell.jobs.reading import write_english
 from landswell.letters.review import advice_on
@@ -216,6 +226,39 @@ async def test_her_searches(visit: Visit) -> None:
     assert (await mira.ask("DELETE", f"/searches/{remote['id']}")).status_code == 204
     assert await names(mira) == [python["name"]]
     assert await names(other) == [python["name"], remote["name"]]
+
+
+async def test_what_is_known_about_an_employer(visit: Visit) -> None:
+    one, other = await visit(), await visit()
+    address = "/employers/kaarnavene-labs"
+    known = await one.done("GET", address)
+    assert known["made_up"] and known["website"] == "https://kaarnavene.example"
+    assert [note["about"] for note in known["notes"]] == [
+        "does", "customers", "team", "tech", "ways", "news",
+    ]  # fmt: skip
+    assert known["own_words"] == HER_WORDS[HARBOURS.company]
+    # No agent has been there, so nothing says so.
+    assert known["steps"] == [] and known["problem"] is None
+    # Her application comes first.
+    [job] = (await one.done("GET", f"{address}/jobs"))["items"]
+    assert job["application"]
+
+    await one.done("PUT", f"{address}/own", text="They have a boat.")
+    first = known["notes"][0]["id"]
+    after = await one.done("PUT", f"{address}/notes/{first}", struck=True)
+    assert after["own_words"] == "They have a boat." and after["notes"][0]["struck"]
+    untouched = await other.done("GET", address)
+    assert untouched["own_words"] == HER_WORDS[HARBOURS.company]
+    assert not untouched["notes"][0]["struck"]
+
+
+def test_the_notes_hold() -> None:
+    """They'd have come through the same rules as those that a model writes."""
+    for name, pages in KNOWN.items():
+        for page in pages:
+            shown = Shown(page.title, "\n".join(quote for _, _, quote in page.notes))
+            for note in page.notes:
+                assert held(*note, shown, name) == Note(*note)
 
 
 async def test_lists_and_numbers_are_about_real_jobs(visit: Visit, ids: dict[Opening, int]) -> None:

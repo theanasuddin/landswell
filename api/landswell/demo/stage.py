@@ -13,7 +13,7 @@ from dataclasses import asdict, replace
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -29,6 +29,7 @@ from landswell.db.models import (
     ApplicationEvent,
     ApplicationText,
     Attachment,
+    EmployerSource,
     Interview,
     Job,
     Profile,
@@ -43,6 +44,8 @@ from landswell.demo.interview import put_ready
 from landswell.demo.story import (
     BOARD,
     HER_TEXTS,
+    HER_WORDS,
+    KNOWN,
     MADE_UP,
     PAPERS,
     SAVED_LATELY,
@@ -54,6 +57,10 @@ from landswell.demo.story import (
     Wording,
 )
 from landswell.demo.versions import ON_STAGE
+from landswell.employers import store as employers
+from landswell.employers.names import shown_host
+from landswell.employers.notes import Note
+from landswell.employers.read_up import Source
 from landswell.jobs.added import as_a_job
 from landswell.jobs.reading import read_ads
 from landswell.letters.claims import check_line
@@ -107,6 +114,7 @@ async def set_the_stage(session: AsyncSession, today: date) -> None:
         await add_sample(session, DEMO_PERSON, title, text)
     session.add_all(_her_papers(today))
     jobs = await _put_up_ads(session, today)
+    await _tell_about_employers(session, today)
     applications = {
         ad: await _put_on_board(session, jobs[ad], progress, today)
         for ad, progress in BOARD.items()
@@ -158,6 +166,35 @@ def _her_papers(today: date) -> Iterator[Attachment]:
             checked_at=added,
             **read[paper.name],
         )
+
+
+async def _tell_about_employers(session: AsyncSession, today: date) -> None:
+    for name, pages in KNOWN.items():
+        employer = await employers.enter(session, name)
+        # No agent has been here, so there are no steps to show.
+        employer.website = f"https://{shown_host(pages[0].url)}"
+        employer.read_at = moment(today, 2, time(18))
+        await session.execute(
+            delete(EmployerSource)
+            .where(
+                EmployerSource.employer_key == employer.key,
+                or_(EmployerSource.user_id.is_(None), EmployerSource.user_id == DEMO_PERSON),
+            )
+            .execution_options(synchronize_session=False)
+        )
+        sources = [
+            Source(
+                "site", page.url, page.title,
+                published_on=None
+                if page.published is None
+                else today - timedelta(days=page.published),
+                notes=[Note(*note) for note in page.notes],
+            )
+            for page in pages
+        ]  # fmt: skip
+        await employers.add_sources(session, employer.key, sources)
+    for name, words in HER_WORDS.items():
+        await employers.say_yourself(session, DEMO_PERSON, name, words)
 
 
 # The ads

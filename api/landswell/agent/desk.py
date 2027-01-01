@@ -76,6 +76,8 @@ class Desk:
     searches: list[tuple[Any, list[int]]] = field(default_factory=list)
     # How the applications for those jobs stand, for the ones on the person's board.
     stands: dict[int, str] = field(default_factory=dict)
+    # What's known about the employers of some of these jobs besides their ads.
+    employers: dict[int, list[str]] = field(default_factory=dict)
     # All that the tools have said, to hold the answer to.
     told: list[str] = field(default_factory=list)
     # Which of the jobs in a proposal the person ticked, by the call that proposed them.
@@ -221,6 +223,7 @@ class Desk:
             "read": self.read,
             "last_found": self.last_found,
             "stands": {str(job_id): said for job_id, said in self.stands.items()},
+            "employers": {str(job_id): said for job_id, said in self.employers.items()},
             "told": self.told,
             "wants": sorted(self.wants),
         }
@@ -231,6 +234,7 @@ class Desk:
         self.seen = {int(job_id): SeenJob(**job) for job_id, job in notes["seen"].items()}
         self.read, self.last_found, self.told = notes["read"], notes["last_found"], notes["told"]
         self.stands = {int(job_id): said for job_id, said in notes.get("stands", {}).items()}
+        self.employers = {int(job_id): said for job_id, said in notes.get("employers", {}).items()}
         self.wants = frozenset(notes.get("wants", ()))
 
 

@@ -186,7 +186,7 @@ class _Asked:
     def check(self, host: str) -> None:
         """Raises CannotOpen unless the page is there."""
         if self.status in (404, 410):
-            said = f"{host} has no such page any more. The job may have been filled."
+            said = f"{host} has no such page any more."
             raise CannotOpen("gone", said, status=self.status)
         if self.status == 503 or self.status in range(400, 500) or self.status > 599:
             # 503 is also how some sites say that they take us for a robot, which we are.

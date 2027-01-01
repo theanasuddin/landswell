@@ -4,6 +4,7 @@ import { CircleAlert, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
+import { EmployerLink } from "@/components/employers/employer-link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
@@ -84,18 +85,12 @@ function Header({ job, backHref }: { job: Job; backHref: string }) {
       <div className="space-y-2">
         <h1 className="text-3xl font-bold tracking-tight text-fg [overflow-wrap:anywhere]">{job.title}</h1>
         <Dotted className="text-fg-muted">
-          {job.company.website ? (
-            <a
-              href={job.company.website}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium text-fg underline-offset-4 hover:underline"
-            >
-              {job.company.name}
-            </a>
-          ) : (
-            <span className="font-medium text-fg">{job.company.name}</span>
-          )}
+          <EmployerLink
+            employerKey={job.company.key}
+            className="font-medium text-fg underline-offset-4 hover:underline"
+          >
+            {job.company.name}
+          </EmployerLink>
           {placeLabel(job)}
         </Dotted>
       </div>

@@ -71,6 +71,21 @@ test("a visitor tries what the demo has to offer", async ({ page }) => {
     await expect(letter.getByText(/^Approved/).first()).toBeVisible();
   });
 
+  await test.step("what's known about the employer, and words of their own", async () => {
+    await page.getByRole("link", { name: "See it all, or add what you know" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Kaarnavene Labs" })).toBeVisible();
+    const known = page.getByRole("region", { name: "What's known about them" });
+    await known.getByRole("button", { name: "Their words" }).first().click();
+    await expect(known.getByText(/^“We began with one guest harbour/)).toBeVisible();
+    await known.getByRole("button", { name: /^Cross out: They're 14 people/ }).click();
+    await expect(known.getByRole("button", { name: /^Bring back: They're 14 people/ })).toBeVisible();
+    await page.getByRole("textbox", { name: "What you know about them" }).fill("Their stand at the boat fair was full.");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: /^Saved$/ })).toBeVisible();
+    await page.getByRole("link", { name: "Back to your application" }).click();
+    await expect(page.getByRole("region", { name: "About Kaarnavene Labs" })).not.toContainText("14 people");
+  });
+
   await test.step("another design for the letter", async () => {
     await page.getByRole("link", { name: "Change the design" }).click();
     const picture = page.getByRole("img", { name: "The letter" });

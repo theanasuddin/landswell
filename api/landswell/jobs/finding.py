@@ -120,7 +120,8 @@ async def look_at_link(
     try:
         page = await outside.open(url)
     except CannotOpen as exc:
-        return Found(url=url, why=exc.why, said=str(exc))
+        gone = " The job may have been filled." if exc.why == "gone" else ""
+        return Found(url=url, why=exc.why, said=f"{exc}{gone}")
     if page.kind not in _WEB_PAGES:
         return await _look_at_document(session, user_id, page)
     found = await look_at_page(session, client, user_id, page.url, page.content, page.charset)

@@ -411,6 +411,7 @@ def _check_note(row: JobRow, text: str, desk: Desk) -> tuple[str, list[str]]:
         known = [*sources.profile, *profile, Line(row.job.company_name)]
         ad, profile, skills = sources.ad, known, person.skills
         ad = [*ad, Line(f"{place_label(row.job)}. {listed_label(row.job)}")]
+        ad += map(Line, desk.employers.get(row.job.id, ()))
         if row.found.closing_text:
             closing = closing_label(row, desk.today)
             ad = [*ad, Line(row.found.closing_text), Line(closing)]
