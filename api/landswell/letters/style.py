@@ -269,6 +269,12 @@ _ABOUT_THE_PROFILE = _any(
     r"my profile (?:shows?|lists?|says?|has|doesn't|does not)",
     r"(?:listed|shown|mentioned|described) (?:on|in) my (?:profile|cv|r[e\u00e9]sum[e\u00e9])",
 )
+# "This shows the side of the work where it has to be reliable." Telling is enough.
+_SAYS_WHAT_IT_SHOWS = re.compile(
+    r"^(?:This|That|It|These|Which)(?: all)? (?:shows?|demonstrates?|proves?|illustrates?|"
+    r"reflects?|highlights?)(?= (?:that|how|why|what|my|the|a|an|i)\b)",
+    re.IGNORECASE,
+)
 # "(2024-08 onward)" and "(2022-2024)".
 _DATES = re.compile(r"\((?:[^()]*\b)?(?:19|20)\d\d\b[^()]*\)|\b(?:19|20)\d\d-(?:0[1-9]|1[0-2])\b")
 _DASH = re.compile(r"\u2014|\s\u2013\s|\s--?\s|--")
@@ -311,6 +317,9 @@ def habits_in(
         found.append(Habit(_quoted(match[0]), "Three words of praise in a row. Keep one."))
     if match := _ABOUT_THE_PROFILE.search(plain):
         say = "Nobody talks like this. Say the thing itself, as in \u201cI haven't used X\u201d."
+        found.append(Habit(_quoted(match[0]), say))
+    if match := _SAYS_WHAT_IT_SHOWS.search(plain):
+        say = "They can see what it shows. Cut it, or tell something new."
         found.append(Habit(_quoted(match[0]), say))
     if match := _DATES.search(plain):
         say = "Dates like this belong in a CV. Say when in words, or leave it out."

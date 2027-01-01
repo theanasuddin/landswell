@@ -33,7 +33,8 @@ for, how they did it and what came of it.""",
 _TELLS_IT = """\
 told in four to six short sentences, in the order it happened: what it was for and what stood in \
 the way, what they built, what they tried out, and what came of it, as far as the profile says so. \
-Each sentence has one fact and leads to the next."""
+Each sentence has one fact and one number at most, and leads to the next. Where a line says what \
+they tried, what didn't work comes before what did."""
 _FIRST_ON_A_PAGE: Mapping[Opening, str] = {
     "them": f"""\
 1. One short sentence about what the reader's team has to get right, with "you" or "your" in it in \
@@ -76,10 +77,11 @@ The letter has 70 to 110 words. Two short paragraphs is what they asked for:
 {{first}}
 2. MORE. Then {_START}{{no_gap}}"""
 _PAGE_SHAPE = f"""\
-The letter fills most of a page: 250 to 350 words in five paragraphs. The reader has the CV beside \
-it, with all the facts. So the letter tells of two or three pieces of work the way this person \
-would tell a colleague over coffee, and leaves out the others, even where the plan names them.
-{{first}}
+The letter fills most of a page: 250 to 350 words in five paragraphs, and one with fewer than 250 \
+is too short for this ad. The reader has the CV beside it, with all the facts. So the letter tells \
+of two or three pieces of work the way this person would tell a colleague over coffee, and leaves \
+out the others, even where the plan names them.
+{first}}
 2. One other piece of work from MORE, which shows something that CLOSEST doesn't. What it was for \
 comes first, then what they did themselves, then what came of it. A second one may follow in a \
 short paragraph of its own, if it shows something new again.

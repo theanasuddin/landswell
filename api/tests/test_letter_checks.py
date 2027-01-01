@@ -514,6 +514,15 @@ def test_half_of_a_range_is_another_number(said: str, says: tuple[str, ...]) -> 
     assert [doubt for doubt in doubts if "both numbers" in doubt] == named
 
 
+def test_how_someone_works_may_stand_in_other_words_on_the_profile() -> None:
+    kept = Line("Kept the rules for each supplier in a file.", KUURA)
+    there = replace(grounds(), whole_profile=(*grounds().whole_profile, kept))
+    said = "I do it by keeping the rules in a file."
+    about = "you work like this"
+    assert not [doubt for doubt in check_claims(said, there).doubts if about in doubt]
+    assert [doubt for doubt in check_claims(said, grounds()).doubts if about in doubt]
+
+
 TUTOR = Entry(
     "Study buddy", ("Study buddy",), (Line("Built a tutor that quizzes nurses, with React."),),
     kind="project",
@@ -670,6 +679,7 @@ def test_a_letter_to_a_former_employer() -> None:
         ("You run reports, which is the same kind of work.", "\u201cthe same kind of work\u201d"),
         ("Clean data is exactly what you do.", "\u201cexactly what you do\u201d"),
         ("I run the pipelines (2024-03 onward).", "\u201c(2024-03 onward)\u201d"),
+        ("This shows the side of the work that has to hold.", "\u201cThis shows\u201d"),
     ],
 )  # fmt: skip
 def test_habits_that_give_a_machine_away(sentence: str, what: str) -> None:

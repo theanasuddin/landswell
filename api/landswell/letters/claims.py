@@ -617,13 +617,13 @@ def _check_strength(
     families = list(_STRONG)
     if find_skills(text, about=grounds.about):
         # Anyone may say that they use English every day. With a tool it's a claim.
-        families.append((_OFTEN, "Your profile doesn't say how often you do this"))
+        families.append((_OFTEN, _HOW_OFTEN))
     for family, say in families:
         match = family.search(text)
         if match is None or (match[0].lower() == "alone" and not _I.search(text)):
             continue
         words = stems_of(text).keys() - SMALL - stems_of(match[0]).keys()
-        shows = _SO_OFTEN if family is _OFTEN else family
+        shows = _SHOWN_BY.get(say, family)
         if any(
             (shows.search(line) or (say == _NO_RESULT and _is_the_same_change(text, line)))
             and (words & stems_of(line).keys() or _numbers_in(text) & _numbers_in(line))
@@ -928,6 +928,8 @@ _A_PROGRAM = re.compile(
 # of thing about the same work.
 _I = re.compile(r"\b(?:i|we|me)\b", re.IGNORECASE)
 _NO_RESULT = "Your profile doesn't show this result"
+_HOW_OFTEN = "Your profile doesn't say how often you do this"
+_LIKE_THIS = "Your profile doesn't say you work like this"
 _STRONG: tuple[tuple[re.Pattern[str], str], ...] = tuple(
     (re.compile(rf"\b(?:{words})\b", re.IGNORECASE), say)
     for words, say in (
@@ -984,7 +986,7 @@ _STRONG: tuple[tuple[re.Pattern[str], str], ...] = tuple(
             r"by (?:always |only )?(?:keeping|making|focus+ing|listening|asking|thinking|staying|"
             r"paying|following|breaking|sticking|being)|"
             r"i (?:always|usually|normally|typically|generally|tend to|make sure|try to)",
-            "Your profile doesn't say you work like this",
+            _LIKE_THIS,
         ),
     )
 )
@@ -999,6 +1001,16 @@ _OFTEN = re.compile(
 _SO_OFTEN = re.compile(
     rf"{_OFTEN.pattern}|\b(?:a|per|each) (?:day|morning|night|week|month)\b", re.IGNORECASE
 )
+# Where a profile says the same in other words: "Kept the rules in a file" is "by keeping the
+# rules in a file".
+_SHOWN_BY = {
+    _HOW_OFTEN: _SO_OFTEN,
+    _LIKE_THIS: re.compile(
+        r"\b(?:ke(?:pt|eps?|eping)|ma(?:de|kes?|king)|focus\w*|listen\w*|ask(?:s|ed|ing)?|"
+        r"follow\w*|br(?:oke|eaks?|eaking)|always|usually|normally|typically|generally|tend to)\b",
+        re.IGNORECASE,
+    ),
+}
 
 
 def _is_a_question(sentence: str) -> bool:
