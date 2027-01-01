@@ -85,6 +85,7 @@ def test_nothing_is_asked_for_twice() -> None:
     asked = asked_in(FINNISH + ENGLISH).documents
     assert [(ask.what, ask.optional, ask.most_pages) for ask in asked] == [
         ("cv", False, None), ("letter", False, 2), ("work_sample", True, None),
+        ("statement", True, None),
     ]  # fmt: skip
 
 
