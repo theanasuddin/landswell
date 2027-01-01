@@ -9,7 +9,6 @@ import {
   daysUntil,
   eventTitle,
   followUpDay,
-  followUpMessage,
   inOrder,
   isGoodNews,
   lastDay,
@@ -82,33 +81,6 @@ describe("a day that's coming, in a sentence", () => {
     ["2027-01-14", "on 14 Jan 2027"],
   ])("says when %s is", (day, said) => {
     expect(soonPhrase(day, now)).toBe(said);
-  });
-});
-
-describe("a message to an employer who hasn't answered", () => {
-  const job = { title: "Data Engineer", company: { name: "Example Oy" } } as Application["job"];
-
-  it("names the job, the day and the person", () => {
-    const person = { full_name: "Mira Laine", phone: "+358 40 000 0000" };
-    expect(followUpMessage({ job, applied_on: "2026-12-09" }, person)).toEqual({
-      subject: "My application for Data Engineer",
-      body: [
-        "Hello,",
-        "",
-        "I applied for the Data Engineer job at Example Oy on 9 December and would like to ask how the hiring is going. I'm still interested, and happy to send anything else that would help.",
-        "",
-        "Kind regards,",
-        "Mira Laine",
-        "+358 40 000 0000",
-      ].join("\n"),
-    });
-  });
-
-  it("leaves out what we don't know", () => {
-    const { body } = followUpMessage({ job, applied_on: null }, { full_name: "Mira Laine", phone: null });
-    expect(body).toContain("I applied for the Data Engineer job at Example Oy and would like to ask");
-    expect(body.endsWith("Kind regards,\nMira Laine")).toBe(true);
-    expect(followUpMessage({ job, applied_on: null }, undefined).body.endsWith("Kind regards,")).toBe(true);
   });
 });
 

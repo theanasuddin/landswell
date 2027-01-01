@@ -27,7 +27,7 @@ import { TextMenu } from "./text-menu";
 import { WritingSteps } from "./writing-steps";
 
 function Status({ text }: { text: WrittenText }) {
-  const size = text.kind === "letter" ? countOf(text.words, "word") : charsLabel(text.chars, text.max_chars);
+  const size = text.kind === "answer" ? charsLabel(text.chars, text.max_chars) : countOf(text.words, "word");
   // Nobody has to approve what only they could know.
   if (text.approved_at && !text.only_you) {
     return (
@@ -41,16 +41,24 @@ function Status({ text }: { text: WrittenText }) {
   }
   return (
     <p className="text-sm text-fg-muted">
-      {!text.made_by ? "Yours" : text.kind === "letter" && text.tone ? `A draft ${inTone(text.tone)}` : "A draft"}, {size}.
+      {!text.made_by ? (text.kind === "email" ? "In plain words" : "Yours") : text.kind === "letter" && text.tone ? `A draft ${inTone(text.tone)}` : "A draft"}, {size}.
     </p>
   );
 }
 
-/** A letter or an answer that's there: what to settle, the text itself, and approving it. */
+const DELETE: Record<WrittenText["kind"], string> = {
+  letter: "Delete this letter?",
+  answer: "Delete this question and your answer?",
+  email: "Delete this email?",
+};
+
+/** A letter, an answer or an email that's there: what to settle, the text itself, and approving it.
+ * An email isn't approved, because what comes next is sending it. */
 export function TextView({
   applicationId,
   text,
   title,
+  head,
   onNew,
   onOther,
   children,
@@ -59,16 +67,19 @@ export function TextView({
   text: WrittenText;
   /** Its heading. */
   title: ReactNode;
+  /** What stands above an email. */
+  head?: ReactNode;
   /** Have another draft written. Left out for what only the person can write. */
   onNew?: () => void;
   /** Have one written that begins differently. */
   onOther?: () => void;
-  /** Where to take it once it's approved. */
+  /** Where to take it once it's approved, or for an email the way out. */
   children?: ReactNode;
 }) {
   const panelId = useId();
   const actions = useText(applicationId, text.id);
   const isLetter = text.kind === "letter";
+  const isEmail = text.kind === "email";
   const { edit, approve, goBack, remove } = actions;
   const [open, setOpen] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
@@ -169,6 +180,7 @@ export function TextView({
         )}
       </header>
 
+      {head}
       {editing ? (
         <TextEditor
           kind={text.kind}
@@ -246,7 +258,7 @@ export function TextView({
             </p>
           ))}
 
-          {text.approved_at ? (
+          {text.approved_at || isEmail ? (
             children
           ) : (
             <div className="space-y-2">
@@ -324,7 +336,7 @@ export function TextView({
           setDeleting(next);
           if (!next) remove.reset();
         }}
-        title={isLetter ? "Delete this letter?" : "Delete this question and your answer?"}
+        title={DELETE[text.kind]}
         description={text.before ? "Both versions of it go. There's no way to get them back." : "There's no way to get it back."}
         confirm="Delete"
         pending={remove.isPending}

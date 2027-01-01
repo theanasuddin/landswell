@@ -105,6 +105,13 @@ file. That part only you see.
 Letters, answers and interview questions use the notes, so there's something to say when a form asks "Why us?".
 A sentence about the employer that neither the ad nor a note backs up gets a mark.
 
+### Writes the emails around it
+
+Many ads name somebody for questions, and few people write to them. Landswell tells you when an email helps and
+has it ready: a question before you apply, a few lines to the person in the ad, a follow-up after ten days of
+silence, a thank-you after an interview. It opens finished in Gmail, in Outlook or in your own mail program,
+and you send it. Then it notes that down and picks a day to look for an answer.
+
 ### Packs what the ad asks for
 
 Add your certificates, diplomas, letters of reference and samples of your work, as PDFs or as photos of the
@@ -139,7 +146,7 @@ you, or delete your account.
 
 ## What it won't do
 
-- It never writes to an employer. Every application goes out from you.
+- It never sends anything to an employer. Every application and every email goes out from you.
 - It doesn't make up a past for you. What your CV doesn't say is left out of a letter or marked in it.
 - No model decides which job is a good one, and the agent changes nothing without your yes.
 
@@ -196,6 +203,7 @@ waits. [The architecture](docs/architecture.md) explains each part, and
 22. [People tell what a CV leaves out, and rules choose when it helps](docs/decisions/0022-stories.md)
 23. [An ad that says everything twice is read once, and a letter answers what the ad asks](docs/decisions/0023-one-half-of-an-ad.md)
 24. [An agent reads up on an employer once, and everybody's letters use the notes](docs/decisions/0024-knowing-the-employer.md)
+25. [Landswell writes the emails, and people send them](docs/decisions/0025-emails-the-person-sends.md)
 
 </details>
 

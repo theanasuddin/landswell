@@ -7,9 +7,10 @@ isn't in doubt because of a line that was left out.
 import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field, replace
-from datetime import date
+from datetime import date, datetime
 from functools import cached_property
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,6 +27,7 @@ from landswell.db.models import (
 from landswell.documents.redact import redact
 from landswell.employers.choose import chosen
 from landswell.employers.store import Known, read_known
+from landswell.interviews.planned import all_of
 from landswell.letters.claims import Entry, Grounds
 from landswell.letters.plan import gap_in
 from landswell.letters.stories import stories_of, that_fits
@@ -35,6 +37,7 @@ from landswell.llm.grounding import Line
 from landswell.matching.evidence import Evidence
 from landswell.matching.explain import duties_of, in_english, profile_lines, that_fit, time_of
 from landswell.matching.person import Person, describe_person, months_of
+from landswell.outreach.situation import Situation, situation_of
 from landswell.profile.store import ProfileParts, read_parts
 from landswell.reading.blocks import Section
 from landswell.reading.one_language import one_version, sections_of
@@ -83,6 +86,8 @@ class BothSides:
     writing: Writing = field(default_factory=Writing)
     # What's known about the employer besides the ad.
     employer: Known | None = None
+    # How far the application is, for an email.
+    now: Situation | None = None
 
     @cached_property
     def grounds(self) -> Grounds:
@@ -128,6 +133,10 @@ async def read_both_sides(session: AsyncSession, application: Application) -> Bo
         language=design.get("language"), called=design.get("called"),
         writing=await read_writing(session, preferences),
         employer=await read_known(session, application.user_id, job.company_name),
+        now=situation_of(
+            application, job, profile, await all_of(session, application.id),
+            datetime.now(ZoneInfo(preferences.timezone)).date(),
+        ),
     )  # fmt: skip
 
 

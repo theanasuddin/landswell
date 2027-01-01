@@ -29,7 +29,7 @@ export function TextMenu({
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger
-        aria-label={text.kind === "letter" ? "More for this letter" : "More for this answer"}
+        aria-label={`More for this ${text.kind}`}
         title="More"
         className="grid size-8 place-items-center rounded-md text-fg-muted transition-colors hover:bg-surface hover:text-fg data-[state=open]:bg-surface data-[state=open]:text-fg"
       >
@@ -39,7 +39,7 @@ export function TextMenu({
         <DropdownMenu.Content align="end" sideOffset={4} className={menuContentClasses}>
           {onNew ? (
             <DropdownMenu.Item className={menuItemClasses} onSelect={onNew}>
-              Write a new draft
+              {text.kind === "email" && !text.made_by ? "Name the work that fits" : "Write a new draft"}
             </DropdownMenu.Item>
           ) : null}
           {onOther ? (
@@ -59,7 +59,7 @@ export function TextMenu({
           ) : null}
           {onNew || text.before ? <DropdownMenu.Separator className="my-1 h-px bg-line" /> : null}
           <DropdownMenu.Item className={menuItemClasses} onSelect={onDelete}>
-            {text.kind === "letter" ? "Delete the letter" : "Delete the question"}
+            Delete the {text.kind === "answer" ? "question" : text.kind}
           </DropdownMenu.Item>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>

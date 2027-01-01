@@ -18,6 +18,8 @@ from landswell.interviews import store as preparing
 from landswell.letters import store
 from landswell.llm import openrouter, own
 from landswell.llm.router import NoModelAvailable
+from landswell.outreach import people
+from landswell.outreach import store as emails
 from landswell.voice import store as writing
 from landswell.voice.writing import MOST_SAMPLES
 
@@ -33,6 +35,28 @@ _PROBLEMS: dict[type[Exception], tuple[int, str, str]] = {
         409,
         "changed",
         "Your CV has changed since this page showed it. Have another look.",
+    ),
+    store.AlreadySent: (
+        409,
+        "already_sent",
+        "You've sent this one, so it stays the way it was. Write another.",
+    ),
+    emails.NothingToSay: (
+        422,
+        "nothing_to_say",
+        "Write down what you'd like to ask or tell them first.",
+    ),
+    emails.TooManyEmails: (
+        409,
+        "too_many_emails",
+        f"There's room for {emails.MOST_EMAILS} emails about one job. Delete one you don't need.",
+    ),
+    emails.NotSent: (409, "not_sent", "This one hasn't been sent."),
+    people.NoSuchPerson: (404, "not_found", "We couldn't find them."),
+    people.TooManyPeople: (
+        409,
+        "too_many_people",
+        f"There's room for {people.MOST_PEOPLE} people at one employer. Delete one you don't need.",
     ),
     store.StillWriting: (409, "still_writing", "It's still being written. Give it a moment."),
     store.EmptyProfile: (
@@ -138,6 +162,7 @@ _LIMITS: dict[Action, str] = {
     "write_letter": "You've had today's {limit} letters. Try again tomorrow, or write it yourself.",
     "watch_letter": "You've watched {limit} letters being written today. Come back tomorrow.",
     "write_answer": "You've had today's {limit} answers. Try again tomorrow, or write it yourself.",
+    "write_email": "You've had today's {limit} emails. Try again tomorrow, or use the plain one.",
     "write_sentence": "You've had {limit} sentences written again today. Edit this one yourself.",
     "suggest_cv": "You've had suggestions for {limit} CVs today. Try again tomorrow.",
     "prepare_interview": "You've had questions for {limit} interviews today. Try again tomorrow.",

@@ -24,11 +24,15 @@ from landswell.jobs.search import JobRow, at_companies, select_jobs
 from landswell.letters import store as letters
 from landswell.llm.plain import tidy_line
 
-Kind = Literal["look_back", "plan", "send_it", "finish", "follow_up", "skip_employer", "decide"]
+Kind = Literal[
+    "look_back", "plan", "note", "send_it", "finish", "follow_up", "skip_employer", "decide"
+]
 # The most pressing first, and how long each stays away after "Not now".
 QUIET: dict[Kind, timedelta] = {
     "look_back": timedelta(days=30),
     "plan": timedelta(days=3),
+    # Once is enough: after that, it's too late for one.
+    "note": timedelta(days=30),
     "send_it": timedelta(days=3),
     "finish": timedelta(days=5),
     "follow_up": timedelta(days=7),
@@ -39,6 +43,8 @@ MOST = 3
 # How long we wait before we say anything.
 UNPLANNED, UNSENT, UNFINISHED = timedelta(days=1), timedelta(days=2), timedelta(days=5)
 UNDECIDED, UNANSWERED = timedelta(days=10), timedelta(days=14)
+# A note to the person in the ad belongs to an application that they've just had.
+JUST_APPLIED = 7
 # As long as people remember what they were asked.
 JUST_NOW = timedelta(days=4)
 # This many jobs at one employer turned down, none of them liked, says something about the
@@ -69,6 +75,7 @@ async def find_nudges(session: AsyncSession, user_id: uuid.UUID) -> list[Nudge]:
     drafts = await letters.standings(session, user_id)
     tailored = await cvs.standings(session, user_id)
     interviews = await planned.of_everyone(session, user_id)
+    written_to = await letters.written_to(session, user_id)
     rows = await session.execute(
         select_jobs(user_id).where(Application.id.is_not(None), Application.stage != "closed")
     )
@@ -78,8 +85,11 @@ async def find_nudges(session: AsyncSession, user_id: uuid.UUID) -> list[Nudge]:
         application = row.application
         assert application is not None
         papers = _Papers(drafts.get(application.id), tailored.get(application.id))
-        if nudge := _about(row, papers, interviews.get(application.id, ()), now, zone):
-            found.append(nudge)
+        slips = _about(row, papers, interviews.get(application.id, ()), now, zone)
+        if slips is None and application.id not in written_to:
+            slips = _a_note(row, now, zone)
+        if slips:
+            found.append(slips)
     found += await _employers(session, user_id, wants.excluded_companies, now)
     off = set(
         await session.scalars(
@@ -193,6 +203,25 @@ def _about(
         said = f"Still interested in {company}?"
         return nudge("decide", days, said, f"You saved {title} {days} days ago.")
     return None
+
+
+def _a_note(row: JobRow, now: datetime, zone: ZoneInfo) -> tuple[int, Nudge] | None:
+    """A few lines to the person that the ad names, while the application is new. Whatever they've
+    planned next stays."""
+    application, job = row.application, row.job
+    assert application is not None
+    if application.stage != "applied" or application.applied_on is None or row.found is None:
+        return None
+    days = (now.astimezone(zone).date() - application.applied_on).days
+    name = next((c["name"] for c in row.found.contacts if c.get("name") and c.get("email")), None)
+    if name is None or not 0 <= days <= JUST_APPLIED:
+        return None
+    when = {0: "today", 1: "yesterday"}.get(days, f"{days} days ago")
+    waits = f"You applied for {tidy_line(job.title, 90)} {when}, and the ad names them."
+    return days, Nudge(
+        "note", f"note:{application.id}", f"Write {tidy_line(name, 60)} a few lines", waits,
+        application.id, job.company_name,
+    )  # fmt: skip
 
 
 def _still_open(row: JobRow, today: date) -> bool:

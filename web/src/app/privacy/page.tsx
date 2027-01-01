@@ -223,6 +223,14 @@ export default function PrivacyPage() {
           </p>
         </Part>
 
+        <Part title="When you write to an employer">
+          <p>
+            Landswell never sends an email to an employer. It opens the finished one in your own mail, and you send it
+            there. A model that helps with the text doesn&apos;t hear whom it&apos;s for. The people you write down at an
+            employer, with their addresses and your notes, are for you alone, and no model gets to see them.
+          </p>
+        </Part>
+
         <Part title="How long we keep it">
           <p>
             Until you delete it. You can delete a CV, a document, a chat or an application on its own, or

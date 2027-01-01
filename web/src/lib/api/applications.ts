@@ -9,7 +9,6 @@ import {
   type ApplicationInput,
   type ApplicationList,
   type JobSummary,
-  type NextStep,
   type Nudge,
 } from "./client";
 import { call } from "./errors";
@@ -138,20 +137,6 @@ export function useMoveJob({ id, application }: Pick<JobSummary, "id" | "applica
       boardChanged(queryClient, id, moved.job.application);
       applicationChanged(queryClient, moved);
     },
-  });
-}
-
-/** They've asked an employer how it's going. Plans a day to see whether there's an answer, and
- * notes it down. The note comes last, so trying again after an error can't leave two. */
-export function useFollowedUp() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ id, note, next }: { id: string; note: string; next: NextStep }) => {
-      const params = { path: { application_id: id } };
-      await call(getApi().PATCH("/applications/{application_id}", { params, body: { next } }));
-      return call(getApi().POST("/applications/{application_id}/notes", { params, body: { text: note } }));
-    },
-    onSuccess: (application) => applicationChanged(queryClient, application),
   });
 }
 

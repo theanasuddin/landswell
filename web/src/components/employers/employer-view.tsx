@@ -3,6 +3,7 @@
 import { ArrowUpRight, CircleAlert } from "lucide-react";
 
 import { useInDemo } from "@/components/demo/use-in-demo";
+import { PeopleCard } from "@/components/outreach/people-card";
 import { Chip } from "@/components/ui/chip";
 import { Dotted } from "@/components/ui/dotted";
 import { LoadError } from "@/components/ui/load-error";
@@ -86,6 +87,7 @@ export function EmployerView({ employerKey }: { employerKey: string }) {
             <aside className="min-w-0 space-y-6 xl:col-start-2 xl:row-span-2 xl:row-start-1">
               <OwnWordsCard known={known} />
               <OwnSourcesCard known={known} inDemo={inDemo} />
+              <PeopleCard employerKey={known.key} />
             </aside>
             <div className="min-w-0 pt-2">
               <TheirJobs employerKey={employerKey} />

@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from landswell.letters.claims import (
     ASKED,
     NOT_YET,
+    SO_FAR,
     Grounds,
     check_claims,
     has_the_numbers,
@@ -32,6 +33,7 @@ from landswell.letters.style import (
     LEADS_NOWHERE,
     MANY_GAPS,
     NOT_ASKED,
+    OPENS_LIKE_MANY,
     SAID_TWICE,
     SAME_NUMBERS,
     SAME_START_HABIT,
@@ -143,6 +145,9 @@ def review(
     # letter tells one gap, if any.
     told_a_gap = False
     in_a_form = any(line.where == ASKED for line in grounds.whole_ad)
+    # An email may end with a question about their work, and say which job at which employer.
+    is_an_email = any(line.where == SO_FAR for line in grounds.whole_ad)
+    is_a_letter = not in_a_form and not is_an_email
     their_words = [line.text for line in grounds.whole_ad]
     my_words = [line.text for line in [*grounds.whole_profile, *grounds.own]]
     typos = _Typos(text, grounds)
@@ -160,6 +165,9 @@ def review(
             claims = check_claims(_as_meant(sentence, misspelt), grounds, side)
             side = claims.side
             habits = habits_in(sentence, ad=their_words, own=my_words, voice=voice)
+            if is_an_email:
+                # Which job it's about comes first there.
+                habits = [habit for habit in habits if habit.say != OPENS_LIKE_MANY]
             if ours := speaks_as_them(sentence, their_words, my_words):
                 habits.append(says_ours(*ours))
             if index in in_a_row and not voice.begins_with_i:
@@ -176,9 +184,9 @@ def review(
             ends = index == len(line.sentences) - 1 and (
                 (index > 0 and opens == "them") or not begins
             )
-            if ends and not in_a_form and only_about_them(sentence, grounds.company):
+            if ends and is_a_letter and only_about_them(sentence, grounds.company):
                 habits.append(LEADS_NOWHERE)
-            if not in_a_form and (name := speaks_past_them(sentence, grounds.company)):
+            if is_a_letter and (name := speaks_past_them(sentence, grounds.company)):
                 habits.append(says_the_name(name))
             if plan and plan.has_no_such_gap(sentence, grounds.said):
                 habits.append(NOT_ASKED)

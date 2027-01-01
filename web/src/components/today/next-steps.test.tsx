@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Application, Nudge } from "@/lib/api/client";
-import { applicationsKey, meKey, nudgesKey, profileKey } from "@/lib/api/keys";
+import { applicationsKey, meKey, nudgesKey } from "@/lib/api/keys";
 
 import { NextSteps } from "./next-steps";
 
@@ -21,6 +21,7 @@ const nudge = (kind: Nudge["kind"], title: string, id: string | null = "a"): Nud
 const PLAN = nudge("plan", "What's next with Example Oy?", "b");
 const SEND = nudge("send_it", "Your letter for Example Oy is ready to go");
 const ASK = nudge("follow_up", "No answer yet from Example Oy");
+const NOTE = nudge("note", "Write Neea Turunen a few lines", "c");
 const SKIP = nudge("skip_employer", "You've turned down 3 jobs at Example Oy", null);
 
 const application = {
@@ -39,7 +40,6 @@ function show(...given: (Nudge | Application)[]) {
   queryClient.setQueryData(applicationsKey, { items: [planned] });
   queryClient.setQueryData(nudgesKey, nudges);
   queryClient.setQueryData(meKey, { preferences: { excluded_companies: ["Other Oy"], keywords: [] } });
-  queryClient.setQueryData(profileKey, { full_name: "Mira Laine", phone: null });
   // What's left, once something is done about one of them.
   const later = (...left: Nudge[]) => api.GET.mockImplementation(() => answer(left));
   const { container } = render(
@@ -94,27 +94,11 @@ describe("NextSteps", () => {
     });
   });
 
-  it("writes to an employer who hasn't answered, and plans to look again", async () => {
-    const { later } = show(ASK);
-    const planned = { ...application, next: { text: "See if they've answered", on: "2026-12-30" } };
-    api.PATCH.mockReturnValue(answer(planned));
-    api.POST.mockReturnValue(answer(planned));
-    later();
-    click("Write a follow-up");
-    expect(screen.getByLabelText<HTMLTextAreaElement>("Message").value).toContain("Kind regards,\nMira Laine");
-    click("I've sent it");
-
-    await waitFor(() => expect(titles()).toEqual([]));
-    expect(screen.queryByRole("dialog")).toBeNull();
-    const params = { path: { application_id: "a" } };
-    expect(api.PATCH).toHaveBeenCalledWith("/applications/{application_id}", {
-      params,
-      body: { next: { text: "See if they've answered", on: expect.stringMatching(/^\d{4}-\d\d-\d\d$/) } },
-    });
-    expect(api.POST).toHaveBeenCalledWith("/applications/{application_id}/notes", {
-      params,
-      body: { text: "Asked them how it's going." },
-    });
+  it("leads to the email that helps", () => {
+    show(ASK, NOTE);
+    const at = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
+    expect(at("Write a follow-up")).toBe("/applications/a?email=follow_up#emails");
+    expect(at("Write it")).toBe("/applications/c?email=note#emails");
   });
 
   it("isn't there when nothing slips", () => {

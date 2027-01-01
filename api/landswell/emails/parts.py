@@ -164,8 +164,10 @@ async def next_steps(session: AsyncSession, user_id: uuid.UUID, web: str) -> Lis
 
 def _step(nudge: Nudge, web: str) -> Item:
     page = f"applications/{nudge.application_id}" if nudge.application_id else "today"
-    if nudge.kind in ("plan", "follow_up"):
+    if nudge.kind == "plan":
         page += "#next-step"
+    if nudge.kind in ("note", "follow_up"):
+        page += f"?email={nudge.kind}#emails"
     if nudge.kind == "look_back":
         page += "/interview"
     return Item(nudge.title, about=nudge.text, url=f"{web}/{page}")

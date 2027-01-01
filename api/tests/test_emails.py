@@ -560,7 +560,7 @@ async def test_next_steps_at_the_end(
     assert email and email.plain.count("NEXT STEPS") == 1
     lines = email.plain.split("NEXT STEPS\n\n")[1].splitlines()
     assert lines[0].startswith("No answer yet from ") and lines[1].endswith(" 16 days ago.")
-    assert lines[2] == f"{WEB}/applications/{silent.id}#next-step"
+    assert lines[2] == f"{WEB}/applications/{silent.id}?email=follow_up#emails"
     assert lines[0] in email.html
 
 

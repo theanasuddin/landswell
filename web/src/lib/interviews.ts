@@ -1,8 +1,6 @@
 import { z } from "zod";
 
 import type {
-  Application,
-  FullProfile,
   Interview,
   InterviewInput,
   InterviewQuestion,
@@ -11,7 +9,7 @@ import type {
   Preparation,
   Remark,
 } from "@/lib/api/client";
-import { dateLabel, dayLabel, dayOf, daysUntil, isoDay } from "@/lib/applications";
+import { dayLabel, dayOf, daysUntil, isoDay } from "@/lib/applications";
 import { text } from "@/lib/profile";
 
 export type InterviewKind = NonNullable<Interview["kind"]>;
@@ -364,40 +362,3 @@ export const REMARK_TITLES: Record<Remark["kind"], string> = {
   change: "What to change",
   fact: "Check this",
 };
-
-// Afterwards
-
-const FIRST_NAME = /^[^\s,]+/;
-
-/** "Hello Petra," for one or two people, and "Hello," for a whole table. */
-function hello(people: string[]): string {
-  const names = people.flatMap((person) => FIRST_NAME.exec(person.trim())?.[0] ?? []);
-  return names.length && names.length < 3 ? `Hello ${names.join(" and ")},` : "Hello,";
-}
-
-/** A few words of thanks, for the person to change as they like. `about` is something they talked
- * about, which is what makes it theirs. */
-export function thankYou(
-  { job }: Pick<Application, "job">,
-  interview: Pick<Interview, "on" | "people"> | undefined,
-  person: Pick<FullProfile, "full_name" | "phone"> | undefined,
-  about: string,
-  now: Date = new Date(),
-): { subject: string; body: string } {
-  const near = interview ? { "0": " today", "-1": " yesterday" }[String(daysUntil(interview.on, now))] : "";
-  const day = near ?? ` on ${dateLabel(interview!.on, now, { weekday: "long" })}`;
-  const stayed = about.trim().replace(/[.\s]+$/, "");
-  const body = [
-    hello(interview?.people ?? []),
-    [
-      `Thank you for your time${day}.`,
-      stayed ? `I enjoyed talking about ${stayed}.` : null,
-      `I now have a clearer picture of the work, and I'd like to go on with it.`,
-    ]
-      .filter(Boolean)
-      .join(" "),
-    "If there's anything else you'd like to know, I'm happy to tell you.",
-    ["Kind regards,", person?.full_name, person?.phone].filter(Boolean).join("\n"),
-  ];
-  return { subject: `Thank you for the interview (${job.title})`, body: body.join("\n\n") };
-}

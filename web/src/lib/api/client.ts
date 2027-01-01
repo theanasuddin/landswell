@@ -130,7 +130,7 @@ export type Remark = Schemas["RemarkOut"];
 export type Nudge = Schemas["NudgeOut"];
 /** How far the letter for an application is. */
 export type LetterStanding = Schemas["LetterStandingOut"];
-/** A letter, or an answer to a question in a form, with what the checks found in it. */
+/** A letter, an answer to a question in a form, or an email, with what the checks found in it. */
 export type WrittenText = Schemas["TextOut"];
 export type WrittenTexts = Schemas["TextsOut"];
 export type CheckedSentence = Schemas["CheckedSentenceOut"];
@@ -151,6 +151,17 @@ export type Tone = Schemas["ToneOut"];
 export type WritingSample = Schemas["SampleOut"];
 export type Manner = Schemas["MannerOut"];
 export type QuestionInput = Schemas["QuestionIn"];
+/** What stands above an email: what it's for, to whom it goes, and its subject. */
+export type EmailHead = Schemas["EmailHeadOut"];
+export type EmailHeadInput = Schemas["EmailHeadIn"];
+export type EmailPurpose = EmailHead["purpose"];
+export type EmailInput = Schemas["EmailIn"];
+/** An email that can be written now, and why it's a good moment. */
+export type EmailOffer = Schemas["EmailOfferOut"];
+/** Who there is to write to about an application, and what for. */
+export type Contacts = Schemas["ContactsOut"];
+export type Person = Schemas["PersonOut"];
+export type PersonInput = Schemas["PersonIn"];
 export type SentenceDecision = Schemas["DecisionIn"]["decision"];
 /** The CV for one job, with every change in its place. */
 export type CvForJob = Schemas["CvOut"];

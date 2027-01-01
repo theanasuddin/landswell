@@ -44,8 +44,13 @@ def name_of_file(*parts: str, written: PaperLanguage = "en") -> str:
     return "-".join(word for part in parts for word in _words(part, written))
 
 
+def for_anyone(title: str) -> str:
+    """A job's title without "(m/f/d)", for a sentence."""
+    return " ".join(_FOR_ANYONE.sub(" ", title).split())
+
+
 def _words(text: str, written: PaperLanguage) -> list[str]:
-    text = _FOR_ANYONE.sub(" ", text)
+    text = for_anyone(text)
     for sign, word in _WITH_SIGNS:
         text = sign.sub(word, text)
     text = _plain(_WITHIN.sub("", text), written)

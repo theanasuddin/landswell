@@ -3,7 +3,7 @@
 import { Check, LoaderCircle, Pencil } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { Problem } from "@/components/ui/problem";
@@ -11,8 +11,6 @@ import { useChangeApplication } from "@/lib/api/applications";
 import type { Application, NextStep } from "@/lib/api/client";
 import { dayLabel, daysUntil, followUpDay, type OpenStage } from "@/lib/applications";
 import { cn } from "@/lib/cn";
-
-import { FollowUp } from "./follow-up";
 
 /** After this many days without a word, people may well ask. */
 const TIME_TO_ASK = 10;
@@ -146,7 +144,19 @@ export function NextStepCard({ application }: { application: Application }) {
           <p className="text-sm text-fg-muted">
             {silent > 1 ? `You applied ${silent} days ago.` : "You've applied."} No answer yet?
           </p>
-          <FollowUp application={application} />
+          <div className="flex flex-wrap items-center gap-2">
+            <ButtonLink size="sm" variant="secondary" href={`/applications/${id}?email=follow_up#emails`}>
+              Write a follow-up
+            </ButtonLink>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={change.isPending}
+              onClick={() => change.mutate({ id, stage: "closed", outcome: "no_answer" })}
+            >
+              Close it as unanswered
+            </Button>
+          </div>
         </div>
       ) : null}
     </Card>

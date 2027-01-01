@@ -1737,8 +1737,8 @@ export interface paths {
         put?: never;
         /**
          * Write Answer
-         * @description Have a question answered. A stream like the one for a letter. It can end in `asks`, a
-         *     question to the person, when the profile doesn't have what the answer needs.
+         * @description Have a question answered, or an email written. A stream like the one for a letter. It can
+         *     end in `asks`, a question to the person, when the profile doesn't have what an answer needs.
          */
         post: operations["write_answer_texts__text_id__draft_post"];
         delete?: never;
@@ -1904,6 +1904,131 @@ export interface paths {
          */
         post: operations["mix_versions_texts__text_id__mix_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/applications/{application_id}/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Contacts
+         * @description Who there is to write to, and which emails make sense now.
+         */
+        get: operations["read_contacts_applications__application_id__contacts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/applications/{application_id}/emails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Begin Email
+         * @description An email in plain words, which is there at once. POST its draft to have a model make more of
+         *     it.
+         */
+        post: operations["begin_email_applications__application_id__emails_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/texts/{text_id}/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Address Email
+         * @description Who it goes to, and its subject. The greeting changes with the person.
+         */
+        put: operations["address_email_texts__text_id__email_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/texts/{text_id}/sent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email Is Sent
+         * @description Say that it's on its way. The application moves along with it, and there's a day to look
+         *     for an answer.
+         */
+        post: operations["email_is_sent_texts__text_id__sent_post"];
+        /**
+         * Email Is Not Sent
+         * @description It hasn't gone out after all. What came with it goes too.
+         */
+        delete: operations["email_is_not_sent_texts__text_id__sent_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employers/{key}/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List People
+         * @description Those that the person has written down or written to.
+         */
+        get: operations["list_people_employers__key__people_get"];
+        put?: never;
+        /** Add Person */
+        post: operations["add_person_employers__key__people_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employers/{key}/people/{person_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change Person */
+        put: operations["change_person_employers__key__people__person_id__put"];
+        post?: never;
+        /** Forget Person */
+        delete: operations["forget_person_employers__key__people__person_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3367,6 +3492,19 @@ export interface components {
             /** Phone */
             phone: string | null;
         };
+        /**
+         * ContactsOut
+         * @description Who there is to write to about an application, and what for. What makes sense now comes
+         *     first.
+         */
+        ContactsOut: {
+            /** People */
+            people: components["schemas"]["PersonOut"][];
+            /** Offers */
+            offers: components["schemas"]["EmailOfferOut"][];
+            /** Questions */
+            questions: string[];
+        };
         /** CoverIn */
         CoverIn: {
             /** Bars */
@@ -4019,6 +4157,65 @@ export interface components {
              */
             at: string;
         };
+        /** EmailHeadIn */
+        EmailHeadIn: {
+            to?: components["schemas"]["ContactIn"] | null;
+            /** Subject */
+            subject: string;
+        };
+        /**
+         * EmailHeadOut
+         * @description What stands above an email.
+         */
+        EmailHeadOut: {
+            /**
+             * Purpose
+             * @enum {string}
+             */
+            purpose: "question" | "application" | "note" | "follow_up" | "invitation" | "thanks" | "feedback" | "withdraw" | "other";
+            /** Subject */
+            subject: string;
+            to: components["schemas"]["ContactOut"] | null;
+            /** For A Model */
+            for_a_model: boolean;
+            /** Sent At */
+            sent_at: string | null;
+        };
+        /**
+         * EmailIn
+         * @description What to write for, and to whom.
+         */
+        EmailIn: {
+            /**
+             * Purpose
+             * @enum {string}
+             */
+            purpose: "question" | "application" | "note" | "follow_up" | "invitation" | "thanks" | "feedback" | "withdraw" | "other";
+            to?: components["schemas"]["ContactIn"] | null;
+            /** Said */
+            said?: string | null;
+            /**
+             * Agrees
+             * @default true
+             */
+            agrees: boolean;
+        };
+        /**
+         * EmailOfferOut
+         * @description An email that can be written at this point.
+         */
+        EmailOfferOut: {
+            /**
+             * Purpose
+             * @enum {string}
+             */
+            purpose: "question" | "application" | "note" | "follow_up" | "invitation" | "thanks" | "feedback" | "withdraw" | "other";
+            /** Why */
+            why: string | null;
+            /** For A Model */
+            for_a_model: boolean;
+            to: components["schemas"]["ContactOut"] | null;
+        };
         /**
          * EmailSettingsIn
          * @description What someone wants to hear from us, and when.
@@ -4209,7 +4406,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "stage" | "note" | "letter" | "answer" | "cv";
+            kind: "stage" | "note" | "letter" | "answer" | "cv" | "email";
             /** Stage */
             stage: ("saved" | "applied" | "interview" | "offer" | "closed") | null;
             /** Outcome */
@@ -5498,7 +5695,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "look_back" | "plan" | "send_it" | "finish" | "follow_up" | "skip_employer" | "decide";
+            kind: "look_back" | "plan" | "note" | "send_it" | "finish" | "follow_up" | "skip_employer" | "decide";
             /** Key */
             key: string;
             /** Title */
@@ -5700,6 +5897,48 @@ export interface components {
             text: string;
             /** Used */
             used: boolean;
+        };
+        /**
+         * PersonIn
+         * @description Someone at an employer, for the person to keep.
+         */
+        PersonIn: {
+            /** Name */
+            name?: string | null;
+            /** Role */
+            role?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** PersonOut */
+        PersonOut: {
+            /** Name */
+            name: string | null;
+            /** Role */
+            role: string | null;
+            /** Email */
+            email: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Id */
+            id: string | null;
+            /** Note */
+            note: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "own" | "ad" | "interview";
+            /** Is In The Ad */
+            is_in_the_ad: boolean;
+            /** Takes Applications */
+            takes_applications: boolean;
+            /** Wrote At */
+            wrote_at: string | null;
         };
         /** PickOut */
         PickOut: {
@@ -6519,7 +6758,7 @@ export interface components {
              * What
              * @enum {string}
              */
-            what: "read_cv" | "add_job" | "open_link" | "read_picture" | "add_employer" | "explain_match" | "run_agent" | "write_letter" | "write_answer" | "write_sentence" | "suggest_cv" | "prepare_interview" | "practise_answer" | "hear_answer" | "read_up" | "try_email";
+            what: "read_cv" | "add_job" | "open_link" | "read_picture" | "add_employer" | "explain_match" | "run_agent" | "write_letter" | "write_answer" | "write_email" | "write_sentence" | "suggest_cv" | "prepare_interview" | "practise_answer" | "hear_answer" | "read_up" | "try_email";
             /** Left */
             left: number;
             /** A Day */
@@ -6766,7 +7005,7 @@ export interface components {
         };
         /**
          * TextOut
-         * @description A letter, or an answer to a question in a form, with what the checks found.
+         * @description A letter, an answer to a question in a form, or an email, with what the checks found.
          */
         TextOut: {
             /**
@@ -6778,7 +7017,8 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "letter" | "answer";
+            kind: "letter" | "answer" | "email";
+            email: components["schemas"]["EmailHeadOut"] | null;
             /** Question */
             question: string | null;
             /** Max Chars */
@@ -6874,6 +7114,12 @@ export interface components {
             answers_left: number;
             /** Answers A Day */
             answers_a_day: number;
+            /** Emails */
+            emails: components["schemas"]["TextOut"][];
+            /** Emails Left */
+            emails_left: number;
+            /** Emails A Day */
+            emails_a_day: number;
             recorded?: components["schemas"]["RecordedLetterOut"] | null;
         };
         /** ToneOut */
@@ -14452,6 +14698,591 @@ export interface operations {
             };
             /** @description Not in the state it's in */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    read_contacts_applications__application_id__contacts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactsOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    begin_email_applications__application_id__emails_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TextOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not in the state it's in */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    address_email_texts__text_id__email_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                text_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailHeadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TextOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not in the state it's in */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    email_is_sent_texts__text_id__sent_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                text_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TextOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not in the state it's in */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    email_is_not_sent_texts__text_id__sent_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                text_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TextOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not in the state it's in */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    list_people_employers__key__people_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonOut"][];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    add_person_employers__key__people_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonOut"][];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not in the state it's in */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    change_person_employers__key__people__person_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonOut"][];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    forget_person_employers__key__people__person_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonOut"][];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

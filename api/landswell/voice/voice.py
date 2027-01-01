@@ -155,10 +155,16 @@ class Voice:
 
     # How it begins and ends
 
+    @property
+    def greets_with(self) -> str:
+        """ "Hello", "Hi" or "Dear"."""
+        return self.greeting or (self._manner and self._manner.greeting) or self.tone.greeting
+
     def hello(self, company: str) -> str:
-        word = self.greeting or (self._manner and self._manner.greeting) or self.tone.greeting
         names = [name for name in names_of(company) if len(name.split()) <= MAX_NAME_WORDS]
-        return f"{word} {names[-1]} team," if names else f"{word} hiring team,"
+        return (
+            f"{self.greets_with} {names[-1]} team," if names else f"{self.greets_with} hiring team,"
+        )
 
     def bye(self, name: str | None) -> str:
         said = self.goodbye or (self._manner and self._manner.goodbye) or self.tone.goodbye

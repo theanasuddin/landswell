@@ -45,6 +45,7 @@ _GOOD = (
 )
 
 # In this order, because one sentence gets at most one finding of each kind.
+OPENS_LIKE_MANY = "Many letters open like this. Start with something you've done."
 _PHRASES: tuple[tuple[re.Pattern[str], str], ...] = (
     (
         _any(
@@ -55,7 +56,7 @@ _PHRASES: tuple[tuple[re.Pattern[str], str], ...] = (
             r"please (?:accept|find|consider) (?:this|my|attached)",
             r"came across (?:your|this|the)",
         ),
-        "Many letters open like this. Start with something you've done.",
+        OPENS_LIKE_MANY,
     ),
     (
         _any(
@@ -160,6 +161,18 @@ _PHRASES: tuple[tuple[re.Pattern[str], str], ...] = (
             r"discuss how (?:i|my)",
         ),
         "A stock ending. Offer something concrete, such as when you can talk.",
+    ),
+    (
+        _any(
+            r"(?:hope|trust) (?:this|my) (?:e-?mail|message|letter|note)",
+            r"(?:hope|trust) you(?:'re| are) (?:doing )?well",
+            r"(?:i'm|i am|just|wanted to|like to) (?:following|follow) up",
+            r"(?:i'm|i am|just|wanted to|like to) (?:checking|check) in",
+            r"just (?:wanted|writing)",
+            r"(?:touch(?:ing)? base|circl(?:e|ing) back|reach(?:ing)? out)",
+            r"per my (?:last|previous)",
+        ),
+        "Half of all emails begin like this. Say what you want to know.",
     ),
 )
 

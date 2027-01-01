@@ -30,6 +30,7 @@ from landswell.api import (
     me,
     messages,
     numbers,
+    outreach,
     packs,
     preparation,
     profile,
@@ -111,6 +112,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(interviews.router)
     app.include_router(preparation.router)
     app.include_router(texts.router)
+    app.include_router(outreach.router)
     app.include_router(writing.router)
     app.include_router(cvs.router)
     app.include_router(packs.router)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { FullProfile, Invitation } from "@/lib/api/client";
+import type { Invitation } from "@/lib/api/client";
 
 import {
   aloudLabel,
@@ -22,7 +22,6 @@ import {
   practisedLabel,
   readyLabel,
   saysAll,
-  thankYou,
   timerLabel,
   toInterviewInput,
   whenLabel,
@@ -30,7 +29,7 @@ import {
   withoutQuestion,
   withQuestion,
 } from "./interviews";
-import { anApplication, anInterview, aPreparation, aQuestion, aTry } from "./interviews.fixture";
+import { anInterview, aPreparation, aQuestion, aTry } from "./interviews.fixture";
 
 const now = new Date(2026, 11, 28, 10, 0);
 
@@ -233,27 +232,5 @@ describe("practice", () => {
     expect(aloudLabel("word ".repeat(140))).toBe("About 1 min aloud");
     expect(aloudLabel("word ".repeat(200))).toBe("About 1 min 25 s aloud");
     expect(aloudLabel("Three words only")).toBeNull();
-  });
-});
-
-describe("a thank-you", () => {
-  const person = { full_name: "Mira Lind", phone: null } as unknown as FullProfile;
-  const write = (more: Parameters<typeof anInterview>[0], about = "") =>
-    thankYou(anApplication(), anInterview(more), person, about, now);
-
-  it("thanks those they met for what they talked about", () => {
-    const { subject, body } = write({ on: "2026-12-27", people: ["Petra Salo, HR", "Jari Koski"] }, " how you ship. ");
-    expect(subject).toBe("Thank you for the interview (Data Engineer)");
-    expect(body.split("\n\n")).toEqual([
-      "Hello Petra and Jari,",
-      "Thank you for your time yesterday. I enjoyed talking about how you ship. I now have a clearer picture of the work, and I'd like to go on with it.",
-      "If there's anything else you'd like to know, I'm happy to tell you.",
-      "Kind regards,\nMira Lind",
-    ]);
-  });
-
-  it("names the day when it was longer ago, and nobody when they were many", () => {
-    const { body } = write({ on: "2026-12-22", people: ["A B", "C D", "E F"] });
-    expect(body).toMatch(/^Hello,\n\nThank you for your time on Tuesday 22 Dec/);
   });
 });

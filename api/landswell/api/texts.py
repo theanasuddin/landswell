@@ -14,8 +14,10 @@ from landswell.api.schemas import (
     AnswerIn,
     BodyIn,
     CheckedSentenceOut,
+    ContactOut,
     DecisionIn,
     EarlierAnswerOut,
+    EmailHeadOut,
     ErrorOut,
     LetterIn,
     MixIn,
@@ -44,6 +46,7 @@ from landswell.db.models import Application, ApplicationText
 from landswell.db.usage import DAILY_LIMITS, left_today
 from landswell.demo import letter as recording
 from landswell.letters import store
+from landswell.letters.claims import SO_FAR
 from landswell.letters.plan import worth_saying
 from landswell.letters.questions import (
     WHY_ONLY_YOU,
@@ -54,6 +57,7 @@ from landswell.letters.questions import (
 from landswell.letters.review import Sentence, advice_on
 from landswell.letters.sources import BothSides, read_both_sides
 from landswell.llm.grounding import Line
+from landswell.outreach.purposes import FOR_A_MODEL
 from landswell.profile.shapes import StoryTopic
 from landswell.typeset.store import letter_for
 
@@ -75,7 +79,8 @@ def _sentence(sentence: Sentence) -> CheckedSentenceOut:
         habits=[str(habit) for habit in sentence.habits],
         typos=[TypoOut.model_validate(typo) for typo in sentence.typos],
         kept=sentence.kept,
-        ad=_lines(sentence.rests_on.ad),
+        # What has happened so far is on both sides, and once is enough.
+        ad=_lines([line for line in sentence.rests_on.ad if line.where != SO_FAR]),
         profile=_lines(sentence.rests_on.profile),
     )
 
@@ -111,7 +116,20 @@ def _version_before(text: ApplicationText) -> VersionOut | None:
     )
 
 
-def _out(
+def _head(text: ApplicationText) -> EmailHeadOut | None:
+    if text.purpose is None:
+        return None
+    to = store.recipient_of(text)
+    return EmailHeadOut(
+        purpose=text.purpose,  # type: ignore[arg-type]
+        subject=text.subject or "",
+        to=ContactOut.model_validate(to) if to else None,
+        for_a_model=text.purpose in FOR_A_MODEL,
+        sent_at=text.sent_at,
+    )
+
+
+def text_out(
     text: ApplicationText, sides: BothSides, earlier: store.EarlierAnswer | None = None
 ) -> TextOut:
     found = store.look_over(text, sides)
@@ -119,6 +137,7 @@ def _out(
     return TextOut(
         id=text.id,
         kind=text.kind,  # type: ignore[arg-type]
+        email=_head(text),
         question=text.question,
         max_chars=text.max_chars,
         only_you=WHY_ONLY_YOU[topic] if topic else None,
@@ -155,12 +174,14 @@ def _out(
     )
 
 
-async def _now(session: SessionDep, text: ApplicationText, application: Application) -> TextOut:
+async def after_a_change(
+    session: SessionDep, text: ApplicationText, application: Application
+) -> TextOut:
     """The text after a change."""
     await session.commit()
     await session.refresh(text)
     sides = await read_both_sides(session, application)
-    return _out(text, sides, await _earlier(session, text, application))
+    return text_out(text, sides, await _earlier(session, text, application))
 
 
 async def _earlier(
@@ -188,12 +209,12 @@ async def read_texts(
     earlier = await store.earlier_answers(session, application, open_ones)
     settings = request.app.state.settings
     return TextsOut(
-        letter=_out(letter, sides) if letter else None,
+        letter=text_out(letter, sides) if letter else None,
         better_writer=letter is not None
         and not user.in_demo
         and await store.better_writer(session, settings, letter, sides),
         answers=[
-            _out(text, sides, None if text.body else earlier.get(text.question))
+            text_out(text, sides, None if text.body else earlier.get(text.question))
             for text in texts
             if text.question
         ],
@@ -207,6 +228,9 @@ async def read_texts(
         letters_a_day=DAILY_LIMITS["write_letter"],
         answers_left=await left_today(session, user.id, "write_answer"),
         answers_a_day=DAILY_LIMITS["write_answer"],
+        emails=[text_out(text, sides) for text in texts if text.kind == "email"],
+        emails_left=await left_today(session, user.id, "write_email"),
+        emails_a_day=DAILY_LIMITS["write_email"],
         recorded=await _recorded(session, user),
     )
 
@@ -232,7 +256,7 @@ async def _states(live: Live, request: Request) -> AsyncIterator[TextOut]:
         async with request.app.state.sessionmaker() as session:
             if text := await session.get(ApplicationText, live.id):
                 application = await session.get_one(Application, text.application_id)
-                yield _out(text, await read_both_sides(session, application))
+                yield text_out(text, await read_both_sides(session, application))
 
 
 async def _begun(
@@ -298,7 +322,7 @@ async def save_own_letter(
     with in_plain_words():
         application = await board.find(session, user.id, application_id, to_change=True)
         letter = await store.save_own(session, application, body.body)
-    return await _now(session, letter, application)
+    return await after_a_change(session, letter, application)
 
 
 @router.post("/applications/{application_id}/answers", responses={**NONE, **NOT_NOW})
@@ -309,7 +333,7 @@ async def add_question(
     with in_plain_words():
         application = await board.find(session, user.id, application_id, to_change=True)
         text = await store.add_question(session, application, body.question, body.max_chars)
-    return await _now(session, text, application)
+    return await after_a_change(session, text, application)
 
 
 async def _answer_begun(
@@ -321,7 +345,7 @@ async def _answer_begun(
 ) -> AsyncIterator[Live]:
     with in_plain_words():
         text, application = await store.find(session, user.id, text_id, to_change=True)
-        if not text.question:
+        if not text.question and text.purpose not in FOR_A_MODEL:
             raise store.NoSuchText
         await store.begin_answer(session, application, text, body.own_words, body.tone)
     state = request.app.state
@@ -335,16 +359,16 @@ async def _answer_begun(
     responses={**NONE, **NOT_NOW, **LIMIT},
     dependencies=[
         not_in_the_demo(
-            "The demo asks no models, so it can't answer this. Type an answer yourself, and "
-            "you'll see what the checks make of it."
+            "The demo asks no models, so it can't write this. Type it yourself, and you'll see "
+            "what the checks make of it."
         )
     ],
 )
 async def write_answer(
     live: Annotated[Live, Depends(_answer_begun)], request: Request
 ) -> AsyncIterator[TextOut]:
-    """Have a question answered. A stream like the one for a letter. It can end in `asks`, a
-    question to the person, when the profile doesn't have what the answer needs."""
+    """Have a question answered, or an email written. A stream like the one for a letter. It can
+    end in `asks`, a question to the person, when the profile doesn't have what an answer needs."""
     async for state in _states(live, request):
         yield state
 
@@ -360,13 +384,15 @@ async def edit_text(
     with in_plain_words():
         text, application = await store.find(session, user.id, text_id, to_change=True)
     await store.save_edit(session, application, text, body.body)
-    return await _now(session, text, application)
+    return await after_a_change(session, text, application)
 
 
 @router.delete("/texts/{text_id}", status_code=204, responses={**NONE, **NOT_NOW})
 async def delete_text(text_id: uuid.UUID, user: CurrentUserDep, session: SessionDep) -> None:
     with in_plain_words():
-        text, application = await store.find(session, user.id, text_id, to_change=True)
+        text, application = await store.find(
+            session, user.id, text_id, to_change=True, sent_too=True
+        )
     await store.delete(session, application, text)
     await session.commit()
 
@@ -378,7 +404,7 @@ async def decide_on_sentence(
     with in_plain_words():
         text, application = await store.find(session, user.id, text_id, to_change=True)
         store.decide(text, body.sentence, body.decision)
-    return await _now(session, text, application)
+    return await after_a_change(session, text, application)
 
 
 @router.post("/texts/{text_id}/sentences/correct", responses={**NONE, **NOT_NOW})
@@ -391,7 +417,7 @@ async def correct_sentence(
         await store.correct(
             session, application, text, body.sentence, word=body.word, meant=body.meant
         )
-    return await _now(session, text, application)
+    return await after_a_change(session, text, application)
 
 
 @router.post(
@@ -421,7 +447,7 @@ async def say_again(
     with in_plain_words():
         await store.say_again(session, settings, user.id, text_id, body.sentence, body.wish)
         text, application = await store.find(session, user.id, text_id)
-    return await _now(session, text, application)
+    return await after_a_change(session, text, application)
 
 
 @router.post("/texts/{text_id}/approve", responses={**NONE, **NOT_NOW})
@@ -429,9 +455,12 @@ async def approve_text(text_id: uuid.UUID, user: CurrentUserDep, session: Sessio
     """Say that it's true and ready to send. Every sentence in doubt has to be settled first."""
     with in_plain_words():
         text, application = await store.find(session, user.id, text_id, to_change=True)
+        if text.kind == "email":
+            # Those are sent, or they aren't.
+            raise store.NoSuchText
         sides = await read_both_sides(session, application)
         await store.approve(session, application, text, sides)
-    return await _now(session, text, application)
+    return await after_a_change(session, text, application)
 
 
 async def _approved(
@@ -458,7 +487,7 @@ async def read_previous(text_id: uuid.UUID, user: CurrentUserDep, session: Sessi
     with in_plain_words():
         text, application = await store.find(session, user.id, text_id)
         before = store.before(text)
-    return _out(before, await read_both_sides(session, application))
+    return text_out(before, await read_both_sides(session, application))
 
 
 @router.get("/texts/{text_id}/{format}", response_class=Response, responses=_FILE)
@@ -475,7 +504,7 @@ async def go_back(text_id: uuid.UUID, user: CurrentUserDep, session: SessionDep)
     with in_plain_words():
         text, application = await store.find(session, user.id, text_id, to_change=True)
         store.go_back(text)
-    return await _now(session, text, application)
+    return await after_a_change(session, text, application)
 
 
 @router.post("/texts/{text_id}/mix", responses={**NONE, **NOT_NOW})
@@ -486,4 +515,4 @@ async def mix_versions(
     with in_plain_words():
         text, application = await store.find(session, user.id, text_id, to_change=True)
         store.mix(text, body.paragraphs)
-    return await _now(session, text, application)
+    return await after_a_change(session, text, application)

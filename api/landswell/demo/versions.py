@@ -8,6 +8,7 @@ from typing import Any
 
 from landswell.demo.story import (
     BOARD,
+    HER_PEOPLE,
     HER_TEXTS,
     HER_WORDS,
     KNOWN,
@@ -61,4 +62,6 @@ _LETTERS: tuple[tuple[VoiceName, Opening], ...] = (
 LETTER_VERSIONS: Mapping[tuple[VoiceName, Opening], str] = {
     each: _letter_version(*each) for each in _LETTERS
 }
-ON_STAGE = _version(LETTER_VERSIONS, INTERVIEW_VERSION, SEARCHES, SIGNATURE, HER_TEXTS, PAPERS)
+ON_STAGE = _version(
+    LETTER_VERSIONS, INTERVIEW_VERSION, SEARCHES, SIGNATURE, HER_TEXTS, PAPERS, HER_PEOPLE
+)

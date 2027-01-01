@@ -13,14 +13,14 @@ import { download, type FileFormat } from "./files";
 import { follow, isFollowed } from "./follow";
 import { applicationKey, applicationsKey, designPreviewsKey, packKey, previousTextKey, textsKey } from "./keys";
 
-/** The letter and the answers of an application, with what the checks make of them now. */
+/** The letter, the answers and the emails of an application, with what the checks make of them now. */
 export function useTexts(applicationId: string) {
   return useQuery({
     queryKey: textsKey(applicationId),
     queryFn: () =>
       call(getApi().GET("/applications/{application_id}/texts", { params: { path: { application_id: applicationId } } })),
     refetchInterval: ({ state }) => {
-      const texts = state.data ? [state.data.letter, ...state.data.answers] : [];
+      const texts = state.data ? [state.data.letter, ...state.data.answers, ...state.data.emails] : [];
       return texts.some((text) => text?.status === "writing" && !isFollowed(text.id)) ? 2_000 : false;
     },
   });
@@ -34,9 +34,11 @@ export function usePreviousText(id: string) {
   });
 }
 
-/** Put a text where it was, or a new question after the others. A letter looks different on paper
+const KEPT_IN = { answer: "answers", email: "emails" } as const;
+
+/** Put a text where it was, or a new one after the others. A letter looks different on paper
  * now, too. */
-function textChanged(queryClient: QueryClient, applicationId: string, text: WrittenText) {
+export function textChanged(queryClient: QueryClient, applicationId: string, text: WrittenText) {
   void queryClient.invalidateQueries({ queryKey: previousTextKey(text.id) });
   if (text.kind === "letter") void queryClient.invalidateQueries({ queryKey: designPreviewsKey });
   queryClient.setQueryData<WrittenTexts>(textsKey(applicationId), (texts) => {
@@ -46,17 +48,18 @@ function textChanged(queryClient: QueryClient, applicationId: string, text: Writ
       const sameWriter = texts.letter?.made_by === text.made_by;
       return { ...texts, letter: text, better_writer: texts.better_writer && sameWriter };
     }
-    const known = texts.answers.some(({ id }) => id === text.id);
+    const kept = KEPT_IN[text.kind];
+    const known = texts[kept].some(({ id }) => id === text.id);
     return {
       ...texts,
-      answers: known ? texts.answers.map((answer) => (answer.id === text.id ? text : answer)) : [...texts.answers, text],
+      [kept]: known ? texts[kept].map((each) => (each.id === text.id ? text : each)) : [...texts[kept], text],
     };
   });
 }
 
 /** A text that's new, approved or gone shows in the application's history too, and only an approved
  * letter goes out. */
-function historyChanged(queryClient: QueryClient, applicationId: string) {
+export function historyChanged(queryClient: QueryClient, applicationId: string) {
   void queryClient.invalidateQueries({ queryKey: applicationKey(applicationId) });
   void queryClient.invalidateQueries({ queryKey: packKey(applicationId) });
   void queryClient.invalidateQueries({ queryKey: applicationsKey });
@@ -96,7 +99,8 @@ export function useWriteLetter(applicationId: string) {
   );
 }
 
-/** `own_words` is what the person would say, for the answer to build on. */
+/** An answer, or an email that's there in plain words. `own_words` is what the person would say, for
+ * it to build on. */
 export function useWriteAnswer(applicationId: string) {
   return useWriting(applicationId, ({ id, own_words }: { id: string; own_words: string | null }) =>
     call<ReadableStream | null>(
@@ -209,6 +213,7 @@ export function useText(applicationId: string, id: string) {
             ...texts,
             letter: texts.letter?.id === id ? null : texts.letter,
             answers: texts.answers.filter((answer) => answer.id !== id),
+            emails: texts.emails.filter((email) => email.id !== id),
           },
         );
         historyChanged(queryClient, applicationId);

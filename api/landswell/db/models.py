@@ -759,6 +759,33 @@ def _job(*, primary_key: bool = True) -> Mapped[int]:
     )
 
 
+class EmployerPerson(Base):
+    """Someone at an employer that a person has written down: a recruiter, or a friend there. What
+    an ad says about whom to ask isn't copied here."""
+
+    __tablename__ = "employer_people"
+    __table_args__ = (
+        CheckConstraint("name is not null or email is not null", name="somebody"),
+        Index("ix_employer_people_user_id", "user_id", "employer_key"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = _owner()
+    # The name in small letters, as in `employers`. That one only has a row once someone has read
+    # up on them.
+    employer_key: Mapped[str] = mapped_column(Text, nullable=False)
+    name: Mapped[str | None] = mapped_column(Text)
+    role: Mapped[str | None] = mapped_column(Text)
+    email: Mapped[str | None] = mapped_column(Text)
+    phone: Mapped[str | None] = mapped_column(Text)
+    # "Met them at a fair in Tampere." No model gets any of this.
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = _updated_at()
+
+
 class JobVector(Base):
     """What an ad is about, as numbers from an embedding model. One row for each model, so two
     models can be compared."""
@@ -941,7 +968,7 @@ class AgentStep(Base):
 
 STAGES = ("saved", "applied", "interview", "offer", "closed")
 OUTCOMES = ("accepted", "rejected", "no_answer", "withdrawn")
-EVENT_KINDS = ("stage", "note", "letter", "answer", "cv")
+EVENT_KINDS = ("stage", "note", "letter", "answer", "cv", "email")
 CV_STATUSES = ("writing", "ready")
 
 
@@ -1006,7 +1033,7 @@ class ApplicationEvent(Base):
     # Where it went, for a change of stage.
     stage: Mapped[str | None] = mapped_column(Text)
     outcome: Mapped[str | None] = mapped_column(Text)
-    # What a note says.
+    # What a note says, or who an email went to and what it was about.
     text: Mapped[str | None] = mapped_column(Text)
     by_agent: Mapped[bool] = _no()
     at: Mapped[datetime] = _created_at()
@@ -1038,18 +1065,19 @@ class ApplicationCv(Base):
     updated_at: Mapped[datetime] = _updated_at()
 
 
-TEXT_KINDS = ("letter", "answer")
+TEXT_KINDS = ("letter", "answer", "email")
 TEXT_STATUSES = ("writing", "draft", "approved", "failed")
 
 
 class ApplicationText(Base):
-    """A cover letter, or an answer to a question in an application form."""
+    """A cover letter, an answer to a question in an application form, or an email."""
 
     __tablename__ = "application_texts"
     __table_args__ = (
         CheckConstraint(_in_list("kind", TEXT_KINDS), name="kind_known"),
         CheckConstraint(_in_list("status", TEXT_STATUSES), name="status_known"),
         CheckConstraint("(kind = 'answer') = (question is not null)", name="answers_a_question"),
+        CheckConstraint("(kind = 'email') = (purpose is not null)", name="emails_have_a_purpose"),
         Index("ix_application_texts_application_id", "application_id", "created_at"),
         Index(
             "uq_application_texts_letter",
@@ -1071,6 +1099,12 @@ class ApplicationText(Base):
     # What the form asks, and how long an answer it takes.
     question: Mapped[str | None] = mapped_column(Text)
     max_chars: Mapped[int | None] = mapped_column(Integer)
+    # What an email is for (`landswell.outreach.purposes.Purpose`), what stands above it, who it
+    # goes to ({"name", "role", "email", "phone"}), and when the person said they'd sent it.
+    purpose: Mapped[str | None] = mapped_column(Text)
+    subject: Mapped[str | None] = mapped_column(Text)
+    recipient: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # What the person said about this job, for the text to build on.
     own_words: Mapped[str | None] = mapped_column(Text)
     # "short", "usual" or "page"

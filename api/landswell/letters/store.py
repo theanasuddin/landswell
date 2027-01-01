@@ -24,6 +24,7 @@ from landswell.core.live import Live, Tell
 from landswell.core.steps import Step, TellSteps
 from landswell.db.models import Application, ApplicationText, Job
 from landswell.db.usage import Action, give_back, use_one
+from landswell.letters.claims import Grounds
 from landswell.letters.plan import Length
 from landswell.letters.questions import ALIKE, alike, only_they_know
 from landswell.letters.review import RestsOn, Review, review, unchecked
@@ -33,6 +34,9 @@ from landswell.letters.write import MAX_SECONDS, Writer, Written
 from landswell.llm.grounding import Line
 from landswell.llm.own import routes_for
 from landswell.llm.router import NoModelAvailable
+from landswell.outreach.plain import Recipient, bye, hello
+from landswell.outreach.purposes import Purpose
+from landswell.outreach.situation import ATTACHED, ONLY_THE_CV
 from landswell.reading.spelling import is_english
 from landswell.sources.text import fold
 from landswell.voice.tones import Opening
@@ -62,7 +66,9 @@ def as_length(said: str | None) -> Length:
 
 # Forms with more questions than this are rare, and worth a second thought.
 MAX_QUESTIONS = 25
-_WRITES: dict[str, Action] = {"letter": "write_letter", "answer": "write_answer"}
+_WRITES: dict[str, Action] = {
+    "letter": "write_letter", "answer": "write_answer", "email": "write_email",
+}  # fmt: skip
 
 
 class NoSuchText(Exception):
@@ -75,6 +81,10 @@ class NoSuchSentence(Exception):
 
 class StillWriting(Exception):
     """A model is at work on it."""
+
+
+class AlreadySent(Exception):
+    """An email that's gone out stays the way it was."""
 
 
 class LimitReached(Exception):
@@ -109,7 +119,12 @@ class NothingBetter(Exception):
 
 
 async def find(
-    session: AsyncSession, user_id: uuid.UUID, text_id: uuid.UUID, *, to_change: bool = False
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    text_id: uuid.UUID,
+    *,
+    to_change: bool = False,
+    sent_too: bool = False,
 ) -> tuple[ApplicationText, Application]:
     query = (
         select(ApplicationText, Application)
@@ -123,11 +138,13 @@ async def find(
         raise NoSuchText
     if to_change and row[0].status == "writing":
         raise StillWriting
+    if to_change and row[0].sent_at and not sent_too:
+        raise AlreadySent
     return row[0], row[1]
 
 
 async def texts_of(session: AsyncSession, application: Application) -> Sequence[ApplicationText]:
-    """The letter and the answers, the oldest first. Commits."""
+    """The letter, the answers and the emails, the oldest first. Commits."""
     await _end_quiet_ones(session, application)
     await session.commit()
     return (
@@ -145,13 +162,23 @@ def voice_of(text: ApplicationText, sides: BothSides) -> Voice:
     return sides.voice(name)  # type: ignore[arg-type]
 
 
+def grounds_for(text: ApplicationText, sides: BothSides) -> Grounds:
+    """What a text may draw on, with what the person said for it. An email can also say how far
+    the application is."""
+    grounds = sides.grounds.with_own_words(text.own_words)
+    if text.purpose and sides.now:
+        attached = text.purpose == "application"
+        return grounds.with_facts([*sides.now.lines, *([ATTACHED] if attached else [])])
+    return grounds
+
+
 def look_over(text: ApplicationText, sides: BothSides) -> Review:
     """Both checks, with what the person has decided so far."""
     if (text.question and only_they_know(text.question)) or not is_english(text.body):
         return unchecked(text.body, sides.grounds)
     return review(
         text.body,
-        sides.grounds.with_question(text.question).with_own_words(text.own_words),
+        grounds_for(text, sides).with_question(text.question),
         named={sentence: from_json(lines) for sentence, lines in text.rests_on.items()},
         vouched=text.vouched,
         kept=text.kept,
@@ -211,6 +238,16 @@ async def standings(session: AsyncSession, user_id: uuid.UUID) -> dict[uuid.UUID
         elif there:
             found[application_id] = Standing("draft", updated_at)
     return found
+
+
+async def written_to(session: AsyncSession, user_id: uuid.UUID) -> set[uuid.UUID]:
+    """The applications for which there's an email to the employer already."""
+    rows = await session.scalars(
+        select(ApplicationText.application_id)
+        .join(Application, Application.id == ApplicationText.application_id)
+        .where(Application.user_id == user_id, ApplicationText.kind == "email")
+    )
+    return set(rows)
 
 
 async def answers_there(session: AsyncSession, user_id: uuid.UUID) -> dict[uuid.UUID, int]:
@@ -303,7 +340,7 @@ async def begin_letter(
     goes with the ad. `application` has to be locked.
     Commits."""
     await _end_quiet_ones(session, application)
-    letter = await letter_of(session, application) or _new_text(application, "letter")
+    letter = await letter_of(session, application) or new_text(application, "letter")
     return await _begin(
         session, application, letter, own_words=own_words, length=length, tone=tone, opens=opens,
         counts_as=counts_as,
@@ -317,9 +354,9 @@ async def begin_answer(
     own_words: str | None,
     tone: VoiceName | None = None,
 ) -> uuid.UUID:
-    """The same for the answer to a question that's there."""
+    """The same for the answer to a question that's there, and for an email."""
     return await _begin(
-        session, application, text, own_words=own_words, tone=tone, counts_as="write_answer"
+        session, application, text, own_words=own_words, tone=tone, counts_as=_WRITES[text.kind]
     )
 
 
@@ -355,7 +392,9 @@ async def _begin(
     return text_id
 
 
-def _new_text(application: Application, kind: Literal["letter", "answer"]) -> ApplicationText:
+def new_text(
+    application: Application, kind: Literal["letter", "answer", "email"]
+) -> ApplicationText:
     return ApplicationText(
         id=uuid.uuid4(), application_id=application.id, kind=kind, status="draft",
         body="", vouched=[], kept=[], rests_on={}, steps=[],
@@ -390,11 +429,28 @@ def write(
         )  # fmt: skip
         if text.question:
             return await writer.answer(text.question, max_chars=text.max_chars)
+        if text.purpose:
+            assert sides.now is not None
+            purpose: Purpose = text.purpose  # type: ignore[assignment]
+            voice, so_far = voice_of(text, sides), [*sides.now.lines]
+            if purpose == "application":
+                so_far.append(await _what_goes_with_it(session, application))
+            return await writer.email(
+                purpose, so_far,
+                hello=hello(recipient_of(text), sides.now, voice), bye=bye(sides.now, voice),
+            )  # fmt: skip
         opens: Opening = text.opens or "them"  # type: ignore[assignment]
         length = as_length(text.length)
         return await writer.letter(sides.profile.full_name, length=length, opens=opens)
 
     return written_by(ask_a_model, sessions, text_id, then=then)
+
+
+async def _what_goes_with_it(session: AsyncSession, application: Application) -> Line:
+    """A letter that's still a draft doesn't."""
+    letter = await letter_of(session, application)
+    wanted = (application.pack or {}).get("letter", True)
+    return ATTACHED if letter and letter.status == "approved" and wanted else ONLY_THE_CV
 
 
 def written_by(
@@ -538,6 +594,11 @@ def _go_on_with_the_one_before(text: ApplicationText) -> None:
         text.previous = before
 
 
+def recipient_of(text: ApplicationText) -> Recipient | None:
+    """Who an email goes to, if they've said so."""
+    return Recipient(**text.recipient) if text.recipient else None
+
+
 async def letter_of(session: AsyncSession, application: Application) -> ApplicationText | None:
     return await session.scalar(
         select(ApplicationText).where(
@@ -588,7 +649,7 @@ async def save_own(session: AsyncSession, application: Application, body: str) -
     if letter and letter.status == "writing":
         raise StillWriting
     if letter is None:
-        letter = _new_text(application, "letter")
+        letter = new_text(application, "letter")
         session.add(letter)
     elif letter.body and letter.body != _tidy(body):
         letter.previous, letter.approved_at = _version(letter), None
@@ -615,7 +676,7 @@ async def add_question(
     if text is None:
         if len(there) >= MAX_QUESTIONS:
             raise TooManyQuestions
-        text = _new_text(application, "answer")
+        text = new_text(application, "answer")
         text.question = question
         session.add(text)
     text.max_chars = max_chars
@@ -722,7 +783,8 @@ def before(text: ApplicationText) -> ApplicationText:
         raise NothingBefore
     other = ApplicationText(
         id=text.id, application_id=text.application_id, kind=text.kind, question=text.question,
-        max_chars=text.max_chars, updated_at=text.updated_at,
+        max_chars=text.max_chars, purpose=text.purpose, subject=text.subject,
+        recipient=text.recipient, updated_at=text.updated_at,
     )  # fmt: skip
     _restore(other, text.previous)
     return other
@@ -790,7 +852,7 @@ async def say_again(
         raise NoSuchSentence
     if not await use_one(session, user_id, "write_sentence"):
         raise LimitReached("write_sentence")
-    grounds = sides.grounds.with_own_words(text.own_words)
+    grounds = grounds_for(text, sides)
     routes = await routes_for(session, settings, user_id, "writing")
     writer = Writer(
         session, settings, grounds, user_id=user_id, voice=voice_of(text, sides), routes=routes

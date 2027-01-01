@@ -40,6 +40,7 @@ from landswell.demo.story import (
     READING,
     SIGNATURE,
     TILLS,
+    VANS,
     WIND,
 )
 from landswell.demo.visitors import AT_LEAST, LASTS, clear_out
@@ -194,10 +195,34 @@ async def test_her_board(app: FastAPI, visit: Visit, ids: dict[Opening, int]) ->
     closes = datetime.now(ZONE).date() + timedelta(days=5)
     assert date.fromisoformat(harbours["job"]["closes_on"]) == closes
     nudges = await mira.done("GET", "/applications/nudges")
-    assert "No answer yet from Suopursu Systems" in [nudge["title"] for nudge in nudges]
+    titles = {nudge["title"] for nudge in nudges}
+    assert {"No answer yet from Suopursu Systems", "Write Helmi Rantala a few lines"} <= titles
     # It says so in the ad too, for those who don't look at the label.
     job = await mira.done("GET", f"/jobs/{harbours['job']['id']}")
     assert "Kaarnavene Labs doesn't exist" in job["description_html"]
+
+
+async def test_her_emails(visit: Visit) -> None:
+    mira, other = await visit(), await visit()
+    board = await board_of(mira)
+    vans, wind = (board[ad.company]["id"] for ad in (VANS, WIND))
+    [yes] = (await mira.done("GET", f"/applications/{vans}/texts"))["emails"]
+    assert (yes["email"]["purpose"], yes["email"]["sent_at"] is None) == ("invitation", False)
+    contacts = await mira.done("GET", f"/applications/{vans}/contacts")
+    assert contacts["people"][0]["name"] == "Petra Niemi"
+    # She has answered that one, so nothing is waiting.
+    assert all(each["why"] is None for each in contacts["offers"])
+
+    # The note to whoever the ad names is there at once, and no model is asked for it.
+    offer = (await mira.done("GET", f"/applications/{wind}/contacts"))["offers"][0]
+    assert (offer["purpose"], offer["to"]["name"]) == ("note", "Helmi Rantala")
+    note = await mira.done("POST", f"/applications/{wind}/emails", purpose="note", to=offer["to"])
+    assert note["body"].startswith("Hi Helmi,") and note["in_doubt"] == 0
+    assert code(await mira.ask("POST", f"/texts/{note['id']}/draft", tone="warm")) == (403, "demo")
+    await mira.done("POST", f"/texts/{note['id']}/sent")
+    known = await mira.done("GET", "/employers/tuulikello-energy/people")
+    assert [each["name"] for each in known] == ["Helmi Rantala"]
+    assert await other.done("GET", "/employers/tuulikello-energy/people") == []
 
 
 async def test_her_signature(visit: Visit) -> None:

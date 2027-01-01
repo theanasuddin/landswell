@@ -54,6 +54,13 @@ New:
 - Letters, answers and interview questions use those notes, so a letter can say why this employer. What it
   says about them has to be in the ad or in a note, or it gets a mark.
 - Ask the agent about an employer, and it looks them up before it answers.
+- Emails for every stage: a question before you apply, the application itself, a few lines to the person in the
+  ad, a follow-up, a yes to an invitation, a thank-you, and asking what decided it after a no. Each one opens
+  finished in Gmail, Outlook or your mail program, and you send it.
+- Landswell says which email is worth writing now, and why. Once you've sent it, it goes into the history, and
+  there's a day to look for an answer.
+- The people at an employer have a place on its page: their role, how to reach them, your note about them and
+  when you last wrote.
 - One press puts a skill on your profile where an ad asks for it, and another takes it off again.
 - Your design can take over the headings of the CV you uploaded.
 - Jobs say what they pay and whom to ask, when the ad does.

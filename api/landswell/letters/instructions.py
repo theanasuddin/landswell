@@ -122,7 +122,7 @@ _SAID_LATER = """\
 If the \
 profile has lines marked "Said about this job", they say why this job, and they come in the place \
 of the question."""
-_FACTS = """\
+FACTS = """\
 Every sentence gets looked up in these lines afterwards, so say only what they say:
 - What it says about the person has to be in the profile. Keep numbers, names and dates as they \
 are there. "Helped" stays "helped", and a hobby project stays a hobby project. Don't add \
@@ -146,7 +146,7 @@ Leave out what the plan leaves out. Without a plan, choose the same things yours
 
 {{sound}}
 
-{_FACTS}
+{FACTS}
 
 Give the paragraphs with an empty line between them and nothing else: no numbers, no headings, \
 no greeting, no goodbye and no name. Write nothing about age, nationality, family or health. \
@@ -197,7 +197,7 @@ _TOLD_BEFORE = """\
 Lines that begin with {labels} are what they've told about themselves. Where they answer the \
 question, build the answer on them and stay close to their words. The other lines are there for \
 what they did, where and when."""
-_KNOWN_HERE = """\
+KNOWN_HERE = """\
 ABOUT THEM has what's known about the employer besides the ad, and its lines count like the ad's. \
 When the question is about them, or about why this person wants to work there, take the one or two \
 that go best with the person's own work. For any other question they stay out. Don't praise anyone \
@@ -216,7 +216,7 @@ thing they've done.
 
 {{told}}{{known}}{{their_own}}{{sound}}
 
-{_FACTS}
+{FACTS}
 
 Choosing is your job: when they ask for a project, a strength or something to be proud of, \
 take the piece of work that says most for this job, and tell about it. Only when the answer \
@@ -244,7 +244,7 @@ Lines marked "Said about this job" are their own notes on this question, so begi
 
 {{told}}{{known}}{{sound}}
 
-{_FACTS}
+{FACTS}
 
 Only when the answer needs something that none of the lines has, such as a story about other \
 people, don't write around it. Then give one line only, "ASK:" and one short question to the \
@@ -302,7 +302,7 @@ def for_an_answer(
     return (
         _ANSWER.replace("{words}", str(words))
         .replace("{told}", _told_before(told))
-        .replace("{known}", _KNOWN_HERE if known else "")
+        .replace("{known}", KNOWN_HERE if known else "")
         .replace("{their_own}", own)
         .replace("{sound}", voice.sound)
     )
@@ -313,7 +313,7 @@ def for_an_answer_aloud(words: int, told: Iterable[str] = (), *, known: bool = F
     return (
         _SPOKEN.replace("{words}", str(words))
         .replace("{told}", _told_before(told))
-        .replace("{known}", _KNOWN_HERE if known else "")
+        .replace("{known}", KNOWN_HERE if known else "")
         .replace("{sound}", Voice().sound)
     )
 

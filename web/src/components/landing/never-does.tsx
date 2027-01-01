@@ -1,7 +1,7 @@
 const PROMISES = [
   {
     title: "Send anything",
-    body: "It never writes to an employer. Every application goes out from you.",
+    body: "It never sends anything to an employer. Every application and every email goes out from you.",
   },
   {
     title: "Make up a past for you",

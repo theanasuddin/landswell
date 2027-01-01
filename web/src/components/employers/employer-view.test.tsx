@@ -31,6 +31,11 @@ vi.mock("@/lib/api/employers", () => ({
   useRemoveSource: () => action(remove),
   useStrikeNote: () => action(strike),
 }));
+vi.mock("@/lib/api/outreach", () => ({
+  usePeople: () => ({ data: [], error: null }),
+  useSavePerson: () => action(vi.fn()),
+  useForgetPerson: () => action(vi.fn()),
+}));
 
 function show(changes: Partial<KnownEmployer> = {}) {
   known.mockReturnValue({ ...KNOWN, ...changes });

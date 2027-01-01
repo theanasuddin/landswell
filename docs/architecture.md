@@ -362,11 +362,11 @@ The best matches leave out every job on the board. The agent's search leaves out
 applied to.
 
 `applications/nudges.py` finds what slips: a letter or CV that's been ready for two days, one that's
-been half done for five, an application without an answer after two weeks, an interview or an offer
-with nothing planned, a saved job nobody touched for ten days, and an employer whose jobs they've
-turned down three times. Today and the daily email show the three most pressing. "Not now" puts one
-off for 3 to 90 days (`put_off`). For an application without an answer the web app has a short message
-to the employer ready, which people change, copy or open in their own email.
+been half done for five, an application from this week whose ad names somebody to write to, an
+application without an answer after two weeks, an interview or an offer with nothing planned, a
+saved job nobody touched for ten days, and an employer whose jobs they've turned down three times.
+Today and the daily email show the three most pressing. "Not now" puts one off for 3 to 90 days
+(`put_off`). When an email would help, such as a follow-up, it leads straight to it.
 
 ## Cover letters
 
@@ -470,6 +470,33 @@ An answer is written, checked and approved like a letter, in the same table. It 
   (`asks`).
 - An approved answer is offered again when another employer asks the same. One that names the
   employer it was for isn't.
+
+## Emails to employers
+
+Everything that people write to an employer beside the form is an email on the application. Nothing is sent from
+here. Decision 25 has the reasons.
+
+| File in `outreach/` | What's in it |
+| --- | --- |
+| `purposes.py` | the nine kinds, which of them a model can make more of, and how long an answer takes |
+| `situation.py` | what has happened so far: the job, the day they applied, the last interview and the next |
+| `offers.py` | which email is worth writing now, why, and to whom |
+| `people.py` | the people in the ad, those from interviews, and those the person has written down |
+| `plain.py` | the email in plain words, with its subject, its greeting and its sign-off |
+| `instructions.py` | what a model is told when it writes one |
+| `store.py` | beginning one, who it goes to, and what follows once it's sent or wasn't sent after all |
+
+An email is a row in `application_texts`, with a `purpose`, a `subject`, a `recipient` and the moment it was
+`sent_at`. Writing, checks, edits and the version before are those of letters. What has happened so far goes to
+the checks as lines of its own (`SO_FAR` in `letters/claims.py`), so "I applied on 3 December" has something to
+rest on. Sentences that our own rules wrote need no second look.
+
+`POST /applications/{id}/emails` gives the plain email at once. `POST /texts/{id}/draft` has a model write it,
+as a stream like a letter's. `POST /texts/{id}/sent` says that it has gone out. The web app makes the address that opens
+it (`composeHref` in `web/src/lib/outreach.ts`).
+
+`employer_people` has whom somebody knows at an employer, under the same key as the employer's page. No model
+gets a name, an address or a note from it.
 
 ## Employers
 
@@ -931,7 +958,7 @@ Since then it goes by steps, each with a [milestone on GitHub](https://github.co
 | 4 (live) | Letters that sound like the person who sends them, and a choice of model |
 | 5 (live) | Certificates and other documents, which of them to attach, and what people tell about themselves |
 | 6 (live) | Knowing the employer: notes with their sources, and what people add themselves |
-| 7 | Every text an application needs: emails, motivation letters, answers to forms |
+| 7 (begun) | Every text an application needs: emails are live, motivation letters and whole forms come next |
 | 8 | More places that jobs come from |
 | 9 | Safer and tougher |
 | 10 | Easy to find |

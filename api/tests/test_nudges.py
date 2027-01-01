@@ -10,7 +10,7 @@ import pytest
 from fastapi import FastAPI
 from sqlalchemy import delete, func, update
 
-from landswell.applications.nudges import QUIET, Nudge, find_nudges
+from landswell.applications.nudges import JUST_APPLIED, QUIET, Nudge, find_nudges
 from landswell.cv.changes import Change, ChangeState, as_json
 from landswell.db.models import (
     Application,
@@ -317,3 +317,32 @@ async def test_not_now(
     # It comes back after a week.
     await change(app, update(PutOff).values(until=PutOff.until - QUIET["follow_up"]))
     assert len(await nudges(app, user_id)) == 1
+
+
+async def test_a_note_to_the_person_in_the_ad(
+    app: FastAPI, user_id: uuid.UUID, ids: dict[Opening, int]
+) -> None:
+    async def now() -> list[Nudge]:
+        async with app.state.sessionmaker() as session:
+            return await find_nudges(session, user_id)
+
+    planned = {"next_step": "See if they've answered", "next_on": today() + 8 * DAY}
+    fresh = await put(app, user_id, ids[PIPELINES], "applied", days=1, **planned)
+    await put(app, user_id, ids[SAUNAS], "applied", days=JUST_APPLIED + 1, **planned)
+    assert await now() == []
+    jobs = update(JobRequirements).where(JobRequirements.job_id.in_([ids[PIPELINES], ids[SAUNAS]]))
+    # Somebody without an address can't be written to.
+    await change(app, jobs.values(contacts=[{"name": "Neea Turunen"}]))
+    assert await now() == []
+    await change(app, jobs.values(contacts=[{"name": "Neea Turunen", "email": "neea@a.example"}]))
+    [note] = await now()
+    assert (note.kind, note.application_id) == ("note", fresh)
+    assert note.title == "Write Neea Turunen a few lines"
+    assert note.text == "You applied for Data Engineer yesterday, and the ad names them."
+
+    async with app.state.sessionmaker() as session:
+        session.add(
+            ApplicationText(application_id=fresh, kind="email", purpose="question", status="draft")
+        )
+        await session.commit()
+    assert await now() == []

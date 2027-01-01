@@ -219,6 +219,12 @@ def contacts_in(text: str) -> Iterator[Contact]:
             yield Contact(phone=phone)
 
 
+def first_address(text: str) -> str | None:
+    """The one in "Send it to jobs(at)example.com"."""
+    match = _EMAIL.search(text)
+    return f"{match[1]}@{match[2].lower()}" if match else None
+
+
 def _nearest(names: Sequence[Name], start: int, end: int) -> Name | None:
     """The last name before an address, or the first one right after it."""
     before = [name for name in names if name.end <= start and start - name.end <= _NEAR]

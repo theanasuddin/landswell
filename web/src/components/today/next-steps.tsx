@@ -2,10 +2,9 @@
 
 import { EyeOff } from "lucide-react";
 
-import { FollowUp } from "@/components/applications/follow-up";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Problem } from "@/components/ui/problem";
-import { useApplications, useNotNow, useNudges } from "@/lib/api/applications";
+import { useNotNow, useNudges } from "@/lib/api/applications";
 import type { Nudge } from "@/lib/api/client";
 import { useMe, useSavePreferences } from "@/lib/api/queries";
 
@@ -18,7 +17,8 @@ const LINKS: Partial<Record<Nudge["kind"], { label: string; at?: string }>> = {
   send_it: { label: "Send it" },
   finish: { label: "Go on with it" },
   decide: { label: "Have a look" },
-  follow_up: { label: "Follow up", at: "#next-step" },
+  note: { label: "Write it", at: "?email=note#emails" },
+  follow_up: { label: "Write a follow-up", at: "?email=follow_up#emails" },
   look_back: { label: "Write it down", at: "/interview" },
 };
 
@@ -46,10 +46,7 @@ function SkipEmployer({ name }: { name: string }) {
 }
 
 function Action({ nudge: { kind, application_id: id, employer } }: { nudge: Nudge }) {
-  const { data } = useApplications();
   if (kind === "skip_employer") return employer ? <SkipEmployer name={employer} /> : null;
-  const application = data?.items.find((item) => item.id === id);
-  if (kind === "follow_up" && application) return <FollowUp application={application} />;
   const link = LINKS[kind];
   return id && link ? (
     <ButtonLink size="sm" variant="secondary" href={`/applications/${id}${link.at ?? ""}`}>

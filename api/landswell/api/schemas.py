@@ -53,6 +53,7 @@ from landswell.matching.measure import Rating
 from landswell.matching.rating import WayName
 from landswell.matching.score import LimitName, Part
 from landswell.matching.words import Strength
+from landswell.outreach.purposes import Purpose
 from landswell.profile.shapes import (
     MAX_ITEMS,
     MAX_LANGUAGES,
@@ -1663,7 +1664,7 @@ class EventOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    kind: Literal["stage", "note", "letter", "answer", "cv"]
+    kind: Literal["stage", "note", "letter", "answer", "cv", "email"]
     stage: Stage | None
     outcome: Outcome | None
     text: str | None
@@ -1787,11 +1788,24 @@ class VersionOut(BaseModel):
     was_approved: bool
 
 
+class EmailHeadOut(BaseModel):
+    """What stands above an email."""
+
+    purpose: Purpose
+    subject: str
+    to: ContactOut | None
+    # Whether a model can make more of it. About a day and a time there's nothing more to say.
+    for_a_model: bool
+    # When the person said that they'd sent it. From then on it stays the way it was.
+    sent_at: datetime | None
+
+
 class TextOut(BaseModel):
-    """A letter, or an answer to a question in a form, with what the checks found."""
+    """A letter, an answer to a question in a form, or an email, with what the checks found."""
 
     id: uuid.UUID
-    kind: Literal["letter", "answer"]
+    kind: Literal["letter", "answer", "email"]
+    email: EmailHeadOut | None
     question: str | None
     # How long the answer can be, spaces included.
     max_chars: int | None
@@ -1900,6 +1914,10 @@ class TextsOut(BaseModel):
     letters_a_day: int
     answers_left: int
     answers_a_day: int
+    # The oldest first.
+    emails: list[TextOut]
+    emails_left: int
+    emails_a_day: int
     recorded: RecordedLetterOut | None = None
 
 
@@ -1913,6 +1931,69 @@ class LetterIn(BaseModel):
     # Two drafts that begin differently. The first is the version before the second, and each
     # counts as one of the day's letters.
     two: bool = False
+
+
+class EmailIn(BaseModel):
+    """What to write for, and to whom."""
+
+    purpose: Purpose
+    to: ContactIn | None = None
+    # What they want to ask or tell, in their own words.
+    said: Text2000 = None
+    # For an invitation: whether the time suits them.
+    agrees: bool = True
+
+
+class EmailHeadIn(BaseModel):
+    to: ContactIn | None = None
+    subject: Annotated[
+        str, AfterValidator(_single_line), StringConstraints(min_length=1, max_length=200)
+    ]
+
+
+class PersonIn(ContactIn):
+    """Someone at an employer, for the person to keep."""
+
+    note: Annotated[str | None, Field(max_length=500), AfterValidator(_blank_to_none)] = None
+
+    @model_validator(mode="after")
+    def _is_somebody(self) -> Self:
+        if not self.name and not self.email:
+            raise ValueError("Write down a name or an email address.")
+        return self
+
+
+class PersonOut(ContactOut):
+    # Only for those that the person has written down.
+    id: uuid.UUID | None
+    note: str | None
+    source: Literal["own", "ad", "interview"]
+    # Whether the ad names them, and whether it wants applications sent to this address.
+    is_in_the_ad: bool
+    takes_applications: bool
+    # When they last wrote to this address.
+    wrote_at: datetime | None
+
+
+class EmailOfferOut(BaseModel):
+    """An email that can be written at this point."""
+
+    purpose: Purpose
+    # Why now: "You applied 12 days ago, and nobody has answered yet."
+    why: str | None
+    # Whether a model can make more of it than the plain version.
+    for_a_model: bool
+    to: ContactOut | None
+
+
+class ContactsOut(BaseModel):
+    """Who there is to write to about an application, and what for. What makes sense now comes
+    first."""
+
+    people: list[PersonOut]
+    offers: list[EmailOfferOut]
+    # What the ad leaves open, to ask before they apply.
+    questions: list[str]
 
 
 class QuestionIn(BaseModel):

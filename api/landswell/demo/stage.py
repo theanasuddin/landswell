@@ -29,6 +29,7 @@ from landswell.db.models import (
     ApplicationEvent,
     ApplicationText,
     Attachment,
+    EmployerPerson,
     EmployerSource,
     Interview,
     Job,
@@ -43,6 +44,7 @@ from landswell.demo.days import ZONE, moment, soon
 from landswell.demo.interview import put_ready
 from landswell.demo.story import (
     BOARD,
+    HER_PEOPLE,
     HER_TEXTS,
     HER_WORDS,
     KNOWN,
@@ -52,13 +54,14 @@ from landswell.demo.story import (
     SEARCHES,
     SIGNATURE,
     Ad,
+    Mailed,
     Progress,
     Talk,
     Wording,
 )
 from landswell.demo.versions import ON_STAGE
 from landswell.employers import store as employers
-from landswell.employers.names import shown_host
+from landswell.employers.names import key_for, shown_host
 from landswell.employers.notes import Note
 from landswell.employers.read_up import Source
 from landswell.jobs.added import as_a_job
@@ -66,6 +69,10 @@ from landswell.jobs.reading import read_ads
 from landswell.letters.claims import check_line
 from landswell.letters.sources import BothSides, read_both_sides
 from landswell.matching.service import refresh_matches
+from landswell.outreach import people
+from landswell.outreach.people import Person
+from landswell.outreach.plain import Recipient
+from landswell.outreach.store import happened_with
 from landswell.profile.sample import write_sample
 from landswell.scout.candidates import shortlist
 from landswell.sources.text import fold, work_mode_from
@@ -74,6 +81,8 @@ from landswell.typeset.store import save_signature
 from landswell.voice.store import add_sample
 
 log = logging.getLogger(__name__)
+
+type _Dated = story.Moved | story.Note | story.Written | story.Mailed | story.Try
 
 DEMO_DAY = "demo_day"
 # Before the boards, because someone who opens the demo after midnight would see yesterday's.
@@ -144,6 +153,7 @@ async def _tidy_up(session: AsyncSession) -> None:
         (SavedSearch, None),
         (WritingSample, None),
         (Attachment, None),
+        (EmployerPerson, None),
         (AgentRun, old_run),
     )
     for table, where in everything:
@@ -195,6 +205,11 @@ async def _tell_about_employers(session: AsyncSession, today: date) -> None:
         await employers.add_sources(session, employer.key, sources)
     for name, words in HER_WORDS.items():
         await employers.say_yourself(session, DEMO_PERSON, name, words)
+    written_to = [(ad.company, mail.to) for ad, told in BOARD.items() for mail in told.emails]
+    known = [(name, each) for name, whom in HER_PEOPLE.items() for each in whom]
+    for name, each in known + written_to:
+        person = Person("own", each.name, each.role, each.email, note=each.note)
+        await people.remember(session, DEMO_PERSON, key_for(name), person)
 
 
 # The ads
@@ -277,13 +292,14 @@ async def _save_real_ones(session: AsyncSession, today: date) -> None:
 async def _put_on_board(
     session: AsyncSession, job_id: int, each: Progress, today: date
 ) -> Application:
-    def ago(when: story.Moved | story.Note | story.Written | story.Try) -> datetime:
+    def ago(when: _Dated) -> datetime:
         return moment(today, when.days, when.at)
 
     first, last = each.moves[0], each.moves[-1]
     applied = next((ago(move) for move in each.moves if move.stage == "applied"), None)
     tries = [answer for rehearsed in each.rehearsed for answer in rehearsed.tries]
-    times = [ago(when) for when in (*each.moves, *each.notes, *each.texts, *tries)]
+    told = (*each.moves, *each.notes, *each.texts, *each.emails, *tries)
+    times = [ago(when) for when in told]
     step, in_days = each.next_step or (None, 0)
     application = Application(
         id=uuid.uuid4(),
@@ -311,7 +327,8 @@ async def _put_on_board(
         for move in each.moves
     ]
     events += [happened("note", ago(note), text=note.text) for note in each.notes]
-    session.add_all(_as_interview(application, talk, today) for talk in each.talks)
+    invited = next((ago(move) for move in each.moves if move.stage == "interview"), None)
+    session.add_all(_as_interview(application, talk, today, invited) for talk in each.talks)
     for text in each.texts:
         at = ago(text)
         kind = "answer" if text.question else "letter"
@@ -330,6 +347,10 @@ async def _put_on_board(
         )
         if text.approved:
             events.append(happened(kind, at, text=text.question))
+    for mail in each.emails:
+        text = _as_email(application, mail, ago(mail))
+        session.add(text)
+        events.append(happened("email", ago(mail), text=happened_with(text)))
     if each.cv_on:
         at = moment(today, *each.cv_on)
         changes, steps = await _look_at_cv(session, application, each)
@@ -350,7 +371,24 @@ async def _put_on_board(
     return application
 
 
-def _as_interview(application: Application, talk: Talk, today: date) -> Interview:
+def _as_email(application: Application, mail: Mailed, at: datetime) -> ApplicationText:
+    return ApplicationText(
+        application_id=application.id,
+        kind="email",
+        purpose=mail.purpose,
+        subject=mail.subject,
+        recipient=asdict(Recipient(mail.to.name, mail.to.role, mail.to.email)),
+        status="draft",
+        body=mail.text,
+        sent_at=at,
+        created_at=at,
+        updated_at=at,
+    )
+
+
+def _as_interview(
+    application: Application, talk: Talk, today: date, invited: datetime | None
+) -> Interview:
     ahead = talk.days > 0
     day = soon(today, talk.days) if ahead else moment(today, -talk.days, talk.at).date()
     return Interview(
@@ -363,6 +401,7 @@ def _as_interview(application: Application, talk: Talk, today: date) -> Intervie
         place=talk.place,
         people=list(talk.people),
         notes=talk.notes,
+        created_at=invited,
     )
 
 

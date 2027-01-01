@@ -21,6 +21,7 @@ Share = Literal[
     "run_agent",
     "write_letter",
     "write_answer",
+    "write_email",
     "write_sentence",
     "suggest_cv",
     "prepare_interview",
@@ -49,6 +50,7 @@ DAILY_LIMITS: dict[Action, int] = {
     # Up to three questions each.
     "write_letter": 8,
     "write_answer": 12,
+    "write_email": 12,
     "write_sentence": 40,
     # Up to two questions each.
     "suggest_cv": 8,

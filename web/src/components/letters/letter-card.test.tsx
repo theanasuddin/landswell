@@ -33,7 +33,7 @@ vi.mock("@/lib/api/employers", () => ({ useEmployer: () => ({}) }));
 vi.mock("@/lib/api/undo", () => ({ useAddSkills: action, useUndoOnProfile: action }));
 
 const LETTER: WrittenText = {
-  id: "a", kind: "letter", question: null, max_chars: null, only_you: null, asks: null, story: null, earlier: null,
+  id: "a", kind: "letter", email: null, question: null, max_chars: null, only_you: null, asks: null, story: null, earlier: null,
   own_words: null, length: "usual", status: "draft", body: "The letter.",
   lines: [{ kind: "text", gap: false, sentences: [{ text: "The letter.", doubts: [], vouched: false, skills: [], habits: [], typos: [], kept: false, ad: [], profile: [] }] }],
   words: 2, chars: 11, checked: true, language: "en", in_doubt: 0, could_be_plainer: 0, misspelt: 0, advice: [], steps: [], made_by: "gpt-oss-120b on Cloudflare",
@@ -48,7 +48,7 @@ const card = () => <LetterCard application={{ id: "b", stage: "saved", job } as 
 
 function setTexts(changes: Partial<WrittenText> | null, more: Partial<WrittenTexts> = {}) {
   texts = {
-    letter: changes && { ...LETTER, ...changes }, better_writer: true, answers: [], can_write: true,
+    letter: changes && { ...LETTER, ...changes }, better_writer: true, answers: [], emails: [], emails_left: 12, emails_a_day: 12, can_write: true,
     letters_left: 7, letters_a_day: 8, answers_left: 12, answers_a_day: 12,
     suits: { tone: "formal", why: "A public employer reads it." }, usual_tone: "formal", has_own_tone: false,
     wishes: { say: [], pay: null, start: null, by_hand: null, most_pages: null, length: "usual" },

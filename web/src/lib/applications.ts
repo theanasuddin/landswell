@@ -1,4 +1,4 @@
-import type { Application, ApplicationEvent, FullProfile } from "@/lib/api/client";
+import type { Application, ApplicationEvent } from "@/lib/api/client";
 
 export type Stage = Application["stage"];
 export type Outcome = NonNullable<Application["outcome"]>;
@@ -122,22 +122,6 @@ export function followUpDay(now: Date, days = 10): string {
   return isoDay(day);
 }
 
-/** What to send an employer who hasn't answered, for the person to change as they like. */
-export function followUpMessage(
-  { job, applied_on }: Pick<Application, "job" | "applied_on">,
-  person: Pick<FullProfile, "full_name" | "phone"> | undefined,
-): { subject: string; body: string } {
-  const on = applied_on
-    ? ` on ${dayOf(applied_on).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}`
-    : "";
-  const body = [
-    "Hello,",
-    `I applied for the ${job.title} job at ${job.company.name}${on} and would like to ask how the hiring is going. I'm still interested, and happy to send anything else that would help.`,
-    ["Kind regards,", person?.full_name, person?.phone].filter(Boolean).join("\n"),
-  ];
-  return { subject: `My application for ${job.title}`, body: body.join("\n\n") };
-}
-
 // The board
 
 /** What a card on the board says about the CV, the letter and the answers, until the application is
@@ -202,11 +186,14 @@ const EVENT_TITLES: Record<Exclude<ApplicationEvent["kind"], "stage">, string> =
   letter: "Cover letter approved",
   answer: "Answer ready",
   cv: "CV ready",
+  email: "Email sent",
 };
 
 /** What happened, in the words of the person's own history. `before` is the move before it. */
 export function eventTitle(event: ApplicationEvent, before?: ApplicationEvent): string {
   if (event.kind === "note" && event.by_agent) return "Note from the agent";
+  // "Asked Neea Turunen about the job"
+  if (event.kind === "email" && event.text) return event.text;
   if (event.kind !== "stage") return EVENT_TITLES[event.kind];
   const stage = event.stage ?? "saved";
   if (event.outcome) return event.outcome === "no_answer" ? "Closed without an answer" : OUTCOME_LABELS[event.outcome];

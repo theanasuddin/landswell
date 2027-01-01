@@ -56,6 +56,8 @@ from landswell.sources.text import fold
 
 SAID = "Said about this job"
 ASKED = "The question"
+# What has happened with the application, for an email.
+SO_FAR = "So far"
 
 
 @dataclass(frozen=True)
@@ -129,6 +131,16 @@ class Grounds:
         lines = [line for line in redact((said or "").splitlines()) if line.strip()]
         own = [sentence for line in lines for sentence in sentences_of(line.strip())]
         return replace(self, own=(*self.own, *(Line(text, SAID) for text in own)))
+
+    def with_facts(self, lines: Iterable[Line]) -> Self:
+        """What holds on both sides, such as the day they applied. A model gets these apart from
+        the numbered lines."""
+        facts = tuple(lines)
+        return replace(
+            self,
+            whole_ad=(*self.whole_ad, *facts),
+            whole_profile=(*self.whole_profile, *facts),
+        )
 
     def with_question(self, asked: str | None) -> Self:
         """The employer's words too, but a model gets them apart from the ad. Other stories go

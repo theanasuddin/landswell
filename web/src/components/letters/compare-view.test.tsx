@@ -20,7 +20,7 @@ const sentence = (text: string, work: string[] = [], changes: Partial<CheckedSen
   profile: work.map((line) => ({ text: line, where: null })), ...changes,
 });
 const version = (paragraphs: CheckedSentence[], changes: Partial<WrittenText> = {}): WrittenText => ({
-  id: "a", kind: "letter", question: null, max_chars: null, only_you: null, asks: null, story: null, earlier: null,
+  id: "a", kind: "letter", email: null, question: null, max_chars: null, only_you: null, asks: null, story: null, earlier: null,
   own_words: null, length: "usual", status: "draft", body: "The letter.",
   lines: [
     { kind: "greeting", gap: false, sentences: [sentence("Dear team,")] },

@@ -51,7 +51,7 @@ export function TextEditor({
   return (
     <form onSubmit={submit} className="space-y-3">
       <Textarea
-        aria-label={kind === "letter" ? "Cover letter" : "Your answer"}
+        aria-label={{ letter: "Cover letter", answer: "Your answer", email: "Your email" }[kind]}
         lang={language}
         autoFocus
         value={draft}
@@ -60,7 +60,7 @@ export function TextEditor({
         onChange={(event) => setDraft(event.target.value)}
         className={cn(
           "text-[0.9375rem]! leading-[1.75]! field-sizing-content",
-          kind === "letter" ? "min-h-80 px-5! py-5!" : "min-h-28 px-4! py-3! sm:px-5! sm:py-4!",
+          kind !== "answer" ? "min-h-80 px-5! py-5!" : "min-h-28 px-4! py-3! sm:px-5! sm:py-4!",
         )}
       />
       <div className="flex flex-wrap items-center gap-2">
@@ -73,7 +73,7 @@ export function TextEditor({
         </Button>
         {hint ? <p className="text-xs text-fg-muted">{hint}</p> : null}
         <p className="ml-auto text-xs tabular-nums text-fg-muted">
-          {kind === "letter" ? countOf(countWords(draft), "word") : charsLabel(countChars(draft), maxChars)}
+          {kind !== "answer" ? countOf(countWords(draft), "word") : charsLabel(countChars(draft), maxChars)}
         </p>
       </div>
       <Problem error={error} />

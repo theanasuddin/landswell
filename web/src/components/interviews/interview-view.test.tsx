@@ -265,17 +265,10 @@ describe("looking back", () => {
     expect(api.POST.mock.calls[0]![1].body).toEqual({ question: "Do you like ferries?", for_them: false, asked: true });
   });
 
-  it("drafts a thank-you, and plans to look for an answer", async () => {
+  it("leads to a thank-you", () => {
     show({}, over);
-    press("Write a thank-you");
-    fireEvent.change(await screen.findByLabelText(/^Something you talked about/), { target: { value: "ferries" } });
-    const message = screen.getByLabelText<HTMLTextAreaElement>(/^Message/);
-    expect(message.value).toContain("Hello Petra,\n\nThank you for your time yesterday. I enjoyed talking about ferries.");
-    api.PATCH.mockReturnValue(answer(anApplication(over)));
-    api.POST.mockReturnValue(answer(anApplication(over)));
-    press("I've sent it");
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(api.PATCH.mock.calls[0]![1].body).toEqual({ next: { text: "See if they've answered", on: "2027-01-04" } });
-    expect(api.POST.mock.calls[0]![1].body).toEqual({ text: "Thanked them for the interview." });
+    expect(screen.getByRole("link", { name: "Write a thank-you" }).getAttribute("href")).toMatch(
+      /^\/applications\/[^/]+\?email=thanks#emails$/,
+    );
   });
 });

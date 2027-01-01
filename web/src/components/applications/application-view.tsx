@@ -15,6 +15,7 @@ import { ScoreMark } from "@/components/jobs/score";
 import { SendIt } from "@/components/jobs/send-it";
 import { AnswersCard } from "@/components/letters/answers-card";
 import { LetterCard } from "@/components/letters/letter-card";
+import { EmailsCard } from "@/components/outreach/emails-card";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Dotted } from "@/components/ui/dotted";
 import { LoadError } from "@/components/ui/load-error";
@@ -131,6 +132,7 @@ export function ApplicationView({ id }: { id: string }) {
               <LetterCard application={application} />
               <AnswersCard application={application} />
               <PackCard application={application} />
+              <EmailsCard application={application} />
             </div>
             <aside className="min-w-0 space-y-6">
               <NextStepCard application={application} />

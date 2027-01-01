@@ -15,6 +15,7 @@ from landswell.employers.notes import Topic as AboutThem
 from landswell.interviews.planned import Kind
 from landswell.interviews.topics import Topic
 from landswell.jobs.listing import Search
+from landswell.outreach.purposes import Purpose
 from landswell.typeset.ink import Ink
 
 MADE_UP = "{company} doesn't exist. This ad was written for the Landswell demo."
@@ -59,6 +60,28 @@ class Written:
     question: str | None = None
     max_chars: int | None = None
     approved: bool = True
+
+
+@dataclass(frozen=True)
+class Known:
+    """Somebody at an employer, and what Mira keeps about them."""
+
+    name: str
+    role: str
+    email: str | None = None
+    note: str | None = None
+
+
+@dataclass(frozen=True)
+class Mailed:
+    """An email she sent them."""
+
+    days: int
+    at: time
+    purpose: Purpose
+    to: Known
+    subject: str
+    text: str
 
 
 @dataclass(frozen=True)
@@ -125,6 +148,7 @@ class Progress:
     talks: tuple[Talk, ...] = ()
     rehearsed: tuple[Rehearsed, ...] = ()
     texts: tuple[Written, ...] = ()
+    emails: tuple[Mailed, ...] = ()
     wordings: tuple[Wording, ...] = ()
     # When she last looked at her CV for it.
     cv_on: tuple[int, time] | None = None
@@ -261,6 +285,17 @@ HER_WORDS: dict[str, str] = {
     HARBOURS.company: "I talked with one of their developers at a meetup in Tampere. She said that "
     "in summer a payment terminal wakes somebody up most weeks.",
 }
+# Whom she knows there. Those she has written to are on the list anyway.
+HER_PEOPLE: dict[str, tuple[Known, ...]] = {
+    HARBOURS.company: (
+        Known(
+            "Iida Koskela",
+            "backend developer",
+            "iida.koskela@kaarnavene.example",
+            "We talked at the meetup in Tampere. She said I could ask her anything about the job.",
+        ),
+    ),
+}
 
 WIND = Ad(
     title="Software Engineer, Data Platform",
@@ -294,6 +329,8 @@ What we offer
 - Hybrid work from our office in Sörnäinen
 - Four weeks of summer holiday that nobody calls you in
 - A wind chime. Everyone gets one.
+
+Questions about the job? Ask Helmi Rantala, who leads the team: helmi.rantala@tuulikello.example.
 """,
 )
 
@@ -517,7 +554,7 @@ Mira Lind"""),
         ),
         texts=(
             Written(5, _at(20, 10), """\
-Dear Tuulikello Energy team,
+Dear Helmi Rantala,
 
 You want to catch bad sensor readings before they reach a forecast. I wrote my thesis on finding \
 errors in sensor data with Python, and I'd like to do that where somebody waits for the numbers.
@@ -581,6 +618,19 @@ find one. I'd also like to work next to two meteorologists, because I have quest
                  place="Teams, the link is in Petra's email",
                  people=("Joonas Virta, works on the map", "Aino Salo, works on the map"),
                  notes="Have your editor open. You'll look at some code together."),
+        ),
+        emails=(
+            Mailed(4, _at(9, 20), "invitation",
+                   Known("Petra Niemi", "HR", "petra.niemi@pikkulokki.example"),
+                   "Technical interview, Python Developer", """\
+Hi Petra,
+
+Thank you, the technical interview suits me well. I'll be there.
+
+Should I have a project of my own open, or do you bring the code?
+
+Best wishes,
+Mira Lind"""),
         ),
         rehearsed=(
             Rehearsed("opening", "about yourself", tries=(

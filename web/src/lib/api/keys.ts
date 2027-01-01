@@ -49,6 +49,11 @@ export const employerJobsKey = (key: string) => [...jobsKey, "employer", key] as
 /** The letter and the answers of an application. */
 export const allTextsKey = ["texts"] as const;
 export const textsKey = (applicationId: string) => [...allTextsKey, applicationId] as const;
+/** Whom to write to about an application, and what for. Under it, because whatever moves the
+ * application changes what makes sense. */
+export const contactsKey = (applicationId: string) => [...applicationKey(applicationId), "contacts"] as const;
+/** The people at an employer that someone has written down. */
+export const peopleKey = (key: string) => [...employerKey(key), "people"] as const;
 /** What someone has for the interviews of an application. */
 export const preparationsKey = ["preparation"] as const;
 export const preparationKey = (applicationId: string) => [...preparationsKey, applicationId] as const;

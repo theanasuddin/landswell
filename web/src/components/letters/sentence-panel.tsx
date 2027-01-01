@@ -10,6 +10,7 @@ import { Problem } from "@/components/ui/problem";
 import type { CheckedSentence, SentenceDecision } from "@/lib/api/client";
 import type { TextActions } from "@/lib/api/texts";
 import { fromTheAd } from "@/lib/known-employers";
+import { hasHappened } from "@/lib/outreach";
 import { couldBePlainer, isInDoubt, isMisspelt, isOpen } from "@/lib/letters";
 
 function titleOf(sentence: CheckedSentence): string {
@@ -106,7 +107,14 @@ export function SentencePanel({
             from={doubt ? "Closest in what's known about them" : "Known about them"}
             lines={sentence.ad.filter((line) => !fromTheAd(line))}
           />
-          <SourceLines from={doubt ? "Closest on your profile" : "On your profile"} lines={sentence.profile} />
+          <SourceLines
+            from={doubt ? "Closest on your profile" : "On your profile"}
+            lines={sentence.profile.filter((line) => !hasHappened(line))}
+          />
+          <SourceLines
+            from="What has happened"
+            lines={sentence.profile.filter(hasHappened).map((line) => ({ ...line, where: null }))}
+          />
         </dl>
       ) : sentence.doubts.length || plainer || misspelt ? null : (
         <p className="text-fg-muted">Nothing in the ad or on your profile is close to this, and it claims nothing that needs it.</p>

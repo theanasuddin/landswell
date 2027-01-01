@@ -14,6 +14,7 @@ const NAMES: Record<Share["what"], string> = {
   run_agent: "Goals for the agent",
   write_letter: "Cover letters",
   write_answer: "Answers for application forms",
+  write_email: "Emails to employers",
   write_sentence: "Sentences rewritten",
   suggest_cv: "CVs adapted to a job",
   prepare_interview: "Interviews prepared",

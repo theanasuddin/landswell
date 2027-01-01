@@ -12,7 +12,7 @@ import re
 import time
 import uuid
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -51,6 +51,8 @@ from landswell.llm.router import (
     ask_for_text,
     first_free,
 )
+from landswell.outreach.instructions import for_an_email
+from landswell.outreach.purposes import Purpose
 from landswell.profile.shapes import StoryTopic
 from landswell.voice.tones import Opening
 from landswell.voice.voice import Voice
@@ -63,6 +65,7 @@ MAX_FIX_OUTPUT, MIN_FIX_OUTPUT = 1_600, 300
 ROUNDS = 2
 # A draft with fewer words isn't a letter, and another model gets a try.
 TOO_SHORT: Mapping[Length, int] = {"short": 45, "usual": 90, "page": 180}
+TOO_SHORT_FOR_AN_EMAIL = 15
 # An answer in a form, when the form doesn't say how long it can be, and at most.
 ANSWER_WORDS, MOST_ANSWER_WORDS, FEWEST_ANSWER_WORDS = 100, 160, 10
 # Spaces and commas included. It leaves some room, because models can't count.
@@ -156,6 +159,8 @@ class Writer:
         self._voice = voice
         self._system = system
         self._plan: Plan | None = None
+        # What has happened with the application, for an email.
+        self._so_far: tuple[Line, ...] = ()
         self._opens: Opening = "them"
         self._question: str | None = None
         self._ends = time.monotonic() + seconds
@@ -177,7 +182,9 @@ class Writer:
             await self._steps.done("Chose what goes in", plan.in_words)
         await self._steps.begin("draft", "Writing a first draft")
         try:
-            paragraphs, made_by = await self._draft(plan, length=length, opens=opens)
+            paragraphs, made_by = await self._draft(
+                self._instructions(plan, length=length, opens=opens), plan, TOO_SHORT[length]
+            )
         except NoModelAvailable:
             await self._steps.failed("No first draft", "Every model is busy right now.")
             raise
@@ -187,6 +194,33 @@ class Writer:
         voice = self._voice
         body = "\n\n".join([voice.hello(self.grounds.company), text, voice.bye(name)])
         return Written(body, self._named_in(text), made_by, self.steps, opens=opens)
+
+    async def email(
+        self, purpose: Purpose, so_far: Sequence[Line], *, hello: str, bye: str
+    ) -> Written:
+        """An email to the employer. `so_far` is what has happened with the application. Raises
+        NoModelAvailable when there's no draft."""
+        self._opens = "work"
+        self._so_far = tuple(so_far)
+        self.grounds = self.grounds.with_facts(so_far)
+        await self._steps.begin("read", "Reading the ad and your profile")
+        await self._steps.done("Read the ad and your profile", self._what_there_is())
+        # An email has no room for what they haven't done, nor for what the ad wants in a letter.
+        if plan := plan_for(self.grounds, "short"):
+            plan = replace(plan, gap=None, asked=())
+        self._plan = plan
+        await self._steps.begin("draft", "Writing the email")
+        system = for_an_email(purpose, self._voice, known=bool(self.grounds.notes))
+        try:
+            paragraphs, made_by = await self._draft(system, plan, TOO_SHORT_FOR_AN_EMAIL)
+        except NoModelAvailable:
+            await self._steps.failed("No email", "Every model is busy right now.")
+            raise
+        words = words_in(_joined(paragraphs))
+        await self._steps.done("Wrote the email", self._said(words), made_by=made_by)
+        text = _joined(await self._polished(paragraphs))
+        body = "\n\n".join(filter(None, [hello, text, bye]))
+        return Written(body, self._named_in(text), made_by, self.steps, opens=self._opens)
 
     async def answer(
         self, question: str, *, max_chars: int | None = None, aloud: bool = False
@@ -323,19 +357,17 @@ class Writer:
             user_id=self._user_id,
         )
 
-    async def _draft(
-        self, plan: Plan | None, *, length: Length, opens: Opening
-    ) -> tuple[_Paragraphs, str]:
+    async def _draft(self, system: str, plan: Plan | None, enough: int) -> tuple[_Paragraphs, str]:
+        """The first draft that has enough words, or else the first one there is."""
         models = self._writers
         best: tuple[_Paragraphs, str] | None = None
-        enough = TOO_SHORT[length]
         while models:
             try:
                 answer = await ask_for_text(
                     self._session,
                     self._settings,
                     "write_text",
-                    system=self._instructions(plan, length=length, opens=opens),
+                    system=system,
                     user=self._sources(plan),
                     max_output=MAX_OUTPUT,
                     min_output=MIN_OUTPUT,
@@ -426,6 +458,8 @@ class Writer:
         """The lines to write from. A letter has a plan too, which names the gap to talk about."""
         grounds = self.grounds
         parts = [f"QUESTION\n{self._question}"] if self._question else []
+        if self._so_far:
+            parts.append("SO FAR\n" + "\n".join(line.text for line in self._so_far))
         after_the_ad = _numbered(grounds.notes, len(grounds.ad) + 1)
         parts += [
             f"AD\n{_numbered(grounds.ad)}",
