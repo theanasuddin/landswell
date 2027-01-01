@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { CvChange } from "@/lib/api/client";
 
-import { keysOf, movedUp, paragraphsOf, settledWords, suggestionWords, sureOnes } from "./cv";
+import { keysOf, movedUp, paragraphsOf, settledWords, skillsIn, suggestionWords, sureOnes } from "./cv";
 
 function change(more: Partial<CvChange> = {}): CvChange {
   return {
@@ -31,6 +31,17 @@ describe("a suggestion", () => {
       from: "the third",
     });
     expect(movedUp({ before: [], after: ["New"] }).from).toBe("further down");
+  });
+});
+
+describe("skills in one text", () => {
+  it("come one by one, each once", () => {
+    expect(skillsIn("SQL, Python,\ndbt, sql, ", [])).toEqual(["SQL", "Python", "dbt"]);
+  });
+
+  it("keep a comma that belongs to the name", () => {
+    const known = ["CI, CD and tests", "SQL"];
+    expect(skillsIn("SQL, ci, cd and tests, Python", known)).toEqual(["SQL", "CI, CD and tests", "Python"]);
   });
 });
 

@@ -77,7 +77,7 @@ def _out(found: Pack) -> PackOut:
 
 @router.get("")
 async def read_pack(application: Mine, session: SessionDep) -> PackOut:
-    """What the ad asks for, what we'd send, and what they've picked."""
+    """What the ad wants, what we'd send, and what they've picked."""
     return _out(await pack.pack_for(session, application))
 
 

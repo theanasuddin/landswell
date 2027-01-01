@@ -9,12 +9,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from landswell.applications import board
 from landswell.cv import store as cvs
+from landswell.cv import versions
 from landswell.cv.document import compose
 from landswell.cv.wording import Headed, PaperLanguage, language_of
 from landswell.db import repositories
 from landswell.db.models import (
     Application,
     ApplicationText,
+    CvVersion,
     Document,
     Job,
     Preferences,
@@ -70,10 +72,23 @@ async def own_cv(session: AsyncSession, profile: Profile) -> CvPaper:
 
 async def cv_for(session: AsyncSession, application: Application) -> CvPaper:
     """With the changes for this job that were accepted."""
-    cv = (await cvs.look(session, application)).final
+    look = await cvs.look(session, application)
+    version = look.start.version
     job = await session.get_one(Job, application.job_id)
     profile = await session.get_one(Profile, application.user_id)
-    return CvPaper(cv, sender_of(profile), job.title, job.company_name)
+    return CvPaper(
+        look.final,
+        sender_of(profile),
+        job.title,
+        job.company_name,
+        version=version.name if version else None,
+    )
+
+
+async def version_for(session: AsyncSession, version: CvVersion) -> CvPaper:
+    """A version of their CV, for no job in particular."""
+    profile = await session.get_one(Profile, version.user_id)
+    return CvPaper((await versions.look(session, version)).final, sender_of(profile))
 
 
 async def advice_on(session: AsyncSession, user_id: uuid.UUID, length: float) -> Advice | None:

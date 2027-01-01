@@ -49,6 +49,8 @@ class CvPaper:
     # The job and the employer it's for, if it's for one.
     job: str = ""
     company: str = ""
+    # What they call the version it begins from, if it does.
+    version: str | None = None
 
     @property
     def headline(self) -> str:

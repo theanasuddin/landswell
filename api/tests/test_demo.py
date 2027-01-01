@@ -24,6 +24,7 @@ from landswell.db.models import (
     ApplicationCv,
     ApplicationEvent,
     ApplicationText,
+    CvVersion,
     DemoVisitor,
     Job,
     Profile,
@@ -344,6 +345,26 @@ async def test_her_cvs_say_how_they_were_made(visit: Visit) -> None:
             "1 says more than it does, so that one asks you.",
         ),
     }
+
+
+async def test_her_version_for_data_jobs(
+    app: FastAPI, visit: Visit, ids: dict[Opening, int]
+) -> None:
+    """She kept it from the CV for one, and the next one begins from it."""
+    mira = await visit()
+    [version] = (await mira.done("GET", "/cv-versions"))["items"]
+    assert (version["name"], version["used_by"]) == ("Data jobs", 0)
+    page = await mira.done("GET", f"/cv-versions/{version['id']}")
+    assert page["cv"]["headline"]["text"] == "Backend developer in Python and SQL"
+    assert version["changed"] == len(page["changes"]) > 2
+
+    saved = await mira.done("PUT", f"/jobs/{ids[PIPELINES]}/saved")
+    cv = await mira.done("GET", f"/applications/{saved['id']}/cv")
+    assert cv["start"]["version"] == version["id"]
+    assert cv["cv"]["headline"]["text"] == "Backend developer in Python and SQL"
+    async with app.state.sessionmaker() as session:
+        hers = await session.scalar(select(CvVersion).where(CvVersion.user_id == DEMO_PERSON))
+    assert hers and str(hers.id) != version["id"]
 
 
 async def test_what_the_story_claims(app: FastAPI, ids: dict[Opening, int]) -> None:

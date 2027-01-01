@@ -1057,12 +1057,39 @@ class ApplicationEvent(Base):
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class CvVersion(Base):
+    """A CV for one kind of work: "Data jobs". It's a list of changes to the profile, so whatever
+    someone corrects there is right in all of their versions."""
+
+    __tablename__ = "cv_versions"
+    __table_args__ = (Index("ix_cv_versions_user_id", "user_id"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey(f"{SCHEMA}.profiles.user_id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    # The kinds of work it's for, from landswell.reading.roles.
+    roles: Mapped[list[str]] = _text_list()
+    # From landswell.cv.changes.Change. All of them are accepted.
+    changes: Mapped[list[dict[str, Any]]] = _json_list()
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = _updated_at()
+
+
 class ApplicationCv(Base):
     """What to change on someone's CV for one job, and what they said to each change. The CV
     itself is put together from their profile whenever someone looks at it."""
 
     __tablename__ = "application_cvs"
-    __table_args__ = (CheckConstraint(_in_list("status", CV_STATUSES), name="status_known"),)
+    __table_args__ = (
+        CheckConstraint(_in_list("status", CV_STATUSES), name="status_known"),
+        Index("ix_application_cvs_version_id", "version_id"),
+    )
 
     application_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
@@ -1070,7 +1097,11 @@ class ApplicationCv(Base):
         primary_key=True,
     )
     status: Mapped[str] = mapped_column(Text, server_default=text("'ready'"), nullable=False)
-    # From landswell.cv.changes.Change.
+    # The version it began from. None is the profile.
+    version_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey(f"{SCHEMA}.cv_versions.id", ondelete="SET NULL")
+    )
+    # From landswell.cv.changes.Change. They're changes to what it began from.
     changes: Mapped[list[dict[str, Any]]] = _json_list()
     # How they were found, from landswell.core.steps.Step.
     steps: Mapped[list[dict[str, Any]]] = _json_list()

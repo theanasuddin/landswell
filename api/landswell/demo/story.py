@@ -158,6 +158,17 @@ class Progress:
 
 
 @dataclass(frozen=True)
+class KeptCv:
+    """A version of her CV, which she kept from the one for a job."""
+
+    name: str
+    roles: tuple[str, ...]
+    like: Ad
+    days: int
+    at: time
+
+
+@dataclass(frozen=True)
 class Paper:
     """One of her documents, and when she added it. scripts/demo_papers.py makes the files."""
 
@@ -761,6 +772,9 @@ SEARCHES = (
         _at(21, 5),
     ),
 )
+
+# She had sorted her CV for Tuulikello, and the next data job can begin from there.
+HER_VERSION = KeptCv("Data jobs", ("data_engineering", "analytics"), WIND, 4, _at(18, 40))
 
 PAPERS = (
     Paper("work.pdf", 20, _at(19, 15)),

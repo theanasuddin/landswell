@@ -10,12 +10,13 @@ type Options = { onSuccess?: () => void };
 const action = () => ({
   mutate: vi.fn<(said?: unknown, options?: Options) => void>(), reset: vi.fn(), isPending: false, error: null, variables: undefined,
 });
-const actions = { decide: action(), write: action(), leaveOut: action(), suggest: action(), acceptAll: action(), startOver: action() };
+const actions = { decide: action(), write: action(), leaveOut: action(), list: action(), suggest: action(), acceptAll: action(), startOver: action() };
 vi.mock("@/lib/api/models", () => ({ useModelChoices: () => ({}) }));
 vi.mock("@/lib/api/cvs", () => ({
   useDecideOnChange: () => actions.decide,
   useWriteByHand: () => actions.write,
   useLeaveOut: () => actions.leaveOut,
+  useListSkills: () => actions.list,
   useSuggestCv: () => actions.suggest,
   useAcceptAllChanges: () => actions.acceptAll,
   useStartCvOver: () => actions.startOver,
@@ -54,6 +55,7 @@ function cv(changes: CvChange[] = [], more: Partial<CvForJob> = {}, off: CvForJo
   const interests = { key: "own", heading: "Interests", lines: ["Old radios"], entries: [seat], ...on("Interests") };
   return {
     status: "ready",
+    start: { version: null, fitting: null, versions: [], roles: [] },
     cv: {
       headline: text("headline", "Data engineer"), summary: { text: "", change: null },
       skills: at("skills")?.after ?? ["Python", "SQL"], skills_change: at("skills")?.id ?? null,
@@ -78,7 +80,9 @@ function cv(changes: CvChange[] = [], more: Partial<CvForJob> = {}, off: CvForJo
   };
 }
 
-const sheet = (shown: CvForJob) => <CvSheet applicationId="a" cv={shown} profile={profile} />;
+const sheet = (shown: CvForJob) => (
+  <CvSheet of={{ application: "a" }} cv={shown} locked={shown.status === "writing"} profile={profile} />
+);
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 
 describe("CvSheet", () => {
@@ -130,6 +134,27 @@ describe("CvSheet", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Summary" }), { target: { value: "I build pipelines. " } });
     press("Save");
     expect(actions.write.mutate.mock.lastCall?.[0]).toEqual({ kind: "summary", line: "", text: "I build pipelines." });
+  });
+
+  it("takes the skills as a list to type in", () => {
+    render(sheet(cv()));
+    press("Edit the skills");
+    const field = screen.getByRole("textbox", { name: "Skills" });
+    expect((field as HTMLTextAreaElement).value).toBe("Python, SQL");
+    press("Save");
+    expect(actions.list.mutate).not.toHaveBeenCalled();
+    expect(screen.queryByRole("textbox")).toBeNull();
+
+    press("Edit the skills");
+    fireEvent.change(screen.getByRole("textbox", { name: "Skills" }), { target: { value: "dbt, SQL,, sql\nPython " } });
+    press("Save");
+    expect(actions.list.mutate.mock.lastCall?.[0]).toEqual(["dbt", "SQL", "Python"]);
+  });
+
+  it("names the version that a CV starts from", () => {
+    const start = { version: "v", fitting: "v", versions: [{ id: "v", name: "Data jobs" }], roles: [] };
+    render(<CvSheet of={{ application: "a" }} base="Data jobs" cv={cv([change("x")], { start })} profile={profile} />);
+    expect(screen.getByText(`In Data jobs: ${LINE} Suggested: ${NEW_LINE}`)).toBeTruthy();
   });
 
   it("does without a line or a project, and puts them back", () => {

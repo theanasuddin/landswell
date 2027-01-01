@@ -21,6 +21,10 @@ from landswell.api.schemas import (
     CvEntryIn,
     CvLengthOut,
     CvOut,
+    CvSkillsIn,
+    CvStartIn,
+    CvStartOut,
+    CvVersionNameOut,
     CvWordingIn,
     DiffPartOut,
     FullProfileOut,
@@ -41,6 +45,7 @@ from landswell.cv.changes import TEXTS, Change, diff
 from landswell.cv.document import language_written
 from landswell.cv.entries import put_on_cv
 from landswell.cv.noticed import notices
+from landswell.cv.starts import Start
 from landswell.cv.typos import correct
 from landswell.db import repositories
 from landswell.db.models import Application, Preferences
@@ -54,7 +59,7 @@ router = APIRouter(tags=["cvs"], responses=ERROR_RESPONSES)
 MOST_LEFT = 200
 
 
-def _change(change: Change) -> CvChangeOut:
+def change_out(change: Change) -> CvChangeOut:
     return CvChangeOut(
         id=change.id,
         kind=change.kind,
@@ -71,12 +76,22 @@ def _change(change: Change) -> CvChangeOut:
     )
 
 
+def _start(start: Start) -> CvStartOut:
+    return CvStartOut(
+        version=start.version.id if start.version else None,
+        fitting=start.fitting.id if start.fitting else None,
+        versions=[CvVersionNameOut.model_validate(each) for each in start.versions],
+        roles=list(start.work),
+    )
+
+
 async def _out(session: SessionDep, application: Application, found: store.Look) -> CvOut:
     row = found.row
     return CvOut(
         status=row.status if row else "none",  # type: ignore[arg-type]
+        start=_start(found.start),
         cv=CvDocumentOut.model_validate(found.marked),
-        changes=[_change(change) for change in found.changes],
+        changes=[change_out(change) for change in found.changes],
         open=found.count("open"),
         accepted=found.count("accepted"),
         skills_left_out=found.skills_left_out,
@@ -176,6 +191,23 @@ async def write_by_hand(body: CvWordingIn, application: MineToChange, session: S
     """A headline, a summary or a line in the person's own words, or a line less."""
     with in_plain_words():
         found = await store.write_by_hand(session, application, body.kind, body.line, body.text)
+    return await _out(session, application, found)
+
+
+@router.put("/applications/{application_id}/cv/skills", responses={**NONE, **NOT_NOW})
+async def list_skills(body: CvSkillsIn, application: MineToChange, session: SessionDep) -> CvOut:
+    """Which skills it names, in their order."""
+    with in_plain_words():
+        found = await store.list_skills(session, application, body.names)
+    return await _out(session, application, found)
+
+
+@router.put("/applications/{application_id}/cv/start", responses={**NONE, **NOT_NOW})
+async def begin_from(body: CvStartIn, application: MineToChange, session: SessionDep) -> CvOut:
+    """Begin from a version of their CV, or from their profile. What was changed for this job
+    stays on top of it."""
+    with in_plain_words():
+        found = await store.begin_from(session, application, body.version)
     return await _out(session, application, found)
 
 

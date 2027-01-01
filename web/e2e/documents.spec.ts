@@ -36,6 +36,27 @@ test("a visitor sends documents along", async ({ page }) => {
     await expect(about.getByRole("button", { name: "Edit: What you're proud of" })).toBeFocused();
   });
 
+  await test.step("a version of the CV for data jobs, and a job that starts from it", async () => {
+    await menu.getByRole("link", { name: "Documents" }).click();
+    await page.getByRole("link", { name: "Data jobs" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Data jobs" })).toBeVisible();
+    await page.getByRole("button", { name: "Edit the skills" }).click();
+    const skills = page.getByRole("textbox", { name: "Skills" });
+    await expect(skills).toHaveValue(/^Python, SQL/);
+    await skills.fill("SQL, Python, PostgreSQL");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("SQL, Python, PostgreSQL", { exact: true })).toBeVisible();
+
+    await menu.getByRole("link", { name: "Documents" }).click();
+    await page.getByRole("region", { name: "CVs from your profile" }).getByRole("link", { name: /^Backend Developer/ }).click();
+    const start = page.getByRole("group", { name: "Starts from" });
+    await start.getByText("Data jobs", { exact: true }).click();
+    await expect(page.getByRole("link", { name: "Open Data jobs" })).toBeVisible();
+    await expect(page.getByRole("article", { name: "Your CV for this job" })).toContainText("SQL, Python, PostgreSQL");
+    await start.getByText("Your profile", { exact: true }).click();
+    await expect(page.getByText("None of your versions is for this kind of job.")).toBeVisible();
+  });
+
   await test.step("everything for one job, with names that need no change", async () => {
     await menu.getByRole("link", { name: "Applications" }).click();
     await page.getByRole("link", { name: "Backend Developer (Python)" }).click();

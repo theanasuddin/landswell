@@ -6,7 +6,7 @@ skills, the points and the projects that answer the ad go there.
 
 import re
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from functools import cached_property
 
 from landswell.cv.changes import Change, key_of, new_id, place_of
@@ -47,9 +47,11 @@ class Asked:
     """The skills an ad asks for."""
 
     found: JobRequirements
+    # When it stands for many ads: the share of them that asks for each skill.
+    shares: Mapping[str, float] = field(default_factory=dict)
 
     @cached_property
-    def weights(self) -> Mapping[str, int]:
+    def weights(self) -> Mapping[str, float]:
         found = self.found
         # "AWS" on a CV answers an ad that only names EC2 and S3.
         weights = (
@@ -57,9 +59,13 @@ class Asked:
             | dict.fromkeys(with_wholes(found.nice_skills or []), NICE)
             | dict.fromkeys(with_wholes(found.must_skills or []), MUST)
         )
-        return {slug: weight for slug, weight in weights.items() if slug not in LINES_OF_WORK}
+        return {
+            slug: weight + self.shares.get(slug, 0)
+            for slug, weight in weights.items()
+            if slug not in LINES_OF_WORK
+        }
 
-    def weight(self, skills: Iterable[str]) -> int:
+    def weight(self, skills: Iterable[str]) -> float:
         return sum(self.weights.get(slug, 0) for slug in set(skills))
 
     def named_in(self, text: str) -> str:
@@ -124,6 +130,27 @@ def suggest(
     return [change for change in changes if place_of(change) not in taken]
 
 
+def orders_for(
+    asked: Asked, profile: Profile, parts: ProfileParts, settled: Sequence[Change]
+) -> list[Change]:
+    """What goes on top in a CV for a whole kind of work. `asked` is what such jobs ask for. It
+    only sorts, because nobody has looked at it yet: no new skills, and nothing goes."""
+    if not asked.weights:
+        return []
+    cv = compose(profile, parts, settled)
+    changes = [
+        *_skills_first(asked, parts, {}),
+        *_points_first(asked, cv),
+        *_projects_first(asked, cv),
+    ]
+    taken = {place_of(change) for change in settled}
+    return [
+        replace(change, state="accepted", why=None, ad=())
+        for change in changes
+        if place_of(change) not in taken
+    ]
+
+
 def those_asked_for(found: JobRequirements, names: Iterable[str]) -> tuple[str, ...]:
     """The skills on a CV that answer the ad, with what matters most first."""
     weights = _weights(Asked(found), names)
@@ -145,7 +172,7 @@ def _weights(asked: Asked, names: Iterable[str]) -> dict[str, float]:
 
 
 def _skills_first(
-    asked: Asked, parts: ProfileParts, new: Mapping[str, tuple[int, str]]
+    asked: Asked, parts: ProfileParts, new: Mapping[str, tuple[float, str]]
 ) -> Iterable[Change]:
     now = [skill.name for skill in parts.skills]
     if not now:
@@ -174,7 +201,7 @@ def _skills_first(
 
 def _not_listed(
     asked: Asked, person: Person, profile: Profile, parts: ProfileParts
-) -> dict[str, tuple[int, str]]:
+) -> dict[str, tuple[float, str]]:
     """Skills that the ad names, that someone has, and that aren't on their list: what each
     weighs, and how we know. Our names for them are English, so a CV in another language only
     gets those that are the same there."""
@@ -194,7 +221,7 @@ def _not_listed(
                 shown.setdefault(skill.slug, f"{where} shows it")
                 for slug in with_implied({skill.slug}):
                     behind.setdefault(slug, f"comes with {skill.name} at {where}")
-    new: dict[str, tuple[int, str]] = {}
+    new: dict[str, tuple[float, str]] = {}
     for slug, weight in sorted(asked.weights.items(), key=lambda each: -each[1]):
         if slug in listed or slug not in person.skills or slug not in known or weight < NICE:
             continue
@@ -207,7 +234,7 @@ def _not_listed(
 
 def _points_first(asked: Asked, cv: Cv) -> Iterable[Change]:
     """In each job and project, the point that answers the ad best goes to the top."""
-    moves: list[tuple[int, Change]] = []
+    moves: list[tuple[float, Change]] = []
     for section in cv.sections:
         if section.kind not in ("experience", "project", "volunteering"):
             continue
@@ -257,7 +284,7 @@ def _put_on(asked: Asked, cv: Cv, parts: ProfileParts) -> Iterable[Change]:
     shows."""
     on_it = [entry for section in cv.sections for entry in section.entries]
     shown = frozenset().union(*map(_skills_of, on_it))
-    found: list[tuple[int, Change]] = []
+    found: list[tuple[float, Change]] = []
     for item in parts.items:
         if is_on_cv(item) or key_of(item) in {entry.key for entry in on_it}:
             continue

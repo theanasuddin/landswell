@@ -9,14 +9,15 @@ import { Dotted } from "@/components/ui/dotted";
 import { Problem } from "@/components/ui/problem";
 import { useOnLeave } from "@/components/ui/use-on-leave";
 import type { CvChange, CvDocument, CvEntry, CvForJob, CvText, CvWording, Profile } from "@/lib/api/client";
-import { useLeaveOut, useWriteByHand } from "@/lib/api/cvs";
+import { useLeaveOut, useWriteByHand, type CvOf } from "@/lib/api/cvs";
 import { cn } from "@/lib/cn";
 import { changesById, keysOf, movedUp, paragraphsOf } from "@/lib/cv";
 import { designHref } from "@/lib/design";
 import { bareLink, contactLine } from "@/lib/paper";
 
 import { DiffText, NEW_CLASSES } from "./diff-text";
-import { PlaceContext, Spot, useLastSpot, usePlace } from "./place";
+import { onBase, OWN, PlaceContext, Spot, useLastSpot, usePlace } from "./place";
+import { SkillsEditor } from "./skills-editor";
 import { Settled, Suggestion } from "./suggestion";
 import { WordingEditor } from "./wording-editor";
 
@@ -73,8 +74,8 @@ function Wording({
   label: string;
   className?: string;
 }) {
-  const { applicationId, written, locked } = usePlace();
-  const write = useWriteByHand(applicationId);
+  const { of, written, locked } = usePlace();
+  const write = useWriteByHand(of);
   const change = useChange(id);
   const [editing, setEditing] = useState(false);
   // What it says on their profile.
@@ -144,6 +145,7 @@ function Wording({
 
 /** A change to the order of things. What it moves stands right below it. */
 function OrderNote({ id, what }: { id: string | null; what: string }) {
+  const place = usePlace();
   const change = useChange(id);
   if (!change) return null;
   const { first, from } = movedUp(change);
@@ -152,7 +154,7 @@ function OrderNote({ id, what }: { id: string | null; what: string }) {
       {change.state === "open" ? (
         <Suggestion change={change}>
           <p className="text-sm font-medium text-fg">
-            {what === "project" ? `${first} goes first.` : `The ${what} below goes first.`} On your profile it&apos;s {from}.
+            {what === "project" ? `${first} goes first.` : `The ${what} below goes first.`} {onBase(place)} it&apos;s {from}.
           </p>
         </Suggestion>
       ) : (
@@ -185,7 +187,6 @@ function Lines({ entry }: { entry: CvEntry }) {
   );
 }
 
-/** A job, a project or a degree. */
 function PlaceAndLink({ place, url }: Pick<CvEntry, "place" | "url">) {
   return (
     <Dotted className="text-sm text-fg-muted">
@@ -199,9 +200,10 @@ function PlaceAndLink({ place, url }: Pick<CvEntry, "place" | "url">) {
   );
 }
 
+/** A job, a project or a degree. */
 function Entry({ entry }: { entry: CvEntry }) {
-  const { applicationId, written } = usePlace();
-  const leaveOut = useLeaveOut(applicationId);
+  const { of, written } = usePlace();
+  const leaveOut = useLeaveOut(of);
   const change = useChange(entry.left_out ?? entry.put_on);
   const { title, place, when, url } = entry;
   // It isn't on their CV otherwise.
@@ -269,8 +271,9 @@ function Part({ title, language, children }: { title: string; language: string; 
 }
 
 function Skills({ cv, leftOut }: { cv: CvDocument; leftOut: number }) {
-  const { applicationId } = usePlace();
+  const { of, base } = usePlace();
   const change = useChange(cv.skills_change);
+  const [editing, setEditing] = useState(false);
   const open = change?.state === "open";
   const added = new Set(open ? change.after.filter((name) => !change.before.includes(name)) : []);
   const skills = (
@@ -283,27 +286,37 @@ function Skills({ cv, leftOut }: { cv: CvDocument; leftOut: number }) {
       ))}
     </p>
   );
+  if (editing) {
+    return (
+      <Part title={cv.skills_heading} language={cv.language}>
+        <Spot>
+          <SkillsEditor names={cv.skills} known={change?.before ?? cv.skills} onDone={() => setEditing(false)} />
+        </Spot>
+      </Part>
+    );
+  }
   return (
     <Part title={cv.skills_heading} language={cv.language}>
-      <Spot>
+      <Spot className={open ? undefined : ROW}>
         {open ? (
           <Suggestion change={change}>
             {skills}
             <p className="text-sm leading-relaxed text-fg-muted">
-              <span className="font-medium text-fg">Yours:</span> {change.before.join(", ")}
+              <span className="font-medium text-fg">{base === OWN ? "Yours" : base}:</span> {change.before.join(", ")}
             </p>
           </Suggestion>
         ) : (
           <>
-            {skills}
+            {cv.skills.length ? skills : <p className="text-fg-muted">No skills on this one</p>}
             {change ? <Settled change={change} /> : null}
+            <RowTool label="Edit the skills" icon={Pencil} onClick={() => setEditing(true)} />
           </>
         )}
       </Spot>
       {leftOut ? (
         <p className="text-sm text-fg-muted">
           {leftOut === 1 ? "One more isn't" : `${leftOut} more aren't`} on it, because{" "}
-          <Link href={`${designHref(applicationId)}#cv`} className="underline underline-offset-2 hover:text-fg">
+          <Link href={`${designHref("application" in of ? of.application : null)}#cv`} className="underline underline-offset-2 hover:text-fg">
             your design
           </Link>{" "}
           has the best {cv.skills.length}.
@@ -327,7 +340,6 @@ function ProfileSection({ section, language }: { section: Section; language: str
   );
 }
 
-/** Interests, references or something else with a heading of their own. */
 /** Something with a place and dates in one of them. It goes with its section. */
 function OwnEntry({ entry: { title, when, place, url, lines } }: { entry: CvEntry }) {
   return (
@@ -348,9 +360,10 @@ function OwnEntry({ entry: { title, when, place, url, lines } }: { entry: CvEntr
   );
 }
 
+/** Interests, references or something else with a heading of their own. */
 function OwnPart({ section, language }: { section: OwnSection; language: string }) {
-  const { applicationId, written } = usePlace();
-  const leaveOut = useLeaveOut(applicationId);
+  const { of, written } = usePlace();
+  const leaveOut = useLeaveOut(of);
   const { key, heading, lines, left_out, put_on } = section;
   const change = useChange(left_out ?? put_on);
 
@@ -393,8 +406,8 @@ function OwnPart({ section, language }: { section: OwnSection; language: string 
 
 /** What they keep off their CV, for the job that needs it after all. */
 function AlsoOnProfile({ things, onPut }: { things: CvDocument["not_on_it"]; onPut: (key: string) => void }) {
-  const { applicationId, locked } = usePlace();
-  const leaveOut = useLeaveOut(applicationId);
+  const { of, locked } = usePlace();
+  const leaveOut = useLeaveOut(of);
   const titleId = useId();
 
   function putOn(key: string) {
@@ -431,15 +444,21 @@ function AlsoOnProfile({ things, onPut }: { things: CvDocument["not_on_it"]; onP
   );
 }
 
-/** The CV for one job, with every change in its place. */
+/** The CV for one job, or a version for several, with every change in its place. */
 export function CvSheet({
-  applicationId,
+  of,
+  base = OWN,
   cv,
+  locked = false,
   profile,
   ref,
 }: {
-  applicationId: string;
-  cv: CvForJob;
+  of: CvOf;
+  /** The version that this one begins from, by its name. Otherwise it's their profile. */
+  base?: string;
+  cv: Pick<CvForJob, "cv" | "changes" | "skills_left_out">;
+  /** While someone looks for changes. */
+  locked?: boolean;
   profile: Profile;
   ref?: Ref<HTMLElement>;
 }) {
@@ -448,21 +467,22 @@ export function CvSheet({
   useOnLeave(() => setArriving(null));
   const place = useMemo(
     () => ({
-      applicationId,
+      of,
+      base,
       written: cv.cv.written,
       changes: changesById(cv),
-      locked: cv.status === "writing",
+      locked,
       last,
       arriving,
     }),
-    [applicationId, cv, last, arriving],
+    [of, base, cv, locked, last, arriving],
   );
-  const { headline, summary, skills, sections, languages, own_sections: own, language } = cv.cv;
+  const { headline, summary, skills, skills_change: skillsChange, sections, languages, own_sections: own, language } = cv.cv;
   return (
     <PlaceContext value={place}>
       <article
         ref={ref}
-        aria-label="Your CV for this job"
+        aria-label={"version" in of ? "This version of your CV" : "Your CV for this job"}
         className="space-y-7 rounded-lg bg-input px-5 py-7 text-[0.9375rem] leading-relaxed text-fg ring-1 ring-line [overflow-wrap:anywhere] sm:px-10 sm:py-10"
       >
         <header className="space-y-1">
@@ -480,7 +500,7 @@ export function CvSheet({
           <Dotted className="pt-1 text-sm text-fg-muted">{contactLine(profile)}</Dotted>
         </header>
         <Wording kind="summary" text={summary} label="Edit the summary" />
-        {skills.length ? <Skills cv={cv.cv} leftOut={cv.skills_left_out} /> : null}
+        {skills.length || skillsChange ? <Skills cv={cv.cv} leftOut={cv.skills_left_out} /> : null}
         {sections.map((section) => (
           <ProfileSection key={section.kind} section={section} language={language} />
         ))}

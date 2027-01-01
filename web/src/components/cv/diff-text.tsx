@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 
 import type { CvChange } from "@/lib/api/client";
 
+import { onBase, usePlace } from "./place";
+
 /** What's new has a shade behind it. Red and green would look like right and wrong. */
 export const NEW_CLASSES = "rounded-sm bg-fg/10 box-decoration-clone px-0.5 text-fg no-underline";
 
@@ -13,11 +15,12 @@ function PartOf({ kind, text }: CvChange["diff"][number]): ReactNode {
 /** Before and after in one text: what goes is struck out, and what comes is marked. */
 export function DiffText({ change: { diff, before, after } }: { change: CvChange }) {
   // Two texts with little in common are easier to read one after the other.
+  const place = usePlace();
   const apart = !diff.some(({ kind }) => kind === "same");
   return (
     <>
       <span className="sr-only">
-        {before.length ? `On your profile: ${before[0]} ` : ""}
+        {before.length ? `${onBase(place)}: ${before[0]} ` : ""}
         {after.length ? `Suggested: ${after[0]}` : "Suggested: leave it out."}
       </span>
       <span aria-hidden="true">

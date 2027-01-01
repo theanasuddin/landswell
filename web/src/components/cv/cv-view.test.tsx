@@ -17,6 +17,8 @@ vi.mock("@/lib/api/cvs", () => ({
   useCvLength: () => ({ data: undefined }),
   useDownloadCv: () => ({ mutate: vi.fn(), isPending: false, error: null }),
 }));
+vi.mock("@/components/cv-versions/starts-from", () => ({ StartsFrom: () => null }));
+vi.mock("@/components/cv-versions/keep-as-version", () => ({ KeepAsVersion: () => null }));
 const application = { id: "a", job: { title: "Data engineer", company: { name: "Tulva" } } } as ApplicationDetail;
 vi.mock("@/lib/api/applications", () => ({ useApplication: () => ({ data: application }) }));
 vi.mock("@/lib/api/queries", () => ({
@@ -27,6 +29,7 @@ vi.mock("@/lib/api/noticed", () => ({ useNotices: () => ({ data: { notices: [] }
 vi.mock("./cv-sheet", () => ({ CvSheet: () => null }));
 vi.mock("./suggestions-card", () => ({ SuggestionsCard: () => null }));
 
+const start: CvForJob["start"] = { version: null, fitting: null, versions: [], roles: [] };
 const says = (data: unknown) => Promise.resolve({ data, response: { ok: true, status: 200 } });
 const view = (client: QueryClient) => (
   <QueryClientProvider client={client}>
@@ -39,7 +42,7 @@ afterEach(cleanup);
 
 describe("what the profile doesn't show", () => {
   it("can be added from here, one of several where the ad would take either", async () => {
-    said.cv = { status: "ready", open: 0, accepted: 0, gaps: [["Apache Kafka", "RabbitMQ"], ["Data quality"]] };
+    said.cv = { start, status: "ready", open: 0, accepted: 0, gaps: [["Apache Kafka", "RabbitMQ"], ["Data quality"]] };
     const client = new QueryClient();
     const { rerender } = render(view(client));
     const card = within(screen.getByRole("region", { name: "What your profile doesn't show" }));
@@ -58,7 +61,7 @@ describe("what the profile doesn't show", () => {
   });
 
   it("isn't there when nothing is missing", () => {
-    said.cv = { status: "ready", open: 0, accepted: 0, gaps: [] };
+    said.cv = { start, status: "ready", open: 0, accepted: 0, gaps: [] };
     render(view(new QueryClient()));
     expect(screen.queryByRole("region", { name: "What your profile doesn't show" })).toBeNull();
   });

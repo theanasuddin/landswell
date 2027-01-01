@@ -177,17 +177,18 @@ def compose(
 
     Its headings are in the language of the rest, or in the one that someone chose. `called` has
     what they'd rather call a part of it."""
-    placed = _Changes(changes, marked=marked)
+    placed = ByPlace(changes, marked=marked)
     sections = [
         _section(kind, [item for item in parts.items if item.kind == kind], placed)
         for kind in kinds_in_order(parts, today or date.today())
     ]
-    skills = placed.of("skills")
+    names = [skill.name for skill in parts.skills]
+    skills = placed.order("skills", names)
     written = language_written(profile, parts)
     cv = Cv(
         headline=placed.text("headline", profile.headline),
         summary=placed.text("summary", profile.summary),
-        skills=_skills([skill.name for skill in parts.skills], skills),
+        skills=skills_after(names, skills),
         skills_change=placed.mark(skills),
         sections=tuple(section for section in sections if section.entries),
         speaks=tuple((spoken.code, spoken.level) for spoken in parts.languages),
@@ -235,8 +236,8 @@ def in_language(
     )
 
 
-class _Changes:
-    """The changes by their place."""
+class ByPlace:
+    """Changes by what they change. `marked` has those that are still open as well."""
 
     def __init__(self, changes: Iterable[Change], *, marked: bool) -> None:
         self.marked = marked
@@ -247,6 +248,20 @@ class _Changes:
         """The change that has its place there, unless they said no to it."""
         change = self._at.get((kind, where))
         return change if change and (self.marked or change.state in self._used) else None
+
+    def order(
+        self, kind: ChangeKind, texts: Sequence[str], where: str | None = None
+    ) -> Change | None:
+        """An order for these texts. An open one that they're in already has nothing to ask."""
+        change = self.of(kind, where)
+        if change is None or change.state != "open":
+            return change
+        after = (
+            skills_after(texts, change)
+            if kind == "skills"
+            else sorted(texts, key=lambda text: place_in(change.after, text))
+        )
+        return None if list(after) == list(texts) else change
 
     def mark(self, change: Change | None) -> str | None:
         return change.id if change and self.marked else None
@@ -264,6 +279,9 @@ class _Changes:
     def text(self, kind: ChangeKind, now: str | None) -> CvText:
         now = (now or "").strip()
         change = self.of(kind, now if kind == "line" else None)
+        if change and change.state == "open" and change.text == now:
+            # It says so already.
+            change = None
         used = change if self.is_used(change) else None
         return CvText(used.text if used else now, self.mark(change))
 
@@ -283,24 +301,25 @@ def kinds_in_order(parts: ProfileParts, today: date) -> Sequence[ItemKind]:
     return kinds
 
 
-def _section(kind: ItemKind, items: Sequence[ProfileItem], changes: _Changes) -> CvSection:
-    order = changes.of("projects") if kind == "project" else None
+def _section(kind: ItemKind, items: Sequence[ProfileItem], changes: ByPlace) -> CvSection:
     items = [item for item in items if changes.takes(key_of(item), on_cv=is_on_cv(item))]
+    titles = [item.title for item in items]
+    order = changes.order("projects", titles) if kind == "project" else None
     entries = [_entry(item, changes) for item in items]
     if order and changes.is_used(order):
-        entries.sort(key=lambda entry: _place_in(order.after, entry.title))
+        entries.sort(key=lambda entry: place_in(order.after, entry.title))
     return CvSection(kind, "", tuple(entries), changes.mark(order))
 
 
-def _entry(item: ProfileItem, changes: _Changes) -> CvEntry:
+def _entry(item: ProfileItem, changes: ByPlace) -> CvEntry:
     key, on_cv = key_of(item), is_on_cv(item)
     texts = list(item.highlights)
     left_out = changes.of("left_out", key) if on_cv else None
     # Then nobody needs to decide about its lines any more.
     is_gone = left_out is not None and left_out.state == "accepted"
-    order = None if is_gone else changes.of("points", key)
+    order = None if is_gone else changes.order("points", texts, key)
     if order and changes.is_used(order):
-        texts.sort(key=lambda text: _place_in(order.after, text))
+        texts.sort(key=lambda text: place_in(order.after, text))
     lines = [CvText(text) if is_gone else changes.text("line", text) for text in texts]
     return CvEntry(
         key=key,
@@ -323,7 +342,7 @@ def is_on_cv(item: ProfileItem) -> bool:
 
 
 def _own_sections(
-    stored: Iterable[Mapping[str, Any]], changes: _Changes
+    stored: Iterable[Mapping[str, Any]], changes: ByPlace
 ) -> tuple[CvOwnSection, ...]:
     found: list[CvOwnSection] = []
     for each in stored:
@@ -364,7 +383,7 @@ def _own_entry(key: str, stored: Mapping[str, Any]) -> CvEntry:
     )
 
 
-def _not_on_it(profile: Profile, parts: ProfileParts, changes: _Changes) -> Iterable[NotOnIt]:
+def _not_on_it(profile: Profile, parts: ProfileParts, changes: ByPlace) -> Iterable[NotOnIt]:
     """In the order they have on the profile."""
     every = [(key_of(item), item.title, is_on_cv(item)) for item in parts.items]
     every += [
@@ -377,16 +396,18 @@ def _not_on_it(profile: Profile, parts: ProfileParts, changes: _Changes) -> Iter
             yield NotOnIt(key, name)
 
 
-def _skills(now: Sequence[str], change: Change | None) -> tuple[str, ...]:
-    """In the new order, with the new ones. Those that came to the profile later go last."""
+def skills_after(now: Sequence[str], change: Change | None) -> tuple[str, ...]:
+    """In the new order, with the new ones and without those it leaves out. What came to the
+    profile later goes last."""
     if change is None or change.state == "skipped":
         return tuple(now)
     new = set(change.after) - set(change.before)
     first = [name for name in change.after if name in new or name in now]
-    return tuple(dict.fromkeys([*first, *now]))
+    later = [name for name in now if name not in change.before]
+    return tuple(dict.fromkeys([*first, *later]))
 
 
-def _place_in(order: Sequence[str], text: str) -> int:
+def place_in(order: Sequence[str], text: str) -> int:
     return order.index(text) if text in order else len(order)
 
 

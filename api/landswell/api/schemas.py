@@ -76,6 +76,7 @@ from landswell.profile.shapes import (
 )
 from landswell.reading.language_names import LanguageCode
 from landswell.reading.people import MOST_CONTACTS
+from landswell.reading.roles import ROLES
 from landswell.typeset.advice import Advice
 from landswell.typeset.design import (
     Choices,
@@ -2299,10 +2300,30 @@ class CvDocumentOut(BaseModel):
     language: PaperLanguage
 
 
+class CvVersionNameOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+
+
+class CvStartOut(BaseModel):
+    """What the CV for a job begins from."""
+
+    # None is their profile.
+    version: uuid.UUID | None
+    # The version that's for this kind of work, whether it begins from that one or not.
+    fitting: uuid.UUID | None
+    versions: list[CvVersionNameOut]
+    # The kinds of work the job is, from the ones that a version can be for.
+    roles: list[str]
+
+
 class CvOut(BaseModel):
     """The CV for one job, with what to change on it."""
 
     status: Literal["none", "writing", "ready"]
+    start: CvStartOut
     # As it'd be with everything that isn't skipped.
     cv: CvDocumentOut
     # From the top of the CV to the bottom.
@@ -2325,6 +2346,41 @@ class CvOut(BaseModel):
     left: int
     a_day: int
     updated_at: datetime | None
+
+
+class KindOfWorkOut(BaseModel):
+    """What a version can be for."""
+
+    value: str
+    label: str
+
+
+class CvVersionOut(BaseModel):
+    """A CV for one kind of work, in a list of them."""
+
+    id: uuid.UUID
+    name: str
+    roles: list[str]
+    # How many things in it aren't the way they are on the profile.
+    changed: int
+    # How many applications begin from it.
+    used_by: int
+    updated_at: datetime
+
+
+class CvVersionsOut(BaseModel):
+    items: list[CvVersionOut]
+    at_most: int
+    # Every kind of work, those close to the jobs they look for first.
+    work: list[KindOfWorkOut]
+
+
+class CvVersionPageOut(CvVersionOut):
+    """One of them, with every change in its place."""
+
+    cv: CvDocumentOut
+    changes: list[CvChangeOut]
+    skills_left_out: int
 
 
 class NoticeOut(BaseModel):
@@ -2425,6 +2481,8 @@ class PaperIn(BaseModel):
     # The CV or the letter for this job. Without it, their profile or the letter they worked on
     # last.
     application: uuid.UUID | None = None
+    # A version of their CV instead.
+    version: uuid.UUID | None = None
 
 
 class PreviewIn(PaperIn):
@@ -2509,6 +2567,44 @@ class CvWordingIn(BaseModel):
 
 class CvEntryIn(BaseModel):
     left_out: bool
+
+
+class CvSkillsIn(BaseModel):
+    """The skills a CV names, in their order."""
+
+    names: list[SkillName] = Field(max_length=100)
+
+    @field_validator("names")
+    @classmethod
+    def each_once(cls, names: list[str]) -> list[str]:
+        once: dict[str, str] = {}
+        for name in names:
+            once.setdefault(name.casefold(), name)
+        return list(once.values())
+
+
+class CvStartIn(BaseModel):
+    # None for their profile.
+    version: uuid.UUID | None
+
+
+def _known_work(role: str) -> str:
+    if role not in ROLES:
+        raise ValueError("That isn't a kind of work we know.")
+    return role
+
+
+Work = Annotated[str, AfterValidator(_known_work)]
+
+
+class CvVersionIn(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+    roles: list[Work] = Field(default_factory=list, max_length=12)
+
+
+class CvVersionNewIn(CvVersionIn):
+    # The application whose CV it's like. Without one, it's their profile, sorted for these jobs.
+    application: uuid.UUID | None = None
 
 
 class CvEntriesIn(CvEntryIn):

@@ -91,6 +91,9 @@ order of the parts and what their headings say, and a preview of your own CV fol
 Download a PDF, a Word file or the LaTeX itself. The file has a name you can send as it is, such as
 `Mira-Lind-CV-Kaarnavene-Labs.pdf`.
 
+If you apply for two kinds of work, keep a version of your CV for each. The CV for a job you save starts
+from the version for that kind of work, and a new job on your profile is in all of them.
+
 When your CV is too long for the pages you want, Landswell says what could go and why. It shows what an
 employer's system reads in the file, lists what a recruiter would miss in it, and finds typos. If your
 profile is in Finnish, Swedish or German, so are the headings and dates.
@@ -211,6 +214,7 @@ waits. [The architecture](docs/architecture.md) explains each part, and
 25. [Landswell writes the emails, and people send them](docs/decisions/0025-emails-the-person-sends.md)
 26. [Rules read an employer's form, and a model answers what's picked](docs/decisions/0026-a-whole-form-at-once.md)
 27. [What stands around a letter comes from the person](docs/decisions/0027-what-stands-around-a-letter.md)
+28. [A version of a CV is a list of changes to the profile](docs/decisions/0028-several-versions-of-a-cv.md)
 
 </details>
 

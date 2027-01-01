@@ -18,11 +18,15 @@ vi.mock("@/lib/api/applications", () => ({ useApplication: () => ({ data: applic
 vi.mock("@/lib/api/queries", () => ({ useMe: () => ({ data: { profile: { full_name: "Mira Lind" } } }) }));
 vi.mock("@/lib/api/noticed", () => ({ useNotices: () => ({ data: { notices: [] } }) }));
 vi.mock("@/lib/api/undo", () => ({ useAddSkills: () => ({}), useUndoOnProfile: () => ({}) }));
+vi.mock("@/components/cv-versions/starts-from", () => ({ StartsFrom: () => null }));
+vi.mock("@/components/cv-versions/keep-as-version", () => ({ KeepAsVersion: () => null }));
 vi.mock("./cv-sheet", () => ({ CvSheet: () => null }));
 vi.mock("./suggestions-card", () => ({ SuggestionsCard: () => null }));
 
 beforeEach(() => {
-  said.cv = { status: "ready", open: 0, accepted: 2, gaps: [] };
+  said.cv = {
+    start: { version: null, fitting: null, versions: [], roles: [] }, status: "ready", open: 0, accepted: 2, gaps: [],
+  };
   said.length = undefined;
   useCvLength.mockReset();
   useCvLength.mockImplementation(() => ({ data: said.length }));

@@ -10,11 +10,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { ApplicationDetail, CvForJob } from "@/lib/api/client";
 import { useCv, useCvLength } from "@/lib/api/cvs";
 import { changesLabel, suggestionsLabel } from "@/lib/cv";
+import { startOf } from "@/lib/cv-versions";
 import { inPages } from "@/lib/design";
 
 import { CvExports } from "./cv-exports";
 
-function Standing({ cv: { status, open, accepted }, pages }: { cv: CvForJob; pages?: number }) {
+function Standing({ cv: { status, open, accepted, start }, pages }: { cv: CvForJob; pages?: number }) {
+  const version = startOf(start);
   if (status === "writing") {
     return (
       <span className="flex items-start gap-2">
@@ -25,6 +27,7 @@ function Standing({ cv: { status, open, accepted }, pages }: { cv: CvForJob; pag
   }
   if (open) return `${suggestionsLabel(open)}. Your profile stays as it is.`;
   if (accepted) return `Ready with ${changesLabel(accepted)}${pages ? `, on ${inPages(pages)}` : ""}.`;
+  if (version) return `Starts from ${version.name}, a version of your CV.`;
   return "Your profile as a CV, with what this job asks for on top.";
 }
 

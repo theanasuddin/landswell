@@ -3,10 +3,13 @@
 import { FileUser } from "lucide-react";
 import Link from "next/link";
 
+import { NewVersion } from "@/components/cv-versions/new-version";
+import { VersionRow } from "@/components/cv-versions/version-row";
 import { NoticedLink } from "@/components/profile/noticed-link";
 import { Dotted } from "@/components/ui/dotted";
 import { useApplications } from "@/lib/api/applications";
 import type { Application, CvStanding } from "@/lib/api/client";
+import { useCvVersions } from "@/lib/api/cv-versions";
 import { useDownloadCv } from "@/lib/api/cvs";
 import { useProfile } from "@/lib/api/queries";
 import { postedPhrase } from "@/lib/jobs";
@@ -25,10 +28,12 @@ function Standing({ cv: { state, at } }: { cv: CvStanding }) {
   );
 }
 
-/** What someone's profile says as a CV, in general and for the jobs they got it ready for. */
+/** What someone's profile says as a CV: in general, for a kind of work, and for the jobs they got
+ * it ready for. */
 export function CvList() {
   const { data: applications } = useApplications();
   const { data: profile } = useProfile();
+  const { data: known } = useCvVersions();
   const download = useDownloadCv(null);
   if (!applications || !profile || !(profile.items.length || profile.skills.length)) return null;
   const cvs = applications.items
@@ -37,9 +42,12 @@ export function CvList() {
 
   return (
     <section aria-labelledby="job-cvs-title" className="space-y-3">
-      <h2 id="job-cvs-title" className="text-lg font-semibold text-fg">
-        CVs from your profile
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 id="job-cvs-title" className="text-lg font-semibold text-fg">
+          CVs from your profile
+        </h2>
+        {known ? <NewVersion known={known} /> : null}
+      </div>
       <ul className="space-y-3">
         <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl bg-surface/50 p-4 ring-1 ring-line md:px-5">
           <div className="flex min-w-0 items-start gap-4">
@@ -53,6 +61,7 @@ export function CvList() {
             <NoticedLink />
           </FileButtons>
         </li>
+        {known?.items.map((version) => <VersionRow key={version.id} version={version} known={known} />)}
         {cvs.map(({ id, job, cv }) => (
           <li
             key={id}

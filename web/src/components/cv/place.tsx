@@ -3,11 +3,17 @@
 import { createContext, useContext, useEffect, useRef, type ReactNode, type RefObject } from "react";
 
 import type { CvChange } from "@/lib/api/client";
+import type { CvOf } from "@/lib/api/cvs";
 import { cn } from "@/lib/cn";
 import { goTo } from "@/lib/go-to";
 
+/** What a CV begins from when it isn't a version. */
+export const OWN = "your profile";
+
 type Place = {
-  applicationId: string;
+  of: CvOf;
+  /** What the changes are changes to: their profile, or a version by its name. */
+  base: string;
   /** What they wrote their CV in, so that it's read out in that language. */
   written: string;
   changes: Map<string, CvChange>;
@@ -20,6 +26,11 @@ type Place = {
 };
 
 export const PlaceContext = createContext<Place | null>(null);
+
+/** "On your profile", or "In Data jobs". */
+export function onBase({ base }: Pick<Place, "base">): string {
+  return base === OWN ? "On your profile" : `In ${base}`;
+}
 
 /** What every part of a CV needs to know about the whole. */
 export function usePlace(): Place {

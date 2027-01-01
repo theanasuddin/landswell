@@ -178,6 +178,11 @@ export type CvEntry = Schemas["CvEntryOut"];
 export type CvText = Schemas["CvTextOut"];
 export type CvChange = Schemas["CvChangeOut"];
 export type CvWording = Schemas["CvWordingIn"];
+/** A CV for one kind of work. */
+export type CvVersion = Schemas["CvVersionOut"];
+export type CvVersions = Schemas["CvVersionsOut"];
+export type CvVersionPage = Schemas["CvVersionPageOut"];
+export type CvVersionInput = Schemas["CvVersionIn"];
 /** How far the CV for an application is. */
 export type CvStanding = Schemas["CvStandingOut"];
 /** How someone's CV and letters look, and what there is to choose from. */

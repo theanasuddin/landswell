@@ -70,6 +70,10 @@ export const cvKey = (applicationId: string) => [...cvsKey, applicationId] as co
 /** How many pages each of them takes. That changes with the design, too. */
 export const cvLengthsKey = [...cvsKey, "length"] as const;
 export const cvLengthKey = (applicationId: string) => [...cvLengthsKey, applicationId] as const;
+/** The versions someone keeps. They change with the profile as well. */
+export const cvVersionsKey = [...cvsKey, "versions"] as const;
+export const cvVersionKey = (id: string) => [...cvsKey, "version", id] as const;
+export const cvVersionLengthKey = (id: string) => [...cvLengthsKey, "version", id] as const;
 /** What people notice in the one for any job. */
 export const noticesKey = [...cvsKey, "noticed"] as const;
 export const designKey = ["design"] as const;

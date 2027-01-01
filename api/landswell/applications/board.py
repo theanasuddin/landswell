@@ -13,6 +13,7 @@ from sqlalchemy import delete, exists, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from landswell.cv.starts import stay_with_it
 from landswell.db.models import (
     Application,
     ApplicationCv,
@@ -127,6 +128,8 @@ async def move(
     came_from = application.stage
     corrected = await _write_down_move(session, application, stage, outcome, by_agent=by_agent)
     application.stage, application.outcome = stage, outcome
+    if came_from == "saved":
+        await stay_with_it(session, application)
     if stage == "applied" and not (application.applied_on and (corrected or came_from != "saved")):
         application.applied_on = today
     passed = application.next_on is not None and application.next_on < today

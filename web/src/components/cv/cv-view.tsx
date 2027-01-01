@@ -2,8 +2,10 @@
 
 import { ArrowLeft, Plus } from "lucide-react";
 import Link from "next/link";
-import { Fragment, useId, useRef } from "react";
+import { Fragment, useId, useMemo, useRef } from "react";
 
+import { KeepAsVersion } from "@/components/cv-versions/keep-as-version";
+import { StartsFrom } from "@/components/cv-versions/starts-from";
 import { useAddingSkills } from "@/components/profile/use-adding-skills";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -14,6 +16,7 @@ import { useApplication } from "@/lib/api/applications";
 import type { ApplicationDetail, CvForJob } from "@/lib/api/client";
 import { useCv, useCvLength } from "@/lib/api/cvs";
 import { useMe } from "@/lib/api/queries";
+import { startOf } from "@/lib/cv-versions";
 import { inPages } from "@/lib/design";
 
 import { CvExports } from "./cv-exports";
@@ -101,6 +104,7 @@ export function CvView({ applicationId }: { applicationId: string }) {
   const cv = useCv(applicationId);
   const me = useMe();
   const sheet = useRef<HTMLElement>(null);
+  const of = useMemo(() => ({ application: applicationId }), [applicationId]);
   const queries = [application, cv, me];
   const error = queries.find((query) => query.error)?.error;
 
@@ -132,11 +136,20 @@ export function CvView({ applicationId }: { applicationId: string }) {
           </header>
           <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
             <div className="min-w-0 space-y-6">
+              <StartsFrom applicationId={applicationId} cv={cv.data} />
               <SuggestionsCard applicationId={applicationId} cv={cv.data} onShowFirst={showFirst} />
-              <CvSheet ref={sheet} applicationId={applicationId} cv={cv.data} profile={me.data.profile} />
+              <CvSheet
+                ref={sheet}
+                of={of}
+                base={startOf(cv.data.start)?.name}
+                cv={cv.data}
+                locked={cv.data.status === "writing"}
+                profile={me.data.profile}
+              />
             </div>
             <aside className="min-w-0 space-y-6 xl:sticky xl:top-8">
               <TakeIt application={application.data} cv={cv.data} />
+              <KeepAsVersion applicationId={applicationId} cv={cv.data} />
               <Gaps gaps={cv.data.gaps} />
             </aside>
           </div>

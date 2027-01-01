@@ -571,8 +571,8 @@ Someone who asks for suggestions gets them like this (`cv/tailor.py`):
    lists PostgreSQL, but not here. Did you use it here too?"
 
 `cv/store.py` keeps it all, and like a letter, the work goes on when the page is closed. What someone
-accepted or skipped stays when they look again. A line is known by what it says on the profile, so
-when it's edited there, a change to it has no place any more and isn't shown.
+accepted or skipped stays when they look again. A line is known by what it says on the profile or in the
+version, so when it's edited on the profile, a change to it has no place any more and isn't shown.
 
 The page at `/applications/[id]/cv` shows the CV with every change in its place. The files have only
 what was accepted. Both come from the same function, so they can't say different things.
@@ -582,6 +582,28 @@ as a CV.
 
 A CV that isn't in English only gets the changes from `rules.py`, because a model would write its lines
 in English (decision 13).
+
+Someone who applies for several kinds of work can keep a version of their CV for each
+([decision 28](decisions/0028-several-versions-of-a-cv.md)). A version is a list of changes to the profile, too, and
+the changes for a job go on top of it:
+
+```mermaid
+flowchart LR
+  profile[Profile] --> data[Version: data jobs] --> one[CV for one data job]
+  profile --> backend[Version: backend jobs] --> two[CV for one backend job]
+  profile --> three[CV for any other job]
+```
+
+| File in `cv/` | What's in it |
+| --- | --- |
+| `versions.py` | the versions someone keeps: making, changing and deleting them, and what a kind of work asks for most |
+| `starts.py` | which version the CV for a job starts from |
+| `layers.py` | a profile with a list of changes in it, two lists in one, and changes that follow their line |
+| `by_hand.py` | what people change themselves, on a version and on the CV for a job |
+
+`cv_versions` has the versions, and `application_cvs.version_id` says where a CV starts. A saved job without a
+row of its own starts from the version for its kind of work. When it leaves "Saved", it gets a row, so that a
+version made later doesn't change what went out.
 
 `GET /profile/cv/noticed` says what a recruiter would miss in the CV, or stumble over
 (`cv/noticed.py`). Only rules look at it, and each finding names the field on the profile page where it

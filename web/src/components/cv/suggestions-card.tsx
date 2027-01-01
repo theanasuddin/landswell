@@ -43,11 +43,11 @@ function whereItStands(cv: CvForJob): { title: ReactNode; text: string } {
       text: "The file has what you see below. You can still change any line of it.",
     };
   }
-  if (changes.length) return { title: "Nothing changed", text: "You kept everything the way it is on your profile." };
+  if (changes.length) return { title: "Nothing changed", text: "You kept everything the way it was." };
   if (problem) {
     return { title: "No suggestions yet", text: "The order of things is fine as it is. New wordings are still to come." };
   }
-  return { title: "Nothing to change", text: "Your profile already puts what this job asks for first." };
+  return { title: "Nothing to change", text: "What this job asks for comes first already." };
 }
 
 /** Looking for what to change on the CV, how it went, and what's still to decide. */
@@ -218,7 +218,7 @@ export function SuggestionsCard({
           if (!next) startOver.reset();
         }}
         title="Start over with this CV?"
-        description="It goes back to what's on your profile. What you accepted, skipped or wrote yourself for this job is gone."
+        description="It goes back to what it started from. What you accepted, skipped or wrote yourself for this job is gone."
         confirm="Start over"
         pending={startOver.isPending}
         error={messageOf(startOver.error)}

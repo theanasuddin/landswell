@@ -45,6 +45,12 @@ _WHY_CV: Mapping[str | None, str] = {
 }
 
 
+def _why_cv(state: str | None, version: str | None) -> str:
+    if version and not state:
+        return f"It's what {version} says, a version of your CV that you keep."
+    return _WHY_CV[state]
+
+
 @dataclass(frozen=True)
 class Part:
     # "letter", "cv" or the ID of a document
@@ -115,7 +121,7 @@ async def pack_for(session: AsyncSession, application: Application) -> Pack:
             name=_named(cv, choices),
             chosen=picked.get(CV, True) if picked else True,
             suggested=True,
-            why=_WHY_CV[how_far.state if how_far else None],
+            why=_why_cv(how_far.state if how_far else None, cv.version),
         ),
         *(
             Part(

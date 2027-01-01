@@ -92,7 +92,9 @@ async def write(
                 )
             )  # fmt: skip
         if cv:
-            other = Change("a", "headline", before=(), after=("Data engineer",), state=cv)
+            other = Change(
+                "a", "headline", before=(), after=("Data engineer, pipelines",), state=cv
+            )
             changes = [as_json(other)]
             session.add(
                 ApplicationCv(application_id=application_id, changes=changes, updated_at=then)

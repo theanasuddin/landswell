@@ -11,6 +11,7 @@ from landswell.demo.story import (
     FORMS,
     HER_PEOPLE,
     HER_TEXTS,
+    HER_VERSION,
     HER_WORDS,
     KNOWN,
     MADE_UP,
@@ -64,5 +65,7 @@ LETTER_VERSIONS: Mapping[tuple[VoiceName, Opening], str] = {
     each: _letter_version(*each) for each in _LETTERS
 }
 ON_STAGE = _version(
-    LETTER_VERSIONS, INTERVIEW_VERSION, SEARCHES, SIGNATURE, HER_TEXTS, PAPERS, HER_PEOPLE, FORMS
+    LETTER_VERSIONS,
+    INTERVIEW_VERSION,
+    (SEARCHES, SIGNATURE, HER_TEXTS, PAPERS, HER_PEOPLE, FORMS, HER_VERSION),
 )

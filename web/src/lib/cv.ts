@@ -15,8 +15,11 @@ export function suggestionWords(change: Pick<CvChange, "kind" | "doubts">): { us
   return change.doubts.length ? { use: "Yes, use it", keep: "No, keep mine" } : { use: "Use it", keep: "Keep mine" };
 }
 
-/** What someone decided, and what the way back is called and leads to. */
-export function settledWords(change: Pick<CvChange, "kind" | "state" | "after" | "by_hand">): {
+/** What someone decided, and what the way back is called and leads to. A version is for many jobs. */
+export function settledWords(
+  change: Pick<CvChange, "kind" | "state" | "after" | "by_hand">,
+  isVersion = false,
+): {
   said: string;
   back: string;
   state: CvChange["state"];
@@ -29,8 +32,9 @@ export function settledWords(change: Pick<CvChange, "kind" | "state" | "after" |
   if (change.kind === "put_on") return { said: "On this CV only", back: "Take it off", state: "skipped" };
   // Something that's back needs no suggestion to take it out again.
   if (leavesOut || !change.after.length) return { said: "Left out of this CV", back: "Put it back", state: "skipped" };
-  if (change.by_hand) return { said: "In your own words", back: "Undo", state: "skipped" };
-  return { said: isOrder(change) ? "Sorted for this job" : "Changed for this job", back: "Undo", state: "open" };
+  if (change.by_hand) return { said: isOrder(change) ? "The way you want it" : "In your own words", back: "Undo", state: "skipped" };
+  const jobs = isVersion ? "these jobs" : "this job";
+  return { said: `${isOrder(change) ? "Sorted" : "Changed"} for ${jobs}`, back: "Undo", state: "open" };
 }
 
 const PLACES = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
@@ -45,6 +49,24 @@ export function movedUp({ before, after }: Pick<CvChange, "before" | "after">): 
 /** Every change by its ID. */
 export function changesById({ changes }: Pick<CvForJob, "changes">): Map<string, CvChange> {
   return new Map(changes.map((change) => [change.id, change]));
+}
+
+/** The skills in a list with commas, or one on each line. A name that has a comma of its own stays
+ * whole when it's one of theirs. */
+export function skillsIn(text: string, known: string[]): string[] {
+  const whole = new Map(known.filter((name) => name.includes(",")).map((name) => [name.toLowerCase(), name]));
+  const names: string[] = [];
+  const pieces = text.split(/[,\n]/).map((piece) => piece.trim());
+  for (let at = 0; at < pieces.length; at += 1) {
+    const end = [4, 3, 2].find((count) => whole.has(pieces.slice(at, at + count).join(", ").toLowerCase()));
+    if (end) {
+      names.push(whole.get(pieces.slice(at, at + end).join(", ").toLowerCase()) ?? "");
+      at += end - 1;
+    } else names.push(pieces[at] ?? "");
+  }
+  const once = new Map<string, string>();
+  for (const name of names.filter(Boolean)) if (!once.has(name.toLowerCase())) once.set(name.toLowerCase(), name);
+  return [...once.values()];
 }
 
 /** A key for each of these, also when two are the same. */

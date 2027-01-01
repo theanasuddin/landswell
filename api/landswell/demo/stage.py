@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from landswell.ads.look import ad_in_text
 from landswell.attachments.service import DEMO, DEMO_FOLDER
 from landswell.core.steps import Step, Steps
+from landswell.cv import versions
 from landswell.cv.changes import Change, as_json, key_of, new_id
 from landswell.cv.rules import suggest
 from landswell.db.models import (
@@ -29,6 +30,7 @@ from landswell.db.models import (
     ApplicationEvent,
     ApplicationText,
     Attachment,
+    CvVersion,
     EmployerPerson,
     EmployerSource,
     Interview,
@@ -48,6 +50,7 @@ from landswell.demo.story import (
     FORMS,
     HER_PEOPLE,
     HER_TEXTS,
+    HER_VERSION,
     HER_WORDS,
     KNOWN,
     MADE_UP,
@@ -130,6 +133,11 @@ async def set_the_stage(session: AsyncSession, today: date) -> None:
         ad: await _put_on_board(session, jobs[ad], progress, today)
         for ad, progress in BOARD.items()
     }
+    kept = await versions.create(
+        session, DEMO_PERSON, HER_VERSION.name, HER_VERSION.roles,
+        like=applications[HER_VERSION.like],
+    )  # fmt: skip
+    kept.created_at = kept.updated_at = moment(today, HER_VERSION.days, HER_VERSION.at)
     # Those who are further along first: what one employer has asked her helps with the next.
     for ad, progress in reversed(BOARD.items()):
         if progress.rehearsed:
@@ -156,6 +164,7 @@ async def _tidy_up(session: AsyncSession) -> None:
         (WritingSample, None),
         (Attachment, None),
         (EmployerPerson, None),
+        (CvVersion, None),
         (AgentRun, old_run),
     )
     for table, where in everything:

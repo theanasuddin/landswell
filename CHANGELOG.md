@@ -70,6 +70,10 @@ New:
 - Put your own subject line and address on a letter, and a paragraph that no model reads. That's the place for what
   you'd like to earn. The letter can also list what goes along with it.
 - The sections you add to your CV have room for a place, dates and points, for a seat on a board or a course.
+- Keep several versions of your CV, such as one for data jobs and one for backend jobs. Make one out of a CV
+  that you've got ready for a job, or start a new one under Documents. When you save a job, its CV starts from
+  the version for that kind of work.
+- Type your skills in the order you want them on a CV, and leave some out.
 - Dates on your CV can be in numbers: "08/2024" instead of "Aug 2024".
 - Before you send, Landswell tells you when your letter names something that the CV for that job leaves out.
 - One press puts a skill on your profile where an ad asks for it, and another takes it off again.

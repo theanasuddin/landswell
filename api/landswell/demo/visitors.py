@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import ColumnElement, cast, delete, func, insert, literal, null, select
+from sqlalchemy import ColumnElement, case, cast, delete, func, insert, literal, null, select
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import InstrumentedAttribute
@@ -28,6 +28,7 @@ from landswell.db.models import (
     ApplicationText,
     Attachment,
     Base,
+    CvVersion,
     DemoVisitor,
     Document,
     EmployerPerson,
@@ -198,7 +199,7 @@ async def _add_copy(session: AsyncSession, visitor: uuid.UUID, now: datetime) ->
 
 
 async def _copy_everything(session: AsyncSession, visitor: uuid.UUID) -> None:
-    def theirs(column: InstrumentedAttribute[uuid.UUID]) -> ColumnElement[uuid.UUID]:
+    def theirs(column: InstrumentedAttribute[Any]) -> ColumnElement[uuid.UUID]:
         """The ID that a row of the made-up person has in this copy."""
         return cast(func.md5(func.concat(str(visitor), column)), UUID(as_uuid=True))
 
@@ -207,7 +208,7 @@ async def _copy_everything(session: AsyncSession, visitor: uuid.UUID) -> None:
     await _copy(session, Preferences, user_id=mine, email_token=func.gen_random_uuid())
     for table in (ProfileItem, ProfileSkill, ProfileLanguage, SavedSearch, Signature):
         await _copy(session, table, user_id=mine)
-    for table in (Document, WritingSample, Attachment):
+    for table in (Document, WritingSample, Attachment, CvVersion):
         await _copy(session, table, user_id=mine, id=theirs(table.id))
     # Words of her own about employers. Notes from public pages are for everyone anyway.
     await _copy(session, EmployerSource, user_id=mine, id=theirs(EmployerSource.id))
@@ -232,9 +233,15 @@ async def _copy_everything(session: AsyncSession, visitor: uuid.UUID) -> None:
 
     await _copy(session, Application, user_id=mine, id=theirs(Application.id), run_id=null())
     ids = select(Application.id).where(Application.user_id == DEMO_PERSON)
-    for table in (ApplicationEvent, ApplicationCv, InterviewPrep):
+    for table in (ApplicationEvent, InterviewPrep):
         of = theirs(table.application_id)
         await _copy(session, table, table.application_id.in_(ids), application_id=of)
+    began_from = ApplicationCv.version_id
+    await _copy(
+        session, ApplicationCv, ApplicationCv.application_id.in_(ids),
+        application_id=theirs(ApplicationCv.application_id),
+        version_id=case((began_from.is_not(None), theirs(began_from))),
+    )  # fmt: skip
     for table in (ApplicationText, Interview, InterviewQuestion):
         of = theirs(table.application_id)
         await _copy(

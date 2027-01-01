@@ -19,7 +19,7 @@ const linkClasses = "text-fg underline decoration-dotted underline-offset-4 hove
 
 const KEPT = [
   "Your email address, and when you last had the app open, to the hour.",
-  "Your CV files, the text in them, the profile you made from it, and which advice on it you turned down. People you name as references are part of that.",
+  "Your CV files, the text in them, the profile you made from it, the versions of your CV, and which advice on it you turned down. People you name as references are part of that.",
   "The certificates, letters of reference and other documents you add, with the text in them, who they're from and what you've covered in them.",
   "What you tell under \"More about you\".",
   "The jobs you want, the searches you keep, the jobs you saved or rated, and how well each opening fits you.",

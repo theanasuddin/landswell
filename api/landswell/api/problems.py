@@ -9,7 +9,8 @@ from landswell.api.schemas import ErrorOut
 from landswell.applications import board
 from landswell.core.errors import ApiError
 from landswell.core.outside import CannotOpen
-from landswell.cv.store import NoSuchChange
+from landswell.cv import versions
+from landswell.cv.store import NoSuchChange, NoSuchVersion
 from landswell.db.usage import DAILY_LIMITS, Action
 from landswell.employers import service as employers
 from landswell.employers.store import MOST_OWN_SOURCES
@@ -35,6 +36,22 @@ _PROBLEMS: dict[type[Exception], tuple[int, str, str]] = {
         409,
         "changed",
         "Your CV has changed since this page showed it. Have another look.",
+    ),
+    NoSuchVersion: (404, "not_found", "We couldn't find that version of your CV."),
+    versions.NameTaken: (
+        409,
+        "name_taken",
+        "You have a version with this name. Give this one another.",
+    ),
+    versions.TooManyVersions: (
+        409,
+        "too_many_versions",
+        f"There's room for {versions.MOST_VERSIONS} versions. Delete one you don't need.",
+    ),
+    versions.TooFewJobs: (
+        409,
+        "too_few_jobs",
+        "Too few jobs of this kind are open right now to tell what they ask for.",
     ),
     store.AlreadySent: (
         409,

@@ -23,8 +23,8 @@ export function Suggestion({
   onEdit?: () => void;
   children: ReactNode;
 }) {
-  const { applicationId, locked } = usePlace();
-  const decide = useDecideOnChange(applicationId);
+  const { of, locked } = usePlace();
+  const decide = useDecideOnChange(of);
   const words = suggestionWords(change);
   const chosen = decide.isPending ? decide.variables.state : null;
   const disabled = locked || decide.isPending;
@@ -90,9 +90,9 @@ export function Suggestion({
 
 /** What someone decided about a change, and a way back. */
 export function Settled({ change }: { change: CvChange }) {
-  const { applicationId, locked } = usePlace();
-  const decide = useDecideOnChange(applicationId);
-  const { said, back, state } = settledWords(change);
+  const { of, locked } = usePlace();
+  const decide = useDecideOnChange(of);
+  const { said, back, state } = settledWords(change, "version" in of);
   return (
     <div className="mt-0.5 space-y-1">
       <p className="flex flex-wrap items-center gap-x-2 text-xs leading-relaxed text-fg-muted">

@@ -28,6 +28,7 @@ from landswell.applications import board
 from landswell.attachments.pack import letter_to_send
 from landswell.core.auth import CurrentUserDep
 from landswell.core.db import SessionDep
+from landswell.cv import versions
 from landswell.cv.changes import key_of, key_of_own
 from landswell.cv.document import has_something, kinds_in_order, language_written
 from landswell.cv.shorter import spare
@@ -164,7 +165,7 @@ async def preview(body: PreviewIn, user: CurrentUserDep, session: SessionDep) ->
         size=measures(design, fitted.squeeze).size,
         tighter=fitted.tighter,
         fits=fitted.fits,
-        crowded=theirs and not application and fitted.crowded,
+        crowded=theirs and not application and not body.version and fitted.crowded,
         advice=await store.advice_on(session, user.id, fitted.length) if asks else None,
         nearly_empty=printed.pages > 1 and printed.last_page < NEARLY_EMPTY,
         left_out=left_out(paper, design),
@@ -230,6 +231,10 @@ async def _own(
         with in_plain_words():
             application = await board.find(session, user.id, wanted.application)
         paper = await store.cv_for(session, application)
+    elif wanted.version:
+        with in_plain_words():
+            version = await versions.find(session, user.id, wanted.version)
+        paper = await store.version_for(session, version)
     else:
         profile = await repositories.get_or_create_profile(session, user.id, user.email)
         paper = await store.own_cv(session, profile)

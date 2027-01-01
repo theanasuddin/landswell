@@ -13,6 +13,7 @@ from landswell.api import (
     applications,
     attachments,
     companies,
+    cv_versions,
     cvs,
     demo,
     design,
@@ -117,6 +118,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(outreach.router)
     app.include_router(writing.router)
     app.include_router(cvs.router)
+    app.include_router(cv_versions.router)
     app.include_router(packs.router)
     app.include_router(design.router)
     app.include_router(agent.router)

@@ -12,7 +12,7 @@ from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
 from typing import Literal
 
-from sqlalchemy import ColumnElement, cast, func, select, update
+from sqlalchemy import ColumnElement, cast, func, inspect, select, update
 from sqlalchemy.dialects.postgresql import JSONPATH
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -20,22 +20,21 @@ from landswell.applications import board
 from landswell.core.config import Settings
 from landswell.core.live import Live, Tell
 from landswell.core.steps import Step
+from landswell.cv.by_hand import NoSuchChange, instead, relisted, reworded, taken_off
 from landswell.cv.changes import (
     TEXTS,
     Change,
-    ChangeKind,
     ChangeState,
     TextKind,
     as_json,
     from_json,
-    key_of,
-    key_of_own,
-    new_id,
     place_of,
 )
-from landswell.cv.document import Cv, compose, is_on_cv, written_on
+from landswell.cv.document import Cv, compose, written_on
+from landswell.cv.layers import carried, lines_said, seen_from, with_changes
 from landswell.cv.rules import skills_not_shown, those_asked_for
 from landswell.cv.skills import best_of
+from landswell.cv.starts import Start, changes_in, start_of, versions_of, work_of
 from landswell.cv.tailor import MAX_SECONDS, Tailor
 from landswell.db.models import Application, ApplicationCv, Profile
 from landswell.db.usage import give_back, use_one
@@ -49,8 +48,8 @@ from landswell.reading.spelling import is_english
 log = logging.getLogger(__name__)
 
 
-class NoSuchChange(Exception):
-    """It's gone, because the profile or the suggestions changed."""
+class NoSuchVersion(Exception):
+    """They don't have it, or not any more."""
 
 
 @dataclass(frozen=True)
@@ -59,6 +58,8 @@ class Look:
 
     # None when nobody has asked for changes yet.
     row: ApplicationCv | None
+    # Their profile, or a version of it.
+    start: Start
     # With every change in its place, and only with those that were accepted.
     marked: Cv
     final: Cv
@@ -86,7 +87,8 @@ class CvStanding:
 
 
 async def standings(session: AsyncSession, user_id: uuid.UUID) -> dict[uuid.UUID, CvStanding]:
-    """How far someone's CVs are, by application. One without changes is only their profile."""
+    """How far someone's CVs are, by application. One without changes is only their profile, or a
+    version of it."""
 
     def how_many(state: ChangeState) -> ColumnElement[int]:
         path = cast(f'$[*] ? (@.state == "{state}")', JSONPATH)
@@ -127,10 +129,20 @@ async def _to_look_at(
     rows = await session.scalars(
         select(ApplicationCv).where(ApplicationCv.application_id.in_(among))
     )
+    begun = {
+        version.id: with_changes(profile, parts, changes_in(version))
+        for version in await versions_of(session, user_id)
+    }
     return {
         row.application_id
         for row in rows
-        if any(change.state == "open" for change in _in_place(profile, parts, _changes_of(row)))
+        if any(
+            change.state == "open"
+            for change in _in_place(
+                *(begun.get(row.version_id) if row.version_id else None) or (profile, parts),
+                _changes_of(row),
+            )
+        )
     }
 
 
@@ -145,10 +157,26 @@ async def look(session: AsyncSession, application: Application) -> Look:
     """Commits."""
     row = await _find(session, application)
     await session.commit()
-    return look_at(row, await read_both_sides(session, application))
+    return _look_at(row, *await _begun_from(session, application, row))
 
 
-def look_at(row: ApplicationCv | None, sides: BothSides) -> Look:
+type Begun = tuple[BothSides, Start]
+
+
+async def _begun_from(
+    session: AsyncSession, application: Application, row: ApplicationCv | None
+) -> Begun:
+    """The job and the person, with their profile the way the version has it that this CV began
+    from."""
+    sides = await read_both_sides(session, application)
+    start = await start_of(session, application, row, work_of(sides.job, sides.found))
+    if start.version:
+        profile, parts = with_changes(sides.profile, sides.parts, changes_in(start.version))
+        sides = replace(sides, profile=profile, parts=parts)
+    return sides, start
+
+
+def _look_at(row: ApplicationCv | None, sides: BothSides, start: Start) -> Look:
     changes = _changes_of(row)
 
     def cv(*, marked: bool) -> Cv:
@@ -163,9 +191,10 @@ def look_at(row: ApplicationCv | None, sides: BothSides) -> Look:
     by_id = {change.id: change for change in changes}
     return Look(
         row=row,
+        start=start,
         marked=replace(marked, skills=on_paper),
         final=cv(marked=False),
-        changes=[by_id[each] for each in marked.changes],
+        changes=[seen_from(by_id[each], sides.profile, sides.parts) for each in marked.changes],
         skills_left_out=len(marked.skills) - len(on_paper),
         gaps=skills_not_shown(sides.found, sides.person),
         can_write=bool(sides.parts.items),
@@ -205,9 +234,11 @@ async def _find(
 async def begin(session: AsyncSession, application: Application) -> None:
     """Get ready to look for changes. Those that are there stay until there are new ones.
     `application` has to be locked. Commits."""
-    if not (await read_both_sides(session, application)).parts.items:
+    row = await _find(session, application, to_change=True)
+    sides, start = await _begun_from(session, application, row)
+    if not sides.parts.items:
         raise EmptyProfile
-    row = await _find(session, application, to_change=True) or _new(session, application)
+    row = row or _new(session, application, start)
     if not await use_one(session, application.user_id, "suggest_cv"):
         raise LimitReached("suggest_cv")
     row.status, row.steps = "writing", []
@@ -217,8 +248,14 @@ async def begin(session: AsyncSession, application: Application) -> None:
     await session.commit()
 
 
-def _new(session: AsyncSession, application: Application) -> ApplicationCv:
-    row = ApplicationCv(application_id=application.id, status="ready", changes=[], steps=[])
+def _new(session: AsyncSession, application: Application, start: Start) -> ApplicationCv:
+    row = ApplicationCv(
+        application_id=application.id,
+        version_id=start.version.id if start.version else None,
+        status="ready",
+        changes=[],
+        steps=[],
+    )
     session.add(row)
     return row
 
@@ -269,7 +306,7 @@ async def _write(
         found: list[Change] = []
         made_by: str | None = None
         try:
-            sides = await read_both_sides(session, application)
+            sides, _ = await _begun_from(session, application, row)
             settled = [change for change in before if change.state != "open"]
             tailor = Tailor(
                 session, settings, sides, settled=settled, user_id=user_id, tell=store,
@@ -336,99 +373,71 @@ async def decide(
     if row is None or change is None:
         raise NoSuchChange
     new = None if change.by_hand and state == "skipped" else replace(change, state=state)
-    sides = await read_both_sides(session, application)
-    return await _save(session, application, row, sides, _instead(changes, change, new))
+    return await _save(session, application, row, instead(changes, change, new))
 
 
 async def accept_all(session: AsyncSession, application: Application) -> Look:
     """Every open change but those that only the person can confirm."""
-    sides = await read_both_sides(session, application)
     if (row := await _find(session, application, to_change=True)) is None:
-        return look_at(None, sides)
+        return await look(session, application)
     changes = [
         replace(change, state="accepted")
         if change.state == "open" and not change.doubts
         else change
         for change in _changes_of(row)
     ]
-    return await _save(session, application, row, sides, changes)
+    return await _save(session, application, row, changes)
 
 
 async def write_by_hand(
     session: AsyncSession, application: Application, kind: TextKind, line: str, text: str
 ) -> Look:
-    """A headline, a summary or a line in their own words. `line` is what a line says on the
-    profile. This CV does without the line when `text` is empty."""
-    sides = await read_both_sides(session, application)
-    entry: str | None = None
-    if kind == "line":
-        before = line
-        items = [item for item in sides.parts.items if line in item.highlights]
-        if not items:
-            raise NoSuchChange
-        entry = key_of(items[0])
-    else:
-        now = sides.profile.headline if kind == "headline" else sides.profile.summary
-        before = (now or "").strip()
-    row = await _find(session, application, to_change=True) or _new(session, application)
-    changes = _changes_of(row)
-    mine = Change(
-        new_id(),
-        kind,
-        before=(before,) if before else (),
-        after=(text,) if text else (),
-        entry=entry,
-        state="accepted",
-        by_hand=True,
-    )
-    old = next((each for each in changes if place_of(each) == place_of(mine)), None)
-    if old:
-        # What the ad asks for there is still worth seeing.
-        mine = replace(mine, id=old.id, ad=old.ad)
-    new = mine if text != before else None
-    return await _save(session, application, row, sides, _instead(changes, old, new))
+    """A headline, a summary or a line in their own words. `line` is what it said before this CV
+    was theirs for this job. The CV does without the line when `text` is empty."""
+    row, begun = await _to_change(session, application)
+    profile, parts = begun[0].profile, begun[0].parts
+    changes = reworded(profile, parts, _changes_of(row), kind, line, text)
+    return await _save(session, application, row, changes, begun)
+
+
+async def list_skills(
+    session: AsyncSession, application: Application, names: Sequence[str]
+) -> Look:
+    """These skills, in this order."""
+    row, begun = await _to_change(session, application)
+    changes = relisted(begun[0].parts, _changes_of(row), names)
+    return await _save(session, application, row, changes, begun)
 
 
 async def leave_out(
     session: AsyncSession, application: Application, entry: str, *, out: bool
 ) -> Look:
     """Do without a job, a project or a section of their own on this CV, or put it on it."""
-    sides = await read_both_sides(session, application)
-    found = {key_of(item): (item.title, is_on_cv(item)) for item in sides.parts.items}
-    for own in sides.profile.own_sections:
-        found[key_of_own(own["heading"])] = own["heading"], own.get("on_cv", True)
-    if entry not in found:
-        raise NoSuchChange
-    name, on_cv = found[entry]
-    row = await _find(session, application, to_change=True) or _new(session, application)
-    changes = _changes_of(row)
-    kind: ChangeKind = "left_out" if on_cv else "put_on"
-    mine = Change(new_id(), kind, (name,), (), entry=entry, by_hand=True)
-    old = next((each for each in changes if place_of(each) == place_of(mine)), None)
-    if out == on_cv:
-        new = replace(old or mine, state="accepted")
-    else:
-        # It's the way it is on their other CVs again.
-        new = replace(old, state="skipped") if old and not old.by_hand else None
-    return await _save(session, application, row, sides, _instead(changes, old, new))
+    row, begun = await _to_change(session, application)
+    profile, parts = begun[0].profile, begun[0].parts
+    changes = taken_off(profile, parts, _changes_of(row), entry, out=out)
+    return await _save(session, application, row, changes, begun)
 
 
-def _instead(changes: Sequence[Change], old: Change | None, new: Change | None) -> list[Change]:
-    """The changes with one put in the place of another, added, or taken away."""
-    kept = [new if change is old else change for change in changes]
-    return [change for change in [*kept, None if old else new] if change]
+async def _to_change(
+    session: AsyncSession, application: Application
+) -> tuple[ApplicationCv, Begun]:
+    row = await _find(session, application, to_change=True)
+    begun = await _begun_from(session, application, row)
+    return row or _new(session, application, begun[1]), begun
 
 
 async def _save(
     session: AsyncSession,
     application: Application,
     row: ApplicationCv,
-    sides: BothSides,
     changes: Sequence[Change],
+    begun: Begun | None = None,
 ) -> Look:
+    sides, start = begun or await _begun_from(session, application, row)
     was_open = any(change.state == "open" for change in _changes_of(row))
     row.changes = [as_json(change) for change in _in_place(sides.profile, sides.parts, changes)]
-    now = look_at(row, sides)
+    now = _look_at(row, sides, start)
     await _flush(session, row)
     if was_open and not now.count("open") and now.count("accepted"):
         await board.write_down(session, application, "cv")
@@ -437,11 +446,48 @@ async def _save(
     return now
 
 
-async def start_over(session: AsyncSession, application: Application) -> Look:
-    """Forget every change. The CV is the profile again."""
-    if row := await _find(session, application, to_change=True):
-        await session.delete(row)
-        await session.flush()
-        await board.see_if_started(session, application)
+async def begin_from(
+    session: AsyncSession, application: Application, version_id: uuid.UUID | None
+) -> Look:
+    """Put this CV on top of a version, or of their profile. What was changed for the job stays,
+    as far as it still has a place."""
+    versions = await versions_of(session, application.user_id)
+    if version_id is not None and version_id not in {version.id for version in versions}:
+        raise NoSuchVersion
+    row, (_, old) = await _to_change(session, application)
+    row.version_id = version_id
+    if not row.changes and not row.steps:
+        return await _without(session, application, row)
+    new = next((version for version in versions if version.id == version_id), None)
+    lines = [lines_said(changes_in(each) if each else ()) for each in (old.version, new)]
+    # Those without a place on this one are kept too, in case they pick another one again.
+    row.changes = [as_json(change) for change in carried(_changes_of(row), *lines)]
+    now = _look_at(row, *await _begun_from(session, application, row))
+    await _flush(session, row)
     await session.commit()
-    return look_at(None, await read_both_sides(session, application))
+    return now
+
+
+async def start_over(session: AsyncSession, application: Application) -> Look:
+    """Forget every change. The CV is what it began from again."""
+    if (row := await _find(session, application, to_change=True)) is None:
+        return await look(session, application)
+    row.changes, row.steps, row.made_by = [], [], None
+    row.problem = row.retry_at = None
+    return await _without(session, application, row)
+
+
+async def _without(session: AsyncSession, application: Application, row: ApplicationCv) -> Look:
+    """A CV without changes needs no row, unless they picked another start than it'd have by
+    itself."""
+    _, by_itself = await _begun_from(session, application, None)
+    if row.version_id != (by_itself.version.id if by_itself.version else None):
+        return await _save(session, application, row, [])
+    if inspect(row).persistent:
+        await session.delete(row)
+    else:
+        session.expunge(row)
+    await session.flush()
+    await board.see_if_started(session, application)
+    await session.commit()
+    return await look(session, application)
