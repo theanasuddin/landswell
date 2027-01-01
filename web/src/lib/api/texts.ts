@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tansta
 
 import {
   getApi,
+  type LetterFrame,
   type LetterInput,
   type QuestionInput,
   type SentenceDecision,
@@ -147,6 +148,20 @@ export function useSaveOwnLetter(applicationId: string) {
     onSuccess: (letter) => {
       textChanged(queryClient, applicationId, letter);
       historyChanged(queryClient, applicationId);
+    },
+  });
+}
+
+/** What stands around a letter on its page. */
+export function useAroundLetter(applicationId: string, id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Pick<LetterFrame, "subject" | "address" | "own" | "lists_files">) =>
+      call(getApi().PUT("/texts/{text_id}/around", { params: { path: { text_id: id } }, body })),
+    onSuccess: (text) => {
+      textChanged(queryClient, applicationId, text);
+      // What to send says what the letter still leaves out.
+      void queryClient.invalidateQueries({ queryKey: packKey(applicationId) });
     },
   });
 }

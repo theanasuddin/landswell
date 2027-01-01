@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, BeforeValidator, Field, StringConstraints
 
-from landswell.cv.wording import Called, Headed, PaperLanguage
+from landswell.cv.wording import Called, DateStyle, Headed, PaperLanguage
 from landswell.documents.naming import FileNames
 from landswell.profile.shapes import ItemKind
 
@@ -79,6 +79,8 @@ class Design:
     called: Called = field(default_factory=dict)
     # What the names of the files say.
     file_names: FileNames = "company"
+    # "Aug 2024" or "08/2024". None is what's usual in the language.
+    dates: DateStyle | None = None
 
 
 TYPEFACES: dict[TypefaceName, Typeface] = {
@@ -253,6 +255,7 @@ class Choices(BaseModel):
     language: PaperLanguage | None = None
     called: dict[PaperLanguage, dict[Headed, HeadingText]] | None = None
     file_names: FileNames | None = None
+    dates: DateStyle | None = None
 
     def design(self, written: PaperLanguage) -> Design:
         """For a text in that language."""

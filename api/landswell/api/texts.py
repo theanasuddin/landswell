@@ -12,6 +12,7 @@ from landswell.api.problems import LIMIT, NONE, NOT_NOW, in_plain_words
 from landswell.api.schemas import (
     ERROR_RESPONSES,
     AnswerIn,
+    AroundOut,
     BodyIn,
     CheckedSentenceOut,
     ContactOut,
@@ -37,15 +38,17 @@ from landswell.api.schemas import (
     WritingStepOut,
 )
 from landswell.applications import board
+from landswell.attachments.pack import letter_to_send
 from landswell.core.auth import CurrentUserDep, not_in_the_demo
 from landswell.core.db import SessionDep
 from landswell.core.errors import ApiError
 from landswell.core.live import Live
-from landswell.cv.wording import language_of
+from landswell.cv.wording import WORDINGS, language_of
 from landswell.db.models import Application, ApplicationText
 from landswell.db.usage import DAILY_LIMITS, left_today
 from landswell.demo import letter as recording
 from landswell.letters import store
+from landswell.letters.around import Around, around, with_own
 from landswell.letters.claims import SO_FAR
 from landswell.letters.plan import worth_saying
 from landswell.letters.questions import (
@@ -59,7 +62,6 @@ from landswell.letters.sources import BothSides, read_both_sides
 from landswell.llm.grounding import Line
 from landswell.outreach.purposes import FOR_A_MODEL
 from landswell.profile.shapes import StoryTopic
-from landswell.typeset.store import letter_for
 
 router = APIRouter(tags=["letters"], responses=ERROR_RESPONSES)
 
@@ -138,6 +140,7 @@ def text_out(
         id=text.id,
         kind=text.kind,  # type: ignore[arg-type]
         email=_head(text),
+        around=_around(text, sides) if text.kind == "letter" else None,
         question=text.question,
         max_chars=text.max_chars,
         only_you=WHY_ONLY_YOU[topic] if topic else None,
@@ -157,6 +160,7 @@ def text_out(
             )
             for line in found.lines
         ],
+        whole=with_own(text.body, around(text.around).own),
         words=found.words,
         chars=len(text.body),
         checked=found.checked,
@@ -171,6 +175,15 @@ def text_out(
         before=_version_before(text),
         approved_at=text.approved_at,
         updated_at=text.updated_at,
+    )
+
+
+def _around(text: ApplicationText, sides: BothSides) -> AroundOut:
+    words = WORDINGS[language_of(text.body)]
+    return AroundOut(
+        **around(text.around).model_dump(),
+        usual_subject=f"{words.application} {sides.job.title}",
+        usual_address=[each for each in (sides.job.company_name, sides.job.location_text) if each],
     )
 
 
@@ -387,6 +400,21 @@ async def edit_text(
     return await after_a_change(session, text, application)
 
 
+@router.put("/texts/{text_id}/around", responses={**NONE, **NOT_NOW})
+async def change_around(
+    text_id: uuid.UUID, body: Around, user: CurrentUserDep, session: SessionDep
+) -> TextOut:
+    """What stands around a letter: the subject line, the address, a paragraph of their own and
+    the list of what goes along. An approved letter stays approved, because these are their words
+    and no draft's."""
+    with in_plain_words():
+        text, application = await store.find(session, user.id, text_id, to_change=True)
+        if text.kind != "letter":
+            raise store.NoSuchText
+    text.around = body.model_dump() if body else None
+    return await after_a_change(session, text, application)
+
+
 @router.delete("/texts/{text_id}", status_code=204, responses={**NONE, **NOT_NOW})
 async def delete_text(text_id: uuid.UUID, user: CurrentUserDep, session: SessionDep) -> None:
     with in_plain_words():
@@ -494,7 +522,7 @@ async def read_previous(text_id: uuid.UUID, user: CurrentUserDep, session: Sessi
 async def letter_as_file(format: FileFormat, found: Approved, session: SessionDep) -> Response:
     """An approved letter."""
     text, application = found
-    letter = await letter_for(session, application, text)
+    letter = await letter_to_send(session, application, text)
     return await file_of(session, application.user_id, letter, format)
 
 

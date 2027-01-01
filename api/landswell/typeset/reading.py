@@ -112,8 +112,10 @@ def read_back(pdf: bytes, paper: Paper, design: Design) -> Reading:
         elif isinstance(part, Own):
             # All of them in one, where the first one is.
             if not any(found.part == "own" for found in parts):
-                lines = (line for own in cv.own_sections for line in own.lines)
-                parts.append(_tally("own", map(seen.says, lines)))
+                own = cv.own_sections
+                lines = [seen.says(line) for each in own for line in each.lines]
+                entries = [seen.tells_of(entry) for each in own for entry in each.entries]
+                parts.append(_tally("own", lines + entries))
         else:
             parts.append(_tally(part.kind, map(seen.tells_of, part.entries)))
     return Reading(text, parts)

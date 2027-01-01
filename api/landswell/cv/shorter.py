@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from landswell.cv.changes import key_of, key_of_own
-from landswell.cv.document import is_on_cv
+from landswell.cv.document import entries_of, has_something, is_on_cv
 from landswell.cv.rules import in_words
 from landswell.cv.wording import OwnKind, own_kind
 from landswell.db.models import Profile, ProfileItem
@@ -112,7 +112,8 @@ def _own(profile: Profile, kind: OwnKind, why: str) -> Iterator[Spare]:
         if not own.get("on_cv", True) or own_kind(own["heading"]) != kind:
             continue
         # People whom an employer can call are worth their place.
-        if kind == "references" and not all(map(ON_REQUEST.search, own["lines"])):
+        by_name = entries_of(own) or not all(map(ON_REQUEST.search, own["lines"]))
+        if not has_something(own) or (kind == "references" and by_name):
             continue
         yield Spare(key_of_own(own["heading"]), why)
 

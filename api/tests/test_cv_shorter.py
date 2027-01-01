@@ -36,6 +36,14 @@ BEFORE = job("Developer", "2016-02", "2020-12", "Kept a web shop going")
 DEGREE = other("education", "MSc Computer Science", "2013")
 
 
+def test_people_with_a_place_and_dates_stay() -> None:
+    anna = {"title": "Anna Virtanen", "organization": "Kuura Oy", "highlights": []}
+    empty = {"heading": "Interests", "lines": []}
+    referees = {"heading": "References", "lines": [], "entries": [anna]}
+    everything = ProfileParts(items=[NOW, BEFORE], skills=[], languages=[])
+    assert list(spare(profile(own_sections=[empty, referees]), everything, ASKED, TODAY)) == []
+
+
 def could_go(*items: ProfileItem, own: dict[str, list[str]] | None = None) -> dict[str, str]:
     """What could go from a CV with these, in order, each with the reason."""
     sections = [{"heading": heading, "lines": lines} for heading, lines in (own or {}).items()]

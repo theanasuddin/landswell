@@ -22,6 +22,7 @@ from landswell.db.models import (
     Signature,
 )
 from landswell.documents.headings import headings_in
+from landswell.letters.around import around, with_own
 from landswell.profile.store import read_parts
 from landswell.typeset.advice import Advice, advise, years_of_work
 from landswell.typeset.design import Choices
@@ -109,11 +110,13 @@ async def _uploaded(session: AsyncSession, user_id: uuid.UUID) -> Document | Non
 async def letter_for(
     session: AsyncSession, application: Application, letter: ApplicationText
 ) -> LetterPaper:
+    """Without the list of what goes along. `attachments.pack.letter_to_send` has that."""
     # Both have the same headline at the top, so they go together.
     cv = await cv_for(session, application)
     job = await session.get_one(Job, application.job_id)
+    page = around(letter.around)
     return LetterPaper(
-        text=letter.body,
+        text=with_own(letter.body, page.own),
         sender=cv.sender,
         headline=cv.headline,
         job=job.title,
@@ -122,6 +125,8 @@ async def letter_for(
         on=await board.today_for(session, application.user_id),
         written=language_of(letter.body),
         ink=await read_signature(session, application.user_id),
+        headed=page.subject,
+        address=tuple(page.address),
     )
 
 

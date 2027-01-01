@@ -12,7 +12,7 @@ import { goToCard } from "@/lib/go-to";
 /** Ways to take an approved letter to where it's needed. */
 export function Exports({ applicationId, letter }: { applicationId: string; letter: WrittenText }) {
   return (
-    <FileButtons download={useDownloadText(letter.id)} text={letter.body}>
+    <FileButtons download={useDownloadText(letter.id)} text={letter.whole}>
       <Button size="sm" variant="ghost" onClick={() => goToCard("pack")}>
         <Files aria-hidden="true" />
         See what goes with it

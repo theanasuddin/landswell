@@ -326,6 +326,17 @@ describe("DesignView", () => {
     await waitFor(() => expect(kept().language).toBeNull());
   });
 
+  it("writes dates as the language does, until they pick the other way", async () => {
+    await show();
+    expect(radio("Aug 2024").checked).toBe(true);
+    fireEvent.click(radio("08/2024"));
+    await waitFor(() => expect(kept()).toMatchObject({ dates: "numbers" }));
+    fireEvent.click(radio("Aug 2024"));
+    await waitFor(() => expect(kept()).toMatchObject({ dates: null }));
+    fireEvent.click(radio("Finnish"));
+    expect(radio("8/2024").checked).toBe(true);
+  });
+
   it("turns to the letter for what only letters have", async () => {
     const turned = vi.spyOn(window.history, "replaceState");
     await show();

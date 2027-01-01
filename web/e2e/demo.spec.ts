@@ -51,6 +51,10 @@ test("a visitor tries what the demo has to offer", async ({ page }) => {
     await page.getByRole("button", { name: "Take it out" }).click();
     await letter.getByRole("button", { name: "Approve" }).click();
     await expect(letter.getByText(/^Approved/).first()).toBeVisible();
+    await letter.getByRole("button", { name: "Add to the page" }).click();
+    await letter.getByRole("textbox", { name: "A paragraph of your own" }).fill("I could start on 1 March.");
+    await letter.getByRole("button", { name: "Save" }).click();
+    await expect(letter.getByText("I could start on 1 March.")).toBeVisible();
     const pdf = await fileFrom(page, letter.getByRole("button", { name: "Download PDF" }));
     expect(pdf.name).toMatch(/^Mira-Lind-Cover-Letter-[\w-]+\.pdf$/);
     expect(pdf.content.subarray(0, 5).toString()).toBe("%PDF-");

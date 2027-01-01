@@ -1,11 +1,14 @@
 import { z } from "zod";
 
-import type { LineRange, Profile, ProfileInput, ProfileItem, ProfileItemInput } from "@/lib/api/client";
+import type { LineRange, OwnEntry, Profile, ProfileInput, ProfileItem, ProfileItemInput } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { couldHaveDates } from "@/lib/own-sections";
 
 export type ItemKind = ProfileItem["kind"];
 /** A list on the profile. "own" has the sections with a heading of their own. */
 export type ListKind = ItemKind | "own";
+/** What has a form: also something with a place and dates in a section of their own. */
+export type FormKind = ListKind | "entry";
 
 /** An entry on the profile, or one from a CV that's still being checked. */
 export type EditableItem = ProfileItemInput & {
@@ -15,6 +18,8 @@ export type EditableItem = ProfileItemInput & {
   lines?: LineRange | null;
   /** Fields that don't stand word for word in the CV. */
   unsure?: string[];
+  /** What has a place and dates, in a section of their own. */
+  entries?: OwnEntry[];
 };
 
 export const MAX_LINKS = 10;
@@ -22,6 +27,8 @@ export const MAX_SKILLS = 100;
 export const MAX_LANGUAGES = 20;
 const MAX_POINT_LENGTH = 1000;
 
+/** How many things with a place and dates a section of their own can have. */
+export const MAX_OWN_ENTRIES = 15;
 /** How many entries a list can have. */
 export const mostEntries = (kind: ListKind) => (kind === "own" ? 8 : 40);
 
@@ -51,7 +58,7 @@ export const KIND_ORDER: ItemKind[] = [
 
 export const LIST_ORDER: ListKind[] = [...KIND_ORDER, "own"];
 
-export const KINDS: Record<ListKind, KindWords> = {
+export const KINDS: Record<FormKind, KindWords> = {
   experience: {
     heading: "Experience",
     empty: "Jobs, internships and research positions go here.",
@@ -124,12 +131,24 @@ export const KINDS: Record<ListKind, KindWords> = {
   },
   own: {
     heading: "Your own sections",
-    empty: "Interests, references or anything else with a heading of its own. They only go on your CV. No model gets to see them, and no score depends on them.",
+    empty: "Interests, references, seats on a board or anything else with a heading of its own. They only go on your CV. No model gets to see them, and no score depends on them.",
     add: "Add a section",
     title: "Heading",
     location: false,
     link: false,
     points: "What it says",
+  },
+  entry: {
+    heading: "",
+    empty: "",
+    add: "Add one with a place and dates",
+    title: "Role or name",
+    organization: "Organisation",
+    dates: "range",
+    ongoing: "It still goes on",
+    location: true,
+    link: true,
+    points: "Details",
   },
 };
 
@@ -254,13 +273,15 @@ const itemSchema = z
 
 export type ItemValues = z.infer<typeof itemSchema>;
 
-const ownSchema = z.object({
-  ...itemSchema.shape,
-  title: text(60).min(1, EMPTY),
-  points: points(15).refine((value) => splitPoints(value).length > 0, EMPTY),
-});
+const ownSchema = z
+  .object({ ...itemSchema.shape, title: text(60).min(1, EMPTY), points: points(15) })
+  // Others can begin with only a heading, and get what has a place and dates next.
+  .refine(({ title, points: lines }) => splitPoints(lines).length > 0 || (title && couldHaveDates(title)), {
+    path: ["points"],
+    message: EMPTY,
+  });
 
-export const schemaFor = (kind: ListKind) => (kind === "own" ? ownSchema : itemSchema);
+export const schemaFor = (kind: FormKind) => (kind === "own" ? ownSchema : itemSchema);
 
 export const EMPTY_ITEM: ItemValues = {
   title: "",
@@ -322,7 +343,7 @@ function listOf(words: string[]): string {
 }
 
 /** What to look at in an entry that came out of a CV. Null when nothing stands out. */
-export function whatToCheck(kind: ListKind, unsure: string[] = []): string | null {
+export function whatToCheck(kind: FormKind, unsure: string[] = []): string | null {
   const names: Record<string, string> = {
     title: KINDS[kind].title.toLowerCase(),
     organization: KINDS[kind].organization?.toLowerCase() ?? "",

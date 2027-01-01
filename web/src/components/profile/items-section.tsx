@@ -1,186 +1,26 @@
 "use client";
 
-import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { ArrowDown, ArrowUp, ArrowUpRight, Ellipsis, Eye, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
-import { useId, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
+import { Pencil, Plus } from "lucide-react";
+import { useId, useImperativeHandle, useRef, useState, type Ref } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
-import { CheckNote } from "@/components/ui/check-note";
-import { Chip } from "@/components/ui/chip";
-import { Dotted } from "@/components/ui/dotted";
 import { FieldError } from "@/components/ui/field";
-import { menuContentClasses, menuItemClasses } from "@/components/ui/menu";
 import { useFocusSoon } from "@/components/ui/use-focus-soon";
-import type { LineRange, ProfileItemInput } from "@/lib/api/client";
+import type { OwnEntry, ProfileItemInput } from "@/lib/api/client";
 import { messageOf } from "@/lib/api/errors";
 import { cn } from "@/lib/cn";
-import { bareLink } from "@/lib/paper";
-import { dateRange, errorForItem, KINDS, mostEntries, whatToCheck, type EditableItem, type ListKind } from "@/lib/profile";
+import { couldHaveDates } from "@/lib/own-sections";
+import { errorForItem, KINDS, mostEntries, type EditableItem, type ListKind } from "@/lib/profile";
 
+import { Entry, EntryMenu, type Source } from "./item-entry";
 import { ItemForm, type ItemField, type ItemFormHandle, type ItemStart } from "./item-form";
-
-function EntryMenu({
-  name,
-  isFirst,
-  isLast,
-  isOnCv,
-  disabled,
-  onMove,
-  onKeepOff,
-  onRemove,
-}: {
-  name: string;
-  isFirst: boolean;
-  isLast: boolean;
-  isOnCv: boolean;
-  disabled: boolean;
-  onMove: (step: -1 | 1) => void;
-  onKeepOff?: (off: boolean) => void;
-  onRemove: () => void;
-}) {
-  return (
-    <DropdownMenu.Root modal={false}>
-      <DropdownMenu.Trigger asChild>
-        <Button variant="ghost" size="icon" disabled={disabled} aria-label={`More for ${name}`}>
-          <Ellipsis aria-hidden="true" />
-        </Button>
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Portal>
-        <DropdownMenu.Content align="end" sideOffset={4} className={cn(menuContentClasses, "[&_svg]:size-4")}>
-          <DropdownMenu.Item disabled={isFirst} onSelect={() => onMove(-1)} className={menuItemClasses}>
-            <ArrowUp aria-hidden="true" />
-            Move up
-          </DropdownMenu.Item>
-          <DropdownMenu.Item disabled={isLast} onSelect={() => onMove(1)} className={menuItemClasses}>
-            <ArrowDown aria-hidden="true" />
-            Move down
-          </DropdownMenu.Item>
-          <DropdownMenu.Separator className="my-1 h-px bg-line" />
-          {onKeepOff ? (
-            <DropdownMenu.Item onSelect={() => onKeepOff(isOnCv)} className={menuItemClasses}>
-              {isOnCv ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-              {isOnCv ? "Keep off my CV" : "Put on my CV"}
-            </DropdownMenu.Item>
-          ) : null}
-          <DropdownMenu.Item onSelect={onRemove} className={menuItemClasses}>
-            <Trash2 aria-hidden="true" />
-            Remove
-          </DropdownMenu.Item>
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
-    </DropdownMenu.Root>
-  );
-}
-
-/** The lines of the CV that an entry came from. */
-export type Source = {
-  text: string[];
-  /** Marks the lines in the panel next to the form. */
-  show: (lines: LineRange) => void;
-};
-
-function SourceLines({ lines, source }: { lines: LineRange; source: Source }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="mt-2">
-      <button
-        type="button"
-        onClick={() => {
-          setOpen(!open);
-          source.show(lines);
-        }}
-        className="rounded font-mono text-xs text-fg-muted underline decoration-dotted underline-offset-4 hover:text-fg"
-      >
-        {lines.first === lines.last ? `Line ${lines.first}` : `Lines ${lines.first} to ${lines.last}`} of your CV
-      </button>
-      {/* Narrow screens have no room for the panel, so the lines show up right here. */}
-      {open ? (
-        <p className="mt-2 whitespace-pre-line border-l-2 border-hue bg-hue/10 px-3 py-2 text-xs leading-relaxed text-fg [overflow-wrap:anywhere] lg:hidden">
-          {source.text.slice(lines.first - 1, lines.last).join("\n")}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-function Entry({
-  kind,
-  item,
-  problem,
-  actions,
-  source,
-}: {
-  kind: ListKind;
-  item: EditableItem;
-  problem?: string;
-  actions: ReactNode;
-  source?: Source;
-}) {
-  const dates = dateRange(item);
-  const check = whatToCheck(kind, item.unsure);
-  // On the CV, too, one line is a paragraph there and several are a list.
-  const isParagraph = kind === "own" && item.highlights.length === 1;
-
-  return (
-    <>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 space-y-0.5">
-          {dates ? <p className="font-mono text-xs text-fg-muted">{dates}</p> : null}
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h3 className="font-semibold leading-snug text-fg [overflow-wrap:anywhere]">{item.title}</h3>
-            {item.on_cv ? null : <Chip>Not on your CV</Chip>}
-          </div>
-          {item.organization || item.location ? (
-            <Dotted className="text-sm text-fg-muted">
-              {item.organization}
-              {item.location}
-            </Dotted>
-          ) : null}
-        </div>
-        <div className="-mr-1 -mt-1 flex shrink-0">{actions}</div>
-      </div>
-      {isParagraph ? (
-        <p className="mt-1 text-sm leading-relaxed text-fg-muted [overflow-wrap:anywhere]">{item.highlights[0]}</p>
-      ) : item.highlights.length ? (
-        <ul className="mt-2 list-disc space-y-1 pl-4 text-sm leading-relaxed text-fg-muted marker:text-fg-muted/60">
-          {item.highlights.map((point, index) => (
-            <li key={index} className="[overflow-wrap:anywhere]">
-              {point}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {item.url ? (
-        <a
-          href={item.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-2 flex w-fit max-w-full items-center gap-1 text-sm text-accent-text underline-offset-4 hover:underline"
-        >
-          <span className="truncate">{bareLink(item.url)}</span>
-          <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
-          <span className="sr-only">(opens in a new tab)</span>
-        </a>
-      ) : null}
-      {check ? (
-        <p className="mt-2">
-          <CheckNote>{check}</CheckNote>
-        </p>
-      ) : null}
-      {problem ? (
-        <div className="mt-2">
-          <FieldError>{problem}</FieldError>
-        </div>
-      ) : null}
-      {item.lines && source ? <SourceLines lines={item.lines} source={source} /> : null}
-    </>
-  );
-}
+import { OwnEntries } from "./own-entries";
 
 /** For what's elsewhere on the page and leads to a field of an entry, or to a new one. */
 export type ItemsHandle = {
-  open: (index: number, field: ItemField, word?: string | null) => void;
+  /** `entry` is for what has a place and dates in a section of their own. */
+  open: (index: number, field: ItemField, word?: string | null, entry?: number) => void;
   add: (heading?: string) => void;
 };
 
@@ -219,11 +59,17 @@ export function ItemsSection({
   const words = KINDS[kind];
   const isOwn = kind === "own";
   const [editing, setEditing] = useState<number | "new" | null>(null);
+  // What's open under that section of their own, and not the section itself.
+  const [inside, setInside] = useState<number | "new" | null>(null);
   // What a new one is called to begin with.
   const [heading, setHeading] = useState("");
   const [startAt, setStartAt] = useState<ItemStart | null>(null);
   // What someone did last, and could take back.
-  const [last, setLast] = useState<{ did: "removed" | "kept off"; item: EditableItem; index: number } | null>(null);
+  const [last, setLast] = useState<
+    | { did: "removed" | "kept off"; item: EditableItem; index: number }
+    | { did: "removed"; item: OwnEntry; index: number; entry: number }
+    | null
+  >(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   const titleId = useId();
@@ -231,8 +77,9 @@ export function ItemsSection({
   const focusSoon = useFocusSoon(card);
   const form = useRef<ItemFormHandle>(null);
 
-  function edit(next: number | "new" | null) {
+  function edit(next: number | "new" | null, entry: number | "new" | null = null) {
     setEditing(next);
+    setInside(entry);
     setHeading("");
     setStartAt(null);
     setError(undefined);
@@ -242,11 +89,12 @@ export function ItemsSection({
   }
 
   useImperativeHandle(ref, () => ({
-    open(index, field, word) {
+    open(index, field, word, entry) {
       if (!items[index]) return;
+      const isOpen = editing === index && inside === (entry ?? null);
       // The changes in another one would be gone.
-      const isHeld = editing !== index && form.current?.hasChanges;
-      if (editing !== index && !isHeld) edit(index);
+      const isHeld = !isOpen && form.current?.hasChanges;
+      if (!isOpen && !isHeld) edit(index, entry);
       setStartAt({ field: isHeld ? "save" : field, word });
     },
     add(next = "") {
@@ -257,7 +105,8 @@ export function ItemsSection({
   }));
 
   function close() {
-    const back = editing === "new" ? "add" : `edit-${editing}`;
+    const back =
+      editing === "new" ? "add" : inside === "new" ? `new-${editing}` : ["edit", editing, inside].filter((each) => each !== null).join("-");
     edit(null);
     // The form is gone, so the keyboard goes back to the button that opened it.
     focusSoon(`[data-focus="${back}"]`);
@@ -273,12 +122,41 @@ export function ItemsSection({
     close();
   }
 
-  /** On top, where the latest job belongs. Of their own sections, none is the latest. */
-  const add = (item: ProfileItemInput) => (isOwn ? store([...items, item], items.length) : store([item, ...items], 0));
+  /** On top, where the latest job belongs. Of their own sections, none is the latest, and one with
+   * only a heading goes on with what has a place and dates. */
+  async function add(item: ProfileItemInput) {
+    if (!isOwn) return store([item, ...items], 0);
+    await store([...items, item], items.length);
+    if (!item.highlights.length && couldHaveDates(item.title)) edit(items.length, "new");
+  }
+
+  const withEntries = (index: number, entries: OwnEntry[]) => items.with(index, { ...items[index], entries });
+
+  async function storeEntries(index: number, entries: OwnEntry[], changed: number) {
+    try {
+      await store(withEntries(index, entries), index);
+    } catch (reason) {
+      throw errorForItem(reason, changed, "entries");
+    }
+  }
+
+  function moveEntry(index: number, entry: number, step: -1 | 1) {
+    const entries = [...(items[index].entries ?? [])];
+    [entries[entry], entries[entry + step]] = [entries[entry + step], entries[entry]];
+    setLast(null);
+    void attempt(() => onSave(withEntries(index, entries)));
+  }
+
+  async function removeEntry(index: number, entry: number) {
+    const entries = items[index].entries ?? [];
+    if (await attempt(() => onSave(withEntries(index, entries.toSpliced(entry, 1))))) {
+      setLast({ did: "removed", item: entries[entry], index, entry });
+    }
+  }
 
   function submit(index: number, changed: ProfileItemInput) {
     const next = [...items];
-    next[index] = { ...changed, lines: items[index]?.lines, unsure: [] };
+    next[index] = { ...changed, entries: items[index]?.entries, lines: items[index]?.lines, unsure: [] };
     return store(next, index);
   }
 
@@ -318,9 +196,14 @@ export function ItemsSection({
 
   async function undo() {
     if (!last) return;
-    const { did, item, index } = last;
-    const back = did === "removed" ? () => onSave(items.toSpliced(index, 0, item)) : () => onKeepOff?.(item, false);
-    if (await attempt(back)) setLast(null);
+    if (await attempt(() => takeBack(last))) setLast(null);
+  }
+
+  function takeBack(done: NonNullable<typeof last>) {
+    const { index } = done;
+    if ("entry" in done) return onSave(withEntries(index, (items[index].entries ?? []).toSpliced(done.entry, 0, done.item)));
+    if (done.did === "removed") return onSave(items.toSpliced(index, 0, done.item));
+    return onKeepOff?.(done.item, false);
   }
 
   const isEmpty = items.length === 0 && editing === null;
@@ -372,7 +255,7 @@ export function ItemsSection({
                 )}
                 aria-hidden="true"
               />
-              {editing === index ? (
+              {editing === index && inside === null ? (
                 <ItemForm
                   ref={form}
                   kind={kind}
@@ -419,6 +302,24 @@ export function ItemsSection({
                   }
                 />
               )}
+              {isOwn && (editing !== index || inside !== null) ? (
+                <OwnEntries
+                  section={item.title}
+                  index={index}
+                  entries={item.entries ?? []}
+                  editing={editing === index ? inside : null}
+                  locked={editing !== null}
+                  pending={pending}
+                  startAt={startAt}
+                  submitLabel={submitLabel}
+                  form={form}
+                  onEdit={(entry) => edit(index, entry)}
+                  onStore={(entries, changed) => storeEntries(index, entries, changed)}
+                  onMove={(entry, step) => moveEntry(index, entry, step)}
+                  onRemove={(entry) => void removeEntry(index, entry)}
+                  onCancel={close}
+                />
+              ) : null}
             </li>
           ))}
         </ol>

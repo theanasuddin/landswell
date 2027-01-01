@@ -5,7 +5,7 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from datetime import date
 
-from landswell.cv.document import Cv, CvSection, in_language
+from landswell.cv.document import Cv, CvEntry, CvSection, in_language
 from landswell.cv.skills import best_of
 from landswell.cv.wording import WORDINGS, PaperLanguage, Wording
 from landswell.db.models import Profile
@@ -78,6 +78,11 @@ class LetterPaper:
     with_cv: bool = False
     # Their signature, if they drew one.
     ink: Ink | None = None
+    # A subject line of their own, and whom it's addressed to instead of the employer.
+    headed: str = ""
+    address: tuple[str, ...] = ()
+    # What goes along, if it lists that.
+    enclosed: tuple[str, ...] = ()
 
     @property
     def words(self) -> Wording:
@@ -89,7 +94,12 @@ class LetterPaper:
 
     @property
     def subject(self) -> str:
-        return f"{self.words.application} {self.job}"
+        return self.headed or f"{self.words.application} {self.job}"
+
+    @property
+    def to(self) -> tuple[str, ...]:
+        """Who gets it, and where, a line each."""
+        return self.address or tuple(filter(None, (self.company, self.place)))
 
     @property
     def date(self) -> str:
@@ -196,6 +206,8 @@ class Own:
 
     heading: str
     lines: tuple[str, ...]
+    # These come below the lines, like jobs or like certificates.
+    entries: tuple[CvEntry, ...] = ()
 
 
 type CvPart = Summary | Skills | CvSection | Languages | Own
@@ -225,8 +237,8 @@ def whose_page(paper: Printable, design: Design) -> str:
 
 def in_words_of(cv: Cv, design: Design) -> Cv:
     """The CV with the headings that someone wants: in another language than the rest, or with
-    other words."""
-    return in_language(cv, design.language or cv.written, design.called)
+    other words. Dates can be in words or in numbers."""
+    return in_language(cv, design.language or cv.written, design.called, design.dates)
 
 
 def parts_of(cv: Cv, design: Design) -> Iterator[CvPart]:
@@ -241,7 +253,7 @@ def parts_of(cv: Cv, design: Design) -> Iterator[CvPart]:
         "skills": [Skills(cv.headings["skills"], lines)] if lines else [],
         **{section.kind: [section] for section in ending_alike(cv.sections)},
         "languages": [_spoken(cv)] if cv.languages and not by_kind else [],
-        "own": [Own(own.heading, own.lines) for own in cv.own_sections],
+        "own": [Own(own.heading, own.lines, own.entries) for own in cv.own_sections],
     }
     usual: list[Part] = ["skills", *(each.kind for each in cv.sections), "languages", "own"]
     for part in design.order or usual:
@@ -268,14 +280,19 @@ def _by_kind(skills: Sequence[str], cv: Cv) -> tuple[Line, ...]:
     return tuple(Line(cv.words.kind(kind), tuple(names)) for kind, names in kinds.items() if names)
 
 
-def takes_a_line_each(section: CvSection) -> bool:
-    """Certificates and talks, when there's nothing more to say about any of them."""
+def takes_a_line_each(section: CvSection | Own) -> bool:
+    """Certificates, talks and what's under a heading of their own, when there's nothing more to
+    say about any of them."""
     said = any(entry.lines or entry.url for entry in section.entries)
-    return section.kind in ("certificate", "publication") and not said
+    short = isinstance(section, Own) or section.kind in ("certificate", "publication")
+    return short and not said
 
 
-def takes_two_lines(section: CvSection) -> bool:
-    """Jobs and studies, with where it was below what it was. The rest says that beside it."""
+def takes_two_lines(section: CvSection | Own) -> bool:
+    """Jobs and studies, with where it was below what it was. The rest says that beside it. Under
+    a heading of their own, a seat on a board looks like a job and a course doesn't."""
+    if isinstance(section, Own):
+        return any(entry.lines for entry in section.entries)
     return section.kind in ("experience", "education")
 
 

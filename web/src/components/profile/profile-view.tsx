@@ -117,9 +117,13 @@ function Sections({ profile }: { profile: FullProfile }) {
   /** To a place that the check of the CV names, such as "about-phone" or "experience-2-points", and
    * to the word there that it's about. */
   function show({ where, word }: Notice) {
-    const [section, which = "", field] = where.split("-");
+    const [section, which = "", ...rest] = where.split("-");
+    // "own-0-entries-1-points" is about something in one of their own sections.
+    const isInside = rest[0] === "entries";
+    const field = isInside ? rest[2] : rest[0];
+    const entry = isInside ? Number(rest[1]) : undefined;
     const place = document.getElementById(where);
-    if (field) lists.current.get(section)?.open(Number(which), field as ItemField, word);
+    if (field) lists.current.get(section)?.open(Number(which), field as ItemField, word, entry);
     else if (section === "languages") languages.current?.add(which);
     else if (which) goTo(place, { word });
     else goTo(place?.querySelector("button"), { section: place });

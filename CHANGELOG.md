@@ -67,6 +67,11 @@ New:
 - Names, links and the like from a form stand there with what your profile says, ready to copy.
 - When a form asks for your own words only, Landswell tells you and leaves the answers to you.
 - "What to send" knows whether the form has a place for a cover letter and for other files.
+- Put your own subject line and address on a letter, and a paragraph that no model reads. That's the place for what
+  you'd like to earn. The letter can also list what goes along with it.
+- The sections you add to your CV have room for a place, dates and points, for a seat on a board or a course.
+- Dates on your CV can be in numbers: "08/2024" instead of "Aug 2024".
+- Before you send, Landswell tells you when your letter names something that the CV for that job leaves out.
 - One press puts a skill on your profile where an ad asks for it, and another takes it off again.
 - Your design can take over the headings of the CV you uploaded.
 - Jobs say what they pay and whom to ask, when the ad does.

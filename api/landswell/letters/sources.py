@@ -14,8 +14,8 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from landswell.cv.document import is_on_cv
-from landswell.cv.wording import Called, PaperLanguage
+from landswell.cv.document import entries_of, is_on_cv
+from landswell.cv.wording import Called, DateStyle, PaperLanguage
 from landswell.db.models import (
     Application,
     Job,
@@ -77,11 +77,12 @@ class BothSides:
     profile: Profile
     parts: ProfileParts
     # How many pages and skills their CV may have, and what its headings are in and say, when
-    # they've said so.
+    # they've said so. The same goes for the way its dates are written.
     pages: int | None = None
     most_skills: int | None = None
     language: PaperLanguage | None = None
     called: Called | None = None
+    dates: DateStyle | None = None
     # How they write, and how they want it to sound.
     writing: Writing = field(default_factory=Writing)
     # What's known about the employer besides the ad.
@@ -130,7 +131,7 @@ async def read_both_sides(session: AsyncSession, application: Application) -> Bo
     return BothSides(
         job, found or JobRequirements(must=[], nice=[]), person, profile, parts,
         pages=design.get("pages"), most_skills=design.get("most_skills"),
-        language=design.get("language"), called=design.get("called"),
+        language=design.get("language"), called=design.get("called"), dates=design.get("dates"),
         writing=await read_writing(session, preferences),
         employer=await read_known(session, application.user_id, job.company_name),
         now=situation_of(
@@ -253,7 +254,11 @@ def _about_person(profile: Profile) -> Iterable[Line]:
 def _own_sections(profile: Profile) -> Iterable[Line]:
     """Interests and the like. No model gets these, but what someone writes about them is true."""
     for own in profile.own_sections or ():
-        for text in redact(list(own["lines"])):
+        lines = list(own["lines"])
+        for entry in entries_of(own):
+            where = [entry["title"], entry["organization"], entry["location"]]
+            lines += [", ".join(filter(None, where)), *entry["highlights"]]
+        for text in redact(lines):
             yield Line(text, own["heading"])
 
 

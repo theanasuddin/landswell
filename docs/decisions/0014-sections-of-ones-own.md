@@ -37,6 +37,16 @@ count when the lines name a person or say "on request".
 A heading that we know comes in the language of the others on the CV, so "Interests" becomes
 "Harrastukset" on one in Finnish. Any other heading stays as someone typed it.
 
+## Since 1 January 2027: dates and a place
+
+Lines were enough for interests. A seat on a board, a course or military service also has a place and dates, and
+sometimes a few points. So a section has up to 15 entries as well, which stand below its lines. They have the fields
+of a job, and on paper they look like one when any of them has points. Otherwise each takes one line, like a
+certificate. A section can begin with only its heading, and isn't on paper until there's something under it.
+
+Entries stay in the column of their section, for the same reason as the lines: nothing that gives jobs and projects
+to a model can come across them.
+
 ## Options we turned down
 
 - One more kind of entry, next to jobs and projects. Everything that reads entries would have to leave

@@ -8,7 +8,7 @@ from pathlib import Path
 from textwrap import fill
 
 from landswell import SITE
-from landswell.cv.document import CvEntry
+from landswell.cv.document import CvEntry, CvSection
 from landswell.cv.wording import WORDINGS
 from landswell.typeset.design import (
     COLOURS,
@@ -209,13 +209,20 @@ def _part(part: CvPart, together: bool) -> str:
     elif isinstance(part, Own):
         text = "cvitem" if len(part.lines) > 1 else "cvtext"
         lines = [rf"\{text}{{{latex(line)}}}" for line in part.lines]
-    elif takes_a_line_each(part):
-        lines = [_short(entry) for entry in part.entries]
-    elif takes_two_lines(part):
-        lines = [_entry(entry) for entry in part.entries]
+        if part.lines and part.entries:
+            lines.append(r"\cvskip{3pt}")
+        lines += _entries(part, together)
     else:
-        lines = [_small(entry, together) for entry in part.entries]
+        lines = _entries(part, together)
     return "\n".join([rf"\cvsection{{{latex(part.heading)}}}", *lines])
+
+
+def _entries(part: CvSection | Own, together: bool) -> list[str]:
+    if takes_a_line_each(part):
+        return [_short(entry) for entry in part.entries]
+    if takes_two_lines(part):
+        return [_entry(entry) for entry in part.entries]
+    return [_small(entry, together) for entry in part.entries]
 
 
 def _skills(line: Line) -> str:
@@ -239,11 +246,13 @@ def _short(entry: CvEntry) -> str:
 
 
 def _entry(entry: CvEntry) -> str:
-    where = latex(entry.organization)
-    if entry.url:
-        address = link(entry.url, bare(entry.url))
-        where = rf"{where} \cvbar {address}" if where else address
-    return _with_points(entry, latex(entry.title), where, latex(entry.location))
+    if not entry.url:
+        return _with_points(
+            entry, latex(entry.title), latex(entry.organization), latex(entry.location)
+        )
+    # Some styles put the town right behind this, and it isn't a part of the address.
+    where = filter(None, [latex(entry.place), link(entry.url, bare(entry.url))])
+    return _with_points(entry, latex(entry.title), r" \cvbar ".join(where))
 
 
 def _small(entry: CvEntry, together: bool) -> str:
@@ -271,13 +280,16 @@ def _letter(paper: LetterPaper, design: Design) -> str:
         before, line, name = text[-1].rpartition("\\\\\n")
         between = "\\\\\n\\cvsignature\\\\\n" if paper.ink else "\\\\[1.2cm]\n"
         text[-1] = before + (line and between) + name
-    return "\n".join(
-        [
-            rf"\cvsection{{{latex(paper.subject)}}}",
-            rf"\cvto{{{latex(paper.company)}}}{{{latex(paper.place)}}}{{{paper.date}}}",
-            "\\begin{cvletter}\n" + "\n\n".join(text) + "\n\\end{cvletter}",
-        ]
-    )
+    first, *others = [*map(latex, paper.to), ""][: len(paper.to) or 1]
+    parts = [
+        rf"\cvsection{{{latex(paper.subject)}}}",
+        rf"\cvto{{{first}}}{{{r'\\'.join(others)}}}{{{paper.date}}}",
+        "\\begin{cvletter}\n" + "\n\n".join(text) + "\n\\end{cvletter}",
+    ]
+    if paper.enclosed:
+        names = "; ".join(map(latex, paper.enclosed))
+        parts.append(rf"\cvenclosed{{{latex(paper.words.enclosed)}}}{{{names}}}")
+    return "\n".join(parts)
 
 
 def _day_header(paper: DayPaper) -> str:

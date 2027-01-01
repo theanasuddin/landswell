@@ -46,6 +46,8 @@ export type ProfileItemInput = Schemas["ProfileItemIn"];
 export type SpokenLanguage = Schemas["SpokenLanguage"];
 export type OwnSection = Schemas["OwnSectionOut"];
 export type OwnSectionInput = Schemas["OwnSection"];
+/** Something with a place and dates in one of them. */
+export type OwnEntry = Schemas["OwnEntry"];
 export type DocumentSummary = Schemas["DocumentOut"];
 export type DocumentDetail = Schemas["DocumentDetailOut"];
 export type DocumentList = Schemas["DocumentListOut"];
@@ -151,6 +153,8 @@ export type Tone = Schemas["ToneOut"];
 export type WritingSample = Schemas["SampleOut"];
 export type Manner = Schemas["MannerOut"];
 export type QuestionInput = Schemas["QuestionIn"];
+/** What stands on the page around a letter. */
+export type LetterFrame = NonNullable<WrittenText["around"]>;
 /** What an employer's form asks, and the form behind an application's ad. */
 export type EmployerForm = Schemas["FormOut"];
 export type FormField = EmployerForm["fields"][number];

@@ -9,6 +9,7 @@ from functools import partial
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from landswell.cv.document import entries_of
 from landswell.cv.entries import entries
 from landswell.cv.wording import own_kind
 from landswell.db.models import Profile, ProfileItem
@@ -139,6 +140,13 @@ def _texts(profile: Profile, parts: ProfileParts) -> Iterator[_Text]:
         for number, line in enumerate(own["lines"]):
             put = partial(_put_line, profile, place, number)
             yield _Text(line, "text", f"own-{place}-points", f"under {own['heading']}", put)
+        for number, entry in enumerate(entries_of(own)):
+            where = f"own-{place}-entries-{number}"
+            put = partial(_put_entry, profile, place, number, "title", None)
+            yield _Text(entry["title"], "title", f"{where}-title", f"under {own['heading']}", put)
+            for at, point in enumerate(entry["highlights"]):
+                put = partial(_put_entry, profile, place, number, "highlights", at)
+                yield _Text(point, "text", f"{where}-points", f"under {entry['title']}", put)
 
 
 def _put_point(item: ProfileItem, number: int, text: str) -> None:
@@ -151,6 +159,18 @@ def _put_line(profile: Profile, place: int, number: int, text: str) -> None:
     profile.own_sections = own
 
 
+def _put_entry(
+    profile: Profile, place: int, number: int, field: str, at: int | None, text: str
+) -> None:
+    own = deepcopy(profile.own_sections)
+    entry = own[place]["entries"][number]
+    if at is None:
+        entry[field] = text
+    else:
+        entry[field][at] = text
+    profile.own_sections = own
+
+
 def _names(profile: Profile, parts: ProfileParts) -> frozenset[str]:
     """Words that are right because someone or something is called that."""
     names = [profile.full_name, profile.city, *profile.links]
@@ -160,6 +180,9 @@ def _names(profile: Profile, parts: ProfileParts) -> frozenset[str]:
         # "Tramtracker" is a name, and "Timetable managment system" isn't one.
         if item.kind == "project" and " " not in item.title:
             names.append(item.title)
+    for own in profile.own_sections or ():
+        for entry in entries_of(own):
+            names += [entry["organization"], entry["location"], entry["url"]]
     return frozenset(re.findall(r"[a-z]+", " ".join(filter(None, names)).lower()))
 
 

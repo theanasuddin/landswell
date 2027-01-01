@@ -26,6 +26,7 @@ MAX_LANGUAGES = 20
 MAX_LINKS = 10
 MAX_OWN_SECTIONS = 8
 MAX_OWN_LINES = 15
+MAX_OWN_ENTRIES = 15
 MAX_STORIES, MAX_STORY = 20, 1_500
 # In bytes. We look jobs up by their address, and the database can't index much longer ones.
 LONGEST_ADDRESS = 2_000
@@ -79,8 +80,8 @@ Highlight = Annotated[
 SkillName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
 
 
-class ProfileItemIn(BaseModel):
-    """A job, a degree, a project, a certificate, a publication or a volunteer role."""
+class Dated(BaseModel):
+    """Something with a name that can have a place, dates and points under it."""
 
     title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
     organization: ShortText = None
@@ -90,8 +91,6 @@ class ProfileItemIn(BaseModel):
     is_current: bool = False
     url: WebAddress = None
     highlights: Annotated[list[Highlight], Field(max_length=MAX_HIGHLIGHTS)] = []
-    # Whether it's on their CV. What isn't still counts for matches and letters.
-    on_cv: bool = True
 
     @model_validator(mode="after")
     def _dates_in_order(self) -> Self:
@@ -104,17 +103,29 @@ class ProfileItemIn(BaseModel):
         return self
 
 
+class ProfileItemIn(Dated):
+    """A job, a degree, a project, a certificate, a publication or a volunteer role."""
+
+    # Whether it's on their CV. What isn't still counts for matches and letters.
+    on_cv: bool = True
+
+
 class SpokenLanguage(BaseModel):
     code: LanguageCode
     level: LanguageLevel
 
 
+class OwnEntry(Dated):
+    """A seat on a board, a course or whatever else someone has under a heading of their own."""
+
+
 class OwnSection(BaseModel):
     """A part of a CV under a heading of the person's own, such as interests or references. It may
-    name other people, so no model ever sees it."""
+    name other people, so no model ever sees it. One with nothing in it yet isn't on paper."""
 
     heading: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
-    lines: Annotated[list[Highlight], Field(min_length=1, max_length=MAX_OWN_LINES)]
+    lines: Annotated[list[Highlight], Field(max_length=MAX_OWN_LINES)] = []
+    entries: Annotated[list[OwnEntry], Field(max_length=MAX_OWN_ENTRIES)] = []
     on_cv: bool = True
 
 

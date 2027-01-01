@@ -21,6 +21,7 @@ const CLASSIC: Design = {
   language: null,
   called: {},
   file_names: "company",
+  dates: null,
 };
 const SHORELINE: Design = {
   ...CLASSIC,
@@ -69,6 +70,11 @@ export const DESIGN_PAGE: DesignPage = {
     fi: { ...PART_NAMES, summary: "Profiili", skills: "Taidot", experience: "Työkokemus", education: "Koulutus" },
   },
   uploaded_headings: {},
+  dates: {
+    en: { words: "Aug 2024", numbers: "08/2024" },
+    fi: { words: "elokuu 2024", numbers: "8/2024" },
+  },
+  usual_dates: { en: "words", fi: "numbers" },
   skills: 12,
   language: "en",
   signature: null,

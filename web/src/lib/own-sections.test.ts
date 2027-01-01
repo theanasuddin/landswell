@@ -20,7 +20,8 @@ it("says what goes under a heading", () => {
 });
 
 it("looks like the other entries in a list, and nowhere else", () => {
-  const section = { heading: "Interests", lines: ["Old radios"], on_cv: false };
+  const entries = [{ title: "Radio club", is_current: true, highlights: [] }];
+  const section = { heading: "Interests", lines: ["Old radios"], entries, on_cv: false };
   expect(toOwnItem(section)).toMatchObject({ title: "Interests", highlights: ["Old radios"], organization: null });
   expect(toOwnSection(toOwnItem(section))).toEqual(section);
 });
@@ -31,9 +32,15 @@ describe("the form for one", () => {
       .safeParse({ ...EMPTY_ITEM, title, points })
       .error?.issues.map(({ path, message }) => `${path}: ${message}`);
 
+  it("can begin with the heading, where something with dates could follow", () => {
+    expect(problems("Board work", "")).toBeUndefined();
+    expect(problems("References", "")).toEqual(["points: This can't be empty."]);
+  });
+
   it("needs a heading and something below it", () => {
     expect(problems("Interests", "Old radios")).toBeUndefined();
-    expect(problems(" ", " \n ")).toEqual(["title: This can't be empty.", "points: This can't be empty."]);
+    expect(problems("Interests", " \n ")).toEqual(["points: This can't be empty."]);
+    expect(problems(" ", "a")).toEqual(["title: This can't be empty."]);
     expect(problems("x".repeat(61), "a")).toEqual(["title: Keep it under 60 characters."]);
     expect(problems("Patents", "a\n".repeat(16))).toEqual(["points: Up to 15 lines."]);
   });

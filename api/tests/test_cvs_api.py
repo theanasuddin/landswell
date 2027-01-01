@@ -300,7 +300,7 @@ async def test_keeping_a_section_of_their_own_off_every_cv(cvs: Cvs) -> None:
     referees = {"heading": "References", "lines": ["Anna Virtanen, Kuura Oy"]}
     saved = await cvs.done("PUT", "/profile/sections", sections=[referees])
     [own] = saved["own_sections"]
-    assert own == referees | {"on_cv": True, "key": own["key"]}
+    assert own == referees | {"entries": [], "on_cv": True, "key": own["key"]}
     after = await cvs.done("PUT", "/profile/cv/entries", keys=[own["key"]], left_out=True)
     assert after["own_sections"] == [own | {"on_cv": False}]
     assert "References" not in await cvs.finished("Heading 1")
@@ -338,6 +338,34 @@ async def test_leaving_out_a_section_of_their_own(cvs: Cvs) -> None:
     now = await cvs.cv()
     assert [own["heading"] for own in now["cv"]["own_sections"]] == ["References"]
     assert now["changes"] == []
+
+
+async def test_a_seat_on_a_board_under_a_heading_of_their_own(cvs: Cvs) -> None:
+    seat = {
+        "title": "Board member",
+        "organization": "Kiuas ry",
+        "location": "Tampere",
+        "start_date": "2023-01",
+        "end_date": "2024-05",
+        "highlights": ["Kept the books of 300 saunas"],
+    }
+    board = {"heading": "Board work", "lines": [], "entries": [seat]}
+    # One with nothing in it yet isn't on paper, and there's nothing to leave out.
+    later = {"heading": "Courses", "lines": []}
+    await cvs.done("PUT", "/profile/sections", sections=[board, later])
+    [own] = (await cvs.cv())["cv"]["own_sections"]
+    [entry] = own["entries"]
+    assert (own["heading"], own["lines"]) == ("Board work", [])
+    assert (entry["title"], entry["place"], entry["when"]) == (
+        "Board member",
+        "Kiuas ry, Tampere",
+        "Jan 2023 \u2013 May 2024",
+    )
+    assert [line["text"] for line in entry["lines"]] == seat["highlights"]
+    assert (await cvs.finished("Heading 1"))[-1] == "Board work"
+    assert seat["highlights"][0] in await cvs.finished("List Bullet")
+    pieces = (await cvs.done("GET", "/design"))["pieces"]
+    assert [piece["name"] for piece in pieces if piece["part"] == "own"] == ["Board work"]
 
 
 async def test_starting_over(cvs: Cvs) -> None:

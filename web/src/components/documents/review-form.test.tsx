@@ -58,8 +58,8 @@ describe("sections of their own in a CV", () => {
     press("Save as my profile");
     await waitFor(() => expect(sent()).toBeTruthy());
     expect(sent()?.own_sections).toEqual([
-      { heading: "Interests", lines: ["Old radios"], on_cv: true },
-      { heading: "References", lines: ["Available on request"], on_cv: true },
+      { heading: "Interests", lines: ["Old radios"], entries: [], on_cv: true },
+      { heading: "References", lines: ["Available on request"], entries: [], on_cv: true },
     ]);
     expect(sent()?.items.map(({ kind, title }) => [kind, title])).toEqual([["experience", "Data engineer"]]);
   });
@@ -76,7 +76,7 @@ describe("sections of their own in a CV", () => {
     press("Done");
     await waitFor(() => expect(own().getByText("Chess")).toBeTruthy());
     press("Save as my profile");
-    await waitFor(() => expect(sent()?.own_sections).toEqual([{ heading: "Interests", lines: ["Chess"], on_cv: true }]));
+    await waitFor(() => expect(sent()?.own_sections).toEqual([{ heading: "Interests", lines: ["Chess"], entries: [], on_cv: true }]));
   });
 
   it("show what the API has against them", async () => {

@@ -43,8 +43,8 @@ vi.mock("@/lib/api/texts", () => ({
 }));
 
 const question = (changes: Partial<WrittenText> = {}): WrittenText => ({
-  id: "a", kind: "answer", email: null, question: "Why us?", max_chars: null, only_you: null, asks: null, story: null, earlier: null,
-  own_words: null, length: "usual", status: "draft", body: "", lines: [], words: 0, chars: 0, checked: true, language: "en", in_doubt: 0,
+  id: "a", kind: "answer", email: null, around: null, question: "Why us?", max_chars: null, only_you: null, asks: null, story: null, earlier: null,
+  own_words: null, length: "usual", status: "draft", body: "", whole: "", lines: [], words: 0, chars: 0, checked: true, language: "en", in_doubt: 0,
   could_be_plainer: 0, misspelt: 0, advice: [], steps: [], made_by: null, problem: null, retry_at: null, before: null, tone: null, opens: null,
   approved_at: null, updated_at: "2026-12-22T10:00:00Z", ...changes,
 });

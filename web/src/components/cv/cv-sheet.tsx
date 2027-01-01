@@ -186,6 +186,19 @@ function Lines({ entry }: { entry: CvEntry }) {
 }
 
 /** A job, a project or a degree. */
+function PlaceAndLink({ place, url }: Pick<CvEntry, "place" | "url">) {
+  return (
+    <Dotted className="text-sm text-fg-muted">
+      {place}
+      {url ? (
+        <a href={url} target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:text-fg hover:underline">
+          {bareLink(url)}
+        </a>
+      ) : null}
+    </Dotted>
+  );
+}
+
 function Entry({ entry }: { entry: CvEntry }) {
   const { applicationId, written } = usePlace();
   const leaveOut = useLeaveOut(applicationId);
@@ -227,16 +240,7 @@ function Entry({ entry }: { entry: CvEntry }) {
           </h4>
           {when ? <p className="text-sm text-fg-muted">{when}</p> : null}
         </div>
-        {place || url ? (
-          <Dotted className="text-sm text-fg-muted">
-            {place}
-            {url ? (
-              <a href={url} target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:text-fg hover:underline">
-                {bareLink(url)}
-              </a>
-            ) : null}
-          </Dotted>
-        ) : null}
+        {place || url ? <PlaceAndLink place={place} url={url} /> : null}
         {isOpen || isExtra ? null : (
           <RowTool
             label={`Leave ${title} out of this CV`}
@@ -324,6 +328,26 @@ function ProfileSection({ section, language }: { section: Section; language: str
 }
 
 /** Interests, references or something else with a heading of their own. */
+/** Something with a place and dates in one of them. It goes with its section. */
+function OwnEntry({ entry: { title, when, place, url, lines } }: { entry: CvEntry }) {
+  return (
+    <div className="space-y-1.5 not-first:pt-1.5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+        <h4 className="font-semibold text-fg">{title}</h4>
+        {when ? <p className="text-sm text-fg-muted">{when}</p> : null}
+      </div>
+      {place || url ? <PlaceAndLink place={place} url={url} /> : null}
+      {lines.length ? (
+        <ul className="list-disc space-y-1 pl-4 marker:text-fg-muted/60">
+          {lines.map(({ text }, index) => (
+            <li key={index}>{text}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 function OwnPart({ section, language }: { section: OwnSection; language: string }) {
   const { applicationId, written } = usePlace();
   const leaveOut = useLeaveOut(applicationId);
@@ -346,6 +370,9 @@ function OwnPart({ section, language }: { section: OwnSection; language: string 
         <div lang={written} className="space-y-1.5">
           {lines.map((line, index) => (
             <p key={index}>{line}</p>
+          ))}
+          {section.entries.map((entry) => (
+            <OwnEntry key={entry.key} entry={entry} />
           ))}
         </div>
         {change ? (

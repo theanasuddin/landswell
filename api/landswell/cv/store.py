@@ -154,7 +154,7 @@ def look_at(row: ApplicationCv | None, sides: BothSides) -> Look:
     def cv(*, marked: bool) -> Cv:
         found = compose(
             sides.profile, sides.parts, changes, marked=marked,
-            language=sides.language, called=sides.called,
+            language=sides.language, called=sides.called, dates=sides.dates,
         )  # fmt: skip
         return replace(found, asked=those_asked_for(sides.found, found.skills))
 

@@ -1768,6 +1768,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/texts/{text_id}/around": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Around
+         * @description What stands around a letter: the subject line, the address, a paragraph of their own and
+         *     the list of what goes along. An approved letter stays approved, because these are their words
+         *     and no draft's.
+         */
+        put: operations["change_around_texts__text_id__around_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/texts/{text_id}/sentences": {
         parameters: {
             query?: never;
@@ -2972,6 +2994,59 @@ export interface components {
              */
             created_at: string;
         };
+        /** Around */
+        Around: {
+            /**
+             * Subject
+             * @default
+             */
+            subject: string;
+            /**
+             * Address
+             * @default []
+             */
+            address: string[];
+            /**
+             * Own
+             * @default
+             */
+            own: string;
+            /**
+             * Lists Files
+             * @default false
+             */
+            lists_files: boolean;
+        };
+        /**
+         * AroundOut
+         * @description What stands on the page around a letter, and what stands there when they say nothing.
+         */
+        AroundOut: {
+            /**
+             * Subject
+             * @default
+             */
+            subject: string;
+            /**
+             * Address
+             * @default []
+             */
+            address: string[];
+            /**
+             * Own
+             * @default
+             */
+            own: string;
+            /**
+             * Lists Files
+             * @default false
+             */
+            lists_files: boolean;
+            /** Usual Subject */
+            usual_subject: string;
+            /** Usual Address */
+            usual_address: string[];
+        };
         /**
          * ArrivedIn
          * @description A large file that the browser has put into the person's own folder.
@@ -3439,6 +3514,8 @@ export interface components {
             } | null;
             /** File Names */
             file_names?: ("short" | "company" | "job") | null;
+            /** Dates */
+            dates?: ("words" | "numbers") | null;
         };
         /** CompanyIn */
         CompanyIn: {
@@ -3739,6 +3816,8 @@ export interface components {
             heading: string;
             /** Lines */
             lines: string[];
+            /** Entries */
+            entries: components["schemas"]["CvEntryOut"][];
             /** Left Out */
             left_out: string | null;
             /** Put On */
@@ -3929,6 +4008,8 @@ export interface components {
              * @enum {string}
              */
             file_names: "short" | "company" | "job";
+            /** Dates */
+            dates?: ("words" | "numbers") | null;
         };
         /**
          * DesignOut
@@ -3979,6 +4060,16 @@ export interface components {
             /** File Names */
             file_names: {
                 [key: string]: string;
+            };
+            /** Dates */
+            dates: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
+            /** Usual Dates */
+            usual_dates: {
+                [key: string]: "words" | "numbers";
             };
         };
         /**
@@ -5877,15 +5968,51 @@ export interface components {
             url: string;
         };
         /**
+         * OwnEntry
+         * @description A seat on a board, a course or whatever else someone has under a heading of their own.
+         */
+        OwnEntry: {
+            /** Title */
+            title: string;
+            /** Organization */
+            organization?: string | null;
+            /** Location */
+            location?: string | null;
+            /** Start Date */
+            start_date?: string | null;
+            /** End Date */
+            end_date?: string | null;
+            /**
+             * Is Current
+             * @default false
+             */
+            is_current: boolean;
+            /** Url */
+            url?: string | null;
+            /**
+             * Highlights
+             * @default []
+             */
+            highlights: string[];
+        };
+        /**
          * OwnSection
          * @description A part of a CV under a heading of the person's own, such as interests or references. It may
-         *     name other people, so no model ever sees it.
+         *     name other people, so no model ever sees it. One with nothing in it yet isn't on paper.
          */
         OwnSection: {
             /** Heading */
             heading: string;
-            /** Lines */
+            /**
+             * Lines
+             * @default []
+             */
             lines: string[];
+            /**
+             * Entries
+             * @default []
+             */
+            entries: components["schemas"]["OwnEntry"][];
             /**
              * On Cv
              * @default true
@@ -5896,8 +6023,16 @@ export interface components {
         OwnSectionOut: {
             /** Heading */
             heading: string;
-            /** Lines */
+            /**
+             * Lines
+             * @default []
+             */
             lines: string[];
+            /**
+             * Entries
+             * @default []
+             */
+            entries: components["schemas"]["OwnEntry"][];
             /**
              * On Cv
              * @default true
@@ -7135,6 +7270,7 @@ export interface components {
              */
             kind: "letter" | "answer" | "email";
             email: components["schemas"]["EmailHeadOut"] | null;
+            around: components["schemas"]["AroundOut"] | null;
             /** Question */
             question: string | null;
             /** Max Chars */
@@ -7171,6 +7307,8 @@ export interface components {
             language: "en" | "fi" | "sv" | "de";
             /** Lines */
             lines: components["schemas"]["TextLineOut"][];
+            /** Whole */
+            whole: string;
             /** Words */
             words: number;
             /** Chars */
@@ -14202,6 +14340,77 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not in the state it's in */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    change_around_texts__text_id__around_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                text_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Around"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TextOut"];
+                };
             };
             /** @description Not signed in, or the session has ended */
             401: {

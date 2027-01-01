@@ -210,6 +210,7 @@ waits. [The architecture](docs/architecture.md) explains each part, and
 24. [An agent reads up on an employer once, and everybody's letters use the notes](docs/decisions/0024-knowing-the-employer.md)
 25. [Landswell writes the emails, and people send them](docs/decisions/0025-emails-the-person-sends.md)
 26. [Rules read an employer's form, and a model answers what's picked](docs/decisions/0026-a-whole-form-at-once.md)
+27. [What stands around a letter comes from the person](docs/decisions/0027-what-stands-around-a-letter.md)
 
 </details>
 

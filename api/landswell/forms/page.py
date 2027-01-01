@@ -162,7 +162,7 @@ class _Reader:
             return text
         if (label := self._labels.get(control.get("id") or "")) is not None:
             return _text(label)
-        if around := next(control.iterancestors("label"), None):
+        if (around := next(control.iterancestors("label"), None)) is not None:
             return _text(around)
         return _squeezed(control.get("aria-label") or "")
 

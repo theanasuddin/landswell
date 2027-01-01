@@ -372,7 +372,7 @@ async def test_interests_and_references_stay_with_us(
 
     mine = {"heading": "References", "lines": ["Available on request"]}
     [saved] = await apply(own_sections=[mine])
-    assert saved == mine | {"on_cv": True, "key": saved["key"]}
+    assert saved == mine | {"entries": [], "on_cv": True, "key": saved["key"]}
     # A page from before there were any doesn't take them away.
     assert await apply() == [saved]
     assert await apply(own_sections=[]) == []

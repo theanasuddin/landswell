@@ -1122,6 +1122,9 @@ class ApplicationText(Base):
     subject: Mapped[str | None] = mapped_column(Text)
     recipient: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # What they put on the page around a letter: `landswell.letters.around.Around`. No model may
+    # see it.
+    around: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     # What the person said about this job, for the text to build on.
     own_words: Mapped[str | None] = mapped_column(Text)
     # "short", "usual" or "page"

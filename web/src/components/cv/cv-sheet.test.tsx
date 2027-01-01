@@ -50,7 +50,8 @@ function cv(changes: CvChange[] = [], more: Partial<CvForJob> = {}, off: CvForJo
   const isOff = (key: string) => off.some((thing) => thing.key === key);
   const entry = { place: "", when: "", url: null, order: null, left_out: null, put_on: null, lines: [] };
   const project = { ...entry, key: "hsl", title: "Tram delays", ...on("Tram delays") };
-  const interests = { key: "own", heading: "Interests", lines: ["Old radios"], ...on("Interests") };
+  const seat = { ...entry, key: "own-0", title: "Radio club", place: "Tampere", when: "2024", lines: [{ text: "Led it.", change: null }] };
+  const interests = { key: "own", heading: "Interests", lines: ["Old radios"], entries: [seat], ...on("Interests") };
   return {
     status: "ready",
     cv: {
@@ -147,6 +148,10 @@ describe("CvSheet", () => {
   it("does without a section of their own, and puts it back", () => {
     const { rerender } = render(sheet(cv()));
     expect(screen.getByRole("heading", { name: "Interests" })).toBeTruthy();
+    // What has a date in it goes with it.
+    expect(screen.getByRole("heading", { name: "Radio club", level: 4 })).toBeTruthy();
+    expect(screen.getByText("Led it.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Leave Radio club out of this CV" })).toBeNull();
     press("Leave Interests out of this CV");
     expect(actions.leaveOut.mutate.mock.lastCall?.[0]).toEqual({ key: "own", leftOut: true });
     rerender(sheet(cv([change("own", { kind: "left_out", state: "accepted", before: ["Interests"], after: [], diff: [], by_hand: true })])));

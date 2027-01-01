@@ -69,7 +69,7 @@ function email(more: Partial<WrittenText> = {}, head: Partial<NonNullable<Writte
   return {
     id: "e1", kind: "email", question: null, max_chars: null, only_you: null, asks: null, story: null, earlier: null,
     email: { purpose: "note", subject: "Backend Developer, Mira Lind", to, for_a_model: true, sent_at: null, ...head },
-    own_words: null, length: "usual", status: "draft", body: "Dear Neea Turunen,\n\nI applied today.",
+    around: null, own_words: null, length: "usual", status: "draft", body: "Dear Neea Turunen,\n\nI applied today.", whole: "Dear Neea Turunen,\n\nI applied today.",
     lines: [{ kind: "text", gap: false, sentences }], words: 6, chars: 38, checked: true, language: "en",
     in_doubt: 0, could_be_plainer: 0, misspelt: 0, advice: [], steps: [], made_by: null, problem: null, retry_at: null,
     before: null, tone: null, opens: null, approved_at: null, updated_at: "2026-12-22T10:00:00Z", ...more,

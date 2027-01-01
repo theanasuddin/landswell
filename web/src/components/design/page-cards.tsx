@@ -6,7 +6,7 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { CheckNote } from "@/components/ui/check-note";
 import { Switch } from "@/components/ui/switch";
 import type { Design, DesignPage } from "@/lib/api/client";
-import { FILE_NAMES, inPages, LANGUAGES, PAGE_COUNTS, PAPERS, skillCounts } from "@/lib/design";
+import { DATE_STYLES, FILE_NAMES, inPages, LANGUAGES, PAGE_COUNTS, PAPERS, skillCounts } from "@/lib/design";
 
 import { ChoiceRow } from "./choice-row";
 import { LettersCard } from "./letters-card";
@@ -33,6 +33,7 @@ export function PageCards({
   couldGo: ReactNode;
 }) {
   const counts = skillCounts(page.skills);
+  const language = design.language ?? page.language;
   return (
     <>
       {/* On phones the preview covers the upper half. */}
@@ -80,10 +81,17 @@ export function PageCards({
             label="Headings in"
             hint="The language of your profile, unless you pick another. Dates and the names of languages go with it."
             options={LANGUAGES}
-            value={design.language ?? page.language}
+            value={language}
             onChange={(value) => set("language", value === page.language ? null : value)}
           />
-          <PartsList key={design.language ?? page.language} page={page} design={design} set={set} keepOff={keepOff} />
+          <ChoiceRow
+            name="dates"
+            label="Dates"
+            options={DATE_STYLES.map((value) => ({ value, label: page.dates[language][value] }))}
+            value={design.dates ?? page.usual_dates[language]}
+            onChange={(value) => set("dates", value === page.usual_dates[language] ? null : value)}
+          />
+          <PartsList key={language} page={page} design={design} set={set} keepOff={keepOff} />
         </div>
       </Card>
       <LettersCard page={page} design={design} set={set} />

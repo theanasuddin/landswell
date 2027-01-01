@@ -73,7 +73,7 @@ describe("what the ad says about a letter", () => {
     expect(leftToThem(wishes)).toBeNull();
     expect(leftToThem({ ...wishes, start: "When can you start?" })).toMatch(/^The ad asks when you could start\. /);
     expect(leftToThem({ say: ["Why us?"], pay: "Your salary wish?", start: "When can you start?" })).toBe(
-      "The ad also asks what you'd like to earn and when you could start. That's yours to answer, so a draft leaves it out.",
+      "The ad also asks what you'd like to earn and when you could start. A draft leaves that to you, and you can add it as a paragraph of your own.",
     );
   });
 });

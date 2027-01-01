@@ -206,8 +206,12 @@ describe("something they keep off their CV", () => {
 });
 
 describe("sections of their own", () => {
-  const RADIOS = { heading: "Interests", lines: ["Old radios"], on_cv: true };
-  const REFEREES = { heading: "References", lines: ["Anna Virtanen, Kuura Oy", "Pekka Korhonen, Loimu"], on_cv: true };
+  const RADIOS = { heading: "Interests", lines: ["Old radios"], entries: [], on_cv: true };
+  const REFEREES = { heading: "References", lines: ["Anna Virtanen, Kuura Oy", "Pekka Korhonen, Loimu"], entries: [], on_cv: true };
+  const SEAT = {
+    title: "Board member", organization: "Kiuas ry", location: null, start_date: null, end_date: null, is_current: true,
+    url: null, highlights: ["Keeps the books"],
+  };
   const saved = (...sections: Omit<FullProfile["own_sections"][number], "key">[]) =>
     sections.map((section) => ({ ...section, key: section.heading }));
   const own = () => within(screen.getByRole("region", { name: "Your own sections" }));
@@ -284,6 +288,93 @@ describe("sections of their own", () => {
     press("Go there: About teh");
     const said = field("What it says");
     expect(document.activeElement).toBe(said);
+    expect(said.value.slice(said.selectionStart ?? 0, said.selectionEnd ?? 0)).toBe("teh");
+  });
+
+  it("take what has a place and dates, right after the heading", async () => {
+    await open();
+    click("Another section");
+    fireEvent.change(field("Heading"), { target: { value: "Board work" } });
+    click("Save");
+    await hasFocus("Role or name");
+    const empty = { heading: "Board work", lines: [], entries: [], on_cv: true };
+    expect(api.PUT).toHaveBeenLastCalledWith("/profile/sections", { body: { sections: [empty] } });
+    expect(own().getByText("Nothing under it yet, so it isn't on paper.")).toBeTruthy();
+
+    fireEvent.change(field("Role or name"), { target: { value: "Board member" } });
+    fireEvent.change(field("Organisation"), { target: { value: "Kiuas ry" } });
+    fireEvent.change(field("Details"), { target: { value: "Keeps the books\nWrites to the members" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "It still goes on" }));
+    click("Save");
+    expect(await own().findByRole("heading", { name: "Board member", level: 4 })).toBeTruthy();
+    expect(api.PUT).toHaveBeenLastCalledWith("/profile/sections", {
+      body: { sections: [{ ...empty, entries: [{ ...SEAT, highlights: ["Keeps the books", "Writes to the members"] }] }] },
+    });
+    expect(own().queryByText(/^Nothing under it yet/)).toBeNull();
+    // The keyboard is where the next one would begin.
+    await waitFor(() =>
+      expect(document.activeElement?.getAttribute("aria-label")).toBe("Add one with a place and dates under Board work"),
+    );
+  });
+
+  it("keep what has a place and dates when they change", async () => {
+    const board = { heading: "Board work", lines: ["Unpaid"], entries: [SEAT, { ...SEAT, title: "Chair" }], on_cv: true };
+    profile = { ...PROFILE, own_sections: saved(board, RADIOS) };
+    await open();
+    const sections = () => (api.PUT.mock.lastCall![1] as { body: { sections: (typeof board)[] } }).body.sections;
+    const under = (section: { entries: { title: string }[] }) => section.entries.map(({ title }) => title);
+    // Interests fit in a line.
+    expect(screen.queryByRole("button", { name: "Add one with a place and dates under Interests" })).toBeNull();
+
+    click("Edit Board work");
+    fireEvent.change(field("What it says"), { target: { value: "" } });
+    click("Save");
+    await waitFor(() => expect(sections()[0]).toEqual({ ...board, lines: [] }));
+
+    click("Edit Chair");
+    fireEvent.change(field("Role or name"), { target: { value: "Treasurer" } });
+    click("Save");
+    await waitFor(() => expect(under(sections()[0])).toEqual(["Board member", "Treasurer"]));
+    await waitFor(() => expect(document.activeElement?.getAttribute("aria-label")).toBe("Edit Treasurer"));
+
+    fireEvent.keyDown(own().getByRole("button", { name: "More for Treasurer" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Move up" }));
+    await waitFor(() => expect(under(sections()[0])).toEqual(["Treasurer", "Board member"]));
+
+    fireEvent.keyDown(own().getByRole("button", { name: "More for Treasurer" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Remove" }));
+    expect(await own().findByText("Removed Treasurer.")).toBeTruthy();
+    expect(under(sections()[0])).toEqual(["Board member"]);
+    fireEvent.click(own().getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(under(sections()[0])).toEqual(["Treasurer", "Board member"]));
+  });
+
+  it("say what's wrong with something in them, in its field", async () => {
+    profile = { ...PROFILE, own_sections: saved(RADIOS, { heading: "Board work", lines: [], entries: [SEAT], on_cv: true }) };
+    await open();
+    click("Edit Board member");
+    api.PUT.mockResolvedValueOnce({
+      error: {
+        error: {
+          code: "invalid", message: "Some fields need fixing.",
+          fields: [{ path: "sections.1.entries.0.title", message: "Too long" }],
+        },
+      },
+      response: new Response(null, { status: 422 }),
+    });
+    fireEvent.change(field("Role or name"), { target: { value: "Board member of everything" } });
+    click("Save");
+    expect(await screen.findByText("Too long")).toBeTruthy();
+  });
+
+  it("have findings that lead to what's in them", async () => {
+    notices = [found("teh", "own-0-entries-1-points", { do: "Go there", word: "teh" })];
+    const second = { ...SEAT, title: "Chair", highlights: ["Led teh meetings"] };
+    profile = { ...PROFILE, own_sections: saved({ heading: "Board work", lines: [], entries: [SEAT, second], on_cv: true }) };
+    await open();
+    press("Go there: About teh");
+    expect(field("Role or name").value).toBe("Chair");
+    const said = field("Details");
     expect(said.value.slice(said.selectionStart ?? 0, said.selectionEnd ?? 0)).toBe("teh");
   });
 

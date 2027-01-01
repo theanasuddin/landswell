@@ -25,10 +25,11 @@ from landswell.api.schemas import (
     TypefaceOut,
 )
 from landswell.applications import board
+from landswell.attachments.pack import letter_to_send
 from landswell.core.auth import CurrentUserDep
 from landswell.core.db import SessionDep
 from landswell.cv.changes import key_of, key_of_own
-from landswell.cv.document import kinds_in_order, language_written
+from landswell.cv.document import has_something, kinds_in_order, language_written
 from landswell.cv.shorter import spare
 from landswell.cv.wording import WORDINGS, Headed
 from landswell.db import repositories
@@ -66,7 +67,7 @@ async def read_design(user: CurrentUserDep, session: SessionDep) -> DesignOut:
     parts = await read_parts(session, user.id)
     # Everyone has skills and languages, sooner or later.
     has = {"skills", "languages", *(item.kind for item in parts.items)}
-    if profile.own_sections:
+    if any(map(has_something, profile.own_sections)):
         has.add("own")
     order: list[Part] = ["skills", *kinds_in_order(parts, today), "languages", "own"]
     written = language_written(profile, parts)
@@ -92,6 +93,11 @@ async def read_design(user: CurrentUserDep, session: SessionDep) -> DesignOut:
         language=written,
         signature=await store.read_signature(session, user.id),
         file_names=example_names(profile.full_name, written, today),
+        dates={
+            language: {style: say(8, 2024) for style, say in words.months.items()}
+            for language, words in WORDINGS.items()
+        },
+        usual_dates={language: words.usual_dates for language, words in WORDINGS.items()},
     )
 
 
@@ -108,7 +114,7 @@ def _pieces(profile: Profile, parts: ProfileParts) -> Iterator[CvPieceOut]:
             is_current=item.is_current,
             on_cv=item.on_cv,
         )
-    for own in profile.own_sections:
+    for own in filter(has_something, profile.own_sections):
         yield CvPieceOut(
             key=key_of_own(own["heading"]),
             part="own",
@@ -219,7 +225,7 @@ async def _own(
     """What they have to show, and which application it's for."""
     if wanted.show == "letter":
         found = await store.last_letter(session, user.id, wanted.application)
-        return (await store.letter_for(session, *found), found[0].id) if found else (None, None)
+        return (await letter_to_send(session, *found), found[0].id) if found else (None, None)
     if wanted.application:
         with in_plain_words():
             application = await board.find(session, user.id, wanted.application)

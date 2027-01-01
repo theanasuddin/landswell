@@ -13,6 +13,7 @@ from landswell.cv.changes import Change, ChangeKind, key_of, key_of_own, place_o
 from landswell.cv.wording import (
     WORDINGS,
     Called,
+    DateStyle,
     Headed,
     PaperLanguage,
     Wording,
@@ -80,7 +81,9 @@ class CvOwnSection:
     # What it says on the profile. On the CV it's in the language of the others.
     typed: str
     heading: str
+    # These come first.
     lines: tuple[str, ...]
+    entries: tuple[CvEntry, ...] = ()
     left_out: str | None = None
     put_on: str | None = None
 
@@ -140,12 +143,9 @@ class Cv:
         if self.languages:
             lines += 3
         for section in self.sections:
-            lines += 2
-            for entry in section.entries:
-                lines += 1.3 + bool(entry.place and entry.lines)
-                lines += sum(_lines_of(line.text) for line in entry.lines)
+            lines += 2 + sum(map(_height, section.entries))
         for own in self.own_sections:
-            lines += 2 + sum(map(_lines_of, own.lines))
+            lines += 2 + sum(map(_lines_of, own.lines)) + sum(map(_height, own.entries))
         return max(math.ceil(lines / LINES_A_PAGE * 2) / 2, 1)
 
     @property
@@ -170,6 +170,7 @@ def compose(
     today: date | None = None,
     language: PaperLanguage | None = None,
     called: Called | None = None,
+    dates: DateStyle | None = None,
 ) -> Cv:
     """The CV with every change that was accepted. `marked` is for the page where people look
     at the changes: it has those that are still open as well, and says where each one is.
@@ -194,7 +195,7 @@ def compose(
         not_on_it=tuple(_not_on_it(profile, parts, placed)) if marked else (),
         written=written,
     )
-    return in_language(cv, language or written, called)
+    return in_language(cv, language or written, called, dates)
 
 
 def written_on(profile: Profile, parts: ProfileParts) -> str:
@@ -209,26 +210,27 @@ def language_written(profile: Profile, parts: ProfileParts) -> PaperLanguage:
     return language_of(written_on(profile, parts))
 
 
-def in_language(cv: Cv, language: PaperLanguage, called: Called | None = None) -> Cv:
+def in_language(
+    cv: Cv, language: PaperLanguage, called: Called | None = None, dates: DateStyle | None = None
+) -> Cv:
     """The same CV with our own words in that language. What the person wrote stays."""
     words = WORDINGS[language]
     headings = {**words.headings, **(called or {}).get(language, {})}
+
+    def dated(entries: Iterable[CvEntry]) -> tuple[CvEntry, ...]:
+        return tuple(replace(entry, when=words.dates(*entry.dates, dates)) for entry in entries)
+
     return replace(
         cv,
         language=language,
         headings=headings,
         sections=tuple(
-            replace(
-                section,
-                heading=headings[section.kind],
-                entries=tuple(
-                    replace(entry, when=words.dates(*entry.dates)) for entry in section.entries
-                ),
-            )
+            replace(section, heading=headings[section.kind], entries=dated(section.entries))
             for section in cv.sections
         ),
         own_sections=tuple(
-            replace(own, heading=words.own_heading(own.typed)) for own in cv.own_sections
+            replace(own, heading=words.own_heading(own.typed), entries=dated(own.entries))
+            for own in cv.own_sections
         ),
     )
 
@@ -325,14 +327,41 @@ def _own_sections(
 ) -> tuple[CvOwnSection, ...]:
     found: list[CvOwnSection] = []
     for each in stored:
-        typed, lines, on_cv = each["heading"], tuple(each["lines"]), each.get("on_cv", True)
+        typed, on_cv = each["heading"], each.get("on_cv", True)
         key = key_of_own(typed)
-        if not changes.takes(key, on_cv=on_cv):
+        if not changes.takes(key, on_cv=on_cv) or not has_something(each):
             continue
         mark = changes.mark(changes.of("left_out" if on_cv else "put_on", key))
         left_out, put_on = (mark, None) if on_cv else (None, mark)
-        found.append(CvOwnSection(key, typed, typed, lines, left_out, put_on))
+        entries = tuple(
+            _own_entry(f"{key}-{number}", entry) for number, entry in enumerate(entries_of(each))
+        )
+        lines = tuple(each["lines"])
+        found.append(CvOwnSection(key, typed, typed, lines, entries, left_out, put_on))
     return tuple(found)
+
+
+def entries_of(own: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """What has a place and dates in a section of their own. Older ones have only lines."""
+    return own.get("entries") or []
+
+
+def has_something(own: Mapping[str, Any]) -> bool:
+    """Whether there's more to a section of their own than its heading."""
+    return bool(own["lines"] or entries_of(own))
+
+
+def _own_entry(key: str, stored: Mapping[str, Any]) -> CvEntry:
+    return CvEntry(
+        key=key,
+        title=stored["title"],
+        organization=stored["organization"] or "",
+        location=stored["location"] or "",
+        when="",
+        dates=(stored["start_date"], stored["end_date"], stored["is_current"]),
+        url=stored["url"],
+        lines=tuple(CvText(text) for text in stored["highlights"]),
+    )
 
 
 def _not_on_it(profile: Profile, parts: ProfileParts, changes: _Changes) -> Iterable[NotOnIt]:
@@ -341,6 +370,7 @@ def _not_on_it(profile: Profile, parts: ProfileParts, changes: _Changes) -> Iter
     every += [
         (key_of_own(own["heading"]), own["heading"], own.get("on_cv", True))
         for own in profile.own_sections or ()
+        if has_something(own)
     ]
     for key, name, on_cv in every:
         if not changes.takes(key, on_cv=on_cv):
@@ -358,6 +388,12 @@ def _skills(now: Sequence[str], change: Change | None) -> tuple[str, ...]:
 
 def _place_in(order: Sequence[str], text: str) -> int:
     return order.index(text) if text in order else len(order)
+
+
+def _height(entry: CvEntry) -> float:
+    """In lines, with the air around it."""
+    beside = 1.3 + bool(entry.place and entry.lines)
+    return beside + sum(_lines_of(line.text) for line in entry.lines)
 
 
 def _lines_of(text: str) -> int:

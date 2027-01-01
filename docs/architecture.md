@@ -419,6 +419,11 @@ side by side, and `POST /texts/{id}/mix` puts a letter together from paragraphs 
 The greeting and the goodbye go with the tone and come from code, like what stands at the top. A person
 has 8 letters, 12 answers and 40 sentences a day, and two drafts are two letters.
 
+What stands around the text is the person's: the subject, the address, a paragraph of their own and whether the
+foot of the page lists what goes along. `PUT /texts/{id}/around` keeps it in a column of its own, so no draft
+changes it, no check marks it and no model reads it ([decision 27](decisions/0027-what-stands-around-a-letter.md)).
+`letter_for` in `typeset/store.py` puts it on every kind of file.
+
 Models write letters in English, whatever the language of the ad. People can write their own in any
 language. The checks only know English, so another language gets no marks, and the page says so.
 
@@ -702,7 +707,8 @@ flowchart LR
   A last page that's nearly empty is saved without asking, if the first four steps can do it.
 - Headings, dates and the names of languages come in the language of the CV or the letter: English,
   Finnish, Swedish or German (`cv/wording.py`, decision 13). A design can ask for another one, and it
-  holds what someone calls a part of their CV instead, for each language. `typeset/reading.py` finds
+  holds what someone calls a part of their CV instead, for each language. Dates can be in words or in
+  numbers. `typeset/reading.py` finds
   headings that an employer's software may not know.
 - Which jobs, projects and other entries are on the CV isn't part of the design. It's kept with each of
   them on the profile (`cv/entries.py`), and the page has a tick for each.

@@ -27,7 +27,7 @@ from landswell.attachments.kinds import AttachmentKind
 from landswell.attachments.words import Misplaced
 from landswell.core.steps import ReadingStep, WritingStep
 from landswell.cv.changes import ChangeKind, ChangeState, PartKind, TextKind, key_of, key_of_own
-from landswell.cv.wording import Headed, PaperLanguage
+from landswell.cv.wording import DateStyle, Headed, PaperLanguage
 from landswell.db.usage import Share
 from landswell.documents.draft import Draft
 from landswell.documents.extract import FileKind
@@ -43,6 +43,7 @@ from landswell.interviews.topics import Topic as QuestionTopic
 from landswell.jobs.finding import WhyNoAd
 from landswell.jobs.listing import JobSort, Places, Search
 from landswell.jobs.search import EmploymentType, Verdict, WorkMode
+from landswell.letters.around import Around
 from landswell.letters.plan import Length as LetterLength
 from landswell.letters.store import Decision, Problem
 from landswell.letters.text import LineKind
@@ -1800,12 +1801,21 @@ class EmailHeadOut(BaseModel):
     sent_at: datetime | None
 
 
+class AroundOut(Around):
+    """What stands on the page around a letter, and what stands there when they say nothing."""
+
+    usual_subject: str
+    usual_address: list[str]
+
+
 class TextOut(BaseModel):
     """A letter, an answer to a question in a form, or an email, with what the checks found."""
 
     id: uuid.UUID
     kind: Literal["letter", "answer", "email"]
     email: EmailHeadOut | None
+    # Only for letters.
+    around: AroundOut | None
     question: str | None
     # How long the answer can be, spaces included.
     max_chars: int | None
@@ -1830,6 +1840,8 @@ class TextOut(BaseModel):
     # What it's written in, for whoever has the page read to them.
     language: PaperLanguage
     lines: list[TextLineOut]
+    # The whole of it, to copy: with their own paragraph, which no check looks at.
+    whole: str
     words: int
     chars: int
     # Whether the ad and the profile can say if it's true. They can't for what only the person
@@ -2249,6 +2261,8 @@ class CvOwnSectionOut(BaseModel):
     key: str
     heading: str
     lines: list[str]
+    # What has a place and dates. It comes below the lines.
+    entries: list[CvEntryOut]
     # The changes to whether it's on this CV at all.
     left_out: str | None
     put_on: str | None
@@ -2399,6 +2413,9 @@ class DesignOut(BaseModel):
     signature: Ink | None
     # What a CV for a job would be called, for each choice.
     file_names: dict[FileNames, str]
+    # "Aug 2024" and "08/2024" in each language, and which of them is usual there.
+    dates: dict[PaperLanguage, dict[DateStyle, str]]
+    usual_dates: dict[PaperLanguage, DateStyle]
 
 
 class PaperIn(BaseModel):

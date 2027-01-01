@@ -16,6 +16,7 @@ import { useSaveOwnLetter, useTexts, useWriteLetter } from "@/lib/api/texts";
 import { goTo } from "@/lib/go-to";
 import { otherOpening, recordedTones } from "@/lib/writing";
 
+import { AroundLetter } from "./around-letter";
 import { BeingWritten, BetterWriter, Recording, WritingProblem } from "./being-written";
 import { Exports } from "./exports";
 import { LetterForm } from "./letter-form";
@@ -157,6 +158,7 @@ function Letters({
         >
           <Exports applicationId={application.id} letter={there} />
         </TextView>
+        <AroundLetter applicationId={application.id} letter={there} />
         <WishesToCheck wishes={texts.wishes} />
         {problem}
         <Problem error={write.error} />

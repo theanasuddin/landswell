@@ -96,6 +96,9 @@ export const FILE_NAMES: Option<Design["file_names"]>[] = [
   { value: "job", label: "Job and employer" },
 ];
 
+/** How the dates on a CV are written. */
+export const DATE_STYLES = ["words", "numbers"] as const;
+
 /** How many pages a CV may have. */
 export const PAGE_COUNTS: Option<`${number}` | "any">[] = [
   { value: "any", label: "As needed" },

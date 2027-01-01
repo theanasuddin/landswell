@@ -37,11 +37,10 @@ def _lines_of(part: CvPart) -> Iterable[str]:
         return map("".join, zip(kinds, names, strict=True))
     if isinstance(part, Languages):
         return [", ".join(part.names)]
-    if isinstance(part, Own):
-        return part.lines
+    lines = part.lines if isinstance(part, Own) else ()
     # What has points under it stands apart from the next.
     apart = "\n\n" if any(entry.lines for entry in part.entries) else "\n"
-    return [apart.join(map(_entry, part.entries))]
+    return [*lines, *filter(None, [apart.join(map(_entry, part.entries))])]
 
 
 def _entry(entry: CvEntry) -> str:

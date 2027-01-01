@@ -1,4 +1,4 @@
-import type { AdWishes, CheckedSentence, LetterLength, WrittenText } from "@/lib/api/client";
+import type { AdWishes, CheckedSentence, LetterFrame, LetterLength, WrittenText } from "@/lib/api/client";
 
 export const LENGTHS: { value: LetterLength; label: string }[] = [
   { value: "page", label: "A full page" },
@@ -18,7 +18,20 @@ export function leftToThem({ say, pay, start }: Pick<AdWishes, "say" | "pay" | "
   const asked = [pay && "what you'd like to earn", start && "when you could start"].filter(Boolean);
   if (!asked.length) return null;
   const asks = say.length ? "also asks" : "asks";
-  return `The ad ${asks} ${asked.join(" and ")}. That's yours to answer, so a draft leaves it out.`;
+  return `The ad ${asks} ${asked.join(" and ")}. A draft leaves that to you, and you can add it as a paragraph of your own.`;
+}
+
+/** What stands around a letter on its page. */
+export function frameSays(frame: LetterFrame): string {
+  const subject = frame.subject || frame.usual_subject;
+  const address = (frame.address.length ? frame.address : frame.usual_address).join(", ");
+  return [
+    `On the page it's headed “${subject}”${address ? ` and addressed to ${address}` : ""}.`,
+    frame.own ? "Your own paragraph comes before the goodbye." : null,
+    frame.lists_files ? "At the foot it names what goes along." : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /** A claim that nothing backs up, and that the person hasn't vouched for. */

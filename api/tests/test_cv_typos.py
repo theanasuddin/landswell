@@ -133,6 +133,21 @@ def test_sections_of_their_own() -> None:
     ]
 
 
+def test_what_has_dates_in_a_section_of_their_own() -> None:
+    seat = {
+        "title": "Board member and tresurer",
+        "organization": "Recieve ry",
+        "location": None,
+        "url": None,
+        "highlights": ["Kept the books", "Wrote to recieve ry about teh sauna"],
+    }
+    own = [{"heading": "Board work", "lines": [], "entries": [seat]}]
+    assert [(typo.word, typo.where) for typo in found(own_sections=own)] == [
+        ("tresurer", "own-0-entries-0-title"),
+        ("teh", "own-0-entries-0-points"),
+    ]
+
+
 def test_names_of_theirs() -> None:
     """Whatever an employer, a town or a project is called is right."""
     entry = item(

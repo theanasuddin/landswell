@@ -24,6 +24,7 @@ vi.mock("@/lib/api/texts", () => ({
   useTexts: () => ({ data: texts }),
   useWriteLetter: () => ({ ...action(), mutate: write, variables: variables() }),
   useSaveOwnLetter: action,
+  useAroundLetter: action,
   useText: () => ({
     edit: action(), decide: action(), correct: action(), sayAgain: action(), goBack: action(), approve: action(), remove: action(),
   }),
@@ -33,8 +34,8 @@ vi.mock("@/lib/api/employers", () => ({ useEmployer: () => ({}) }));
 vi.mock("@/lib/api/undo", () => ({ useAddSkills: action, useUndoOnProfile: action }));
 
 const LETTER: WrittenText = {
-  id: "a", kind: "letter", email: null, question: null, max_chars: null, only_you: null, asks: null, story: null, earlier: null,
-  own_words: null, length: "usual", status: "draft", body: "The letter.",
+  id: "a", kind: "letter", email: null, around: null, question: null, max_chars: null, only_you: null, asks: null, story: null, earlier: null,
+  own_words: null, length: "usual", status: "draft", body: "The letter.", whole: "The letter.",
   lines: [{ kind: "text", gap: false, sentences: [{ text: "The letter.", doubts: [], vouched: false, skills: [], habits: [], typos: [], kept: false, ad: [], profile: [] }] }],
   words: 2, chars: 11, checked: true, language: "en", in_doubt: 0, could_be_plainer: 0, misspelt: 0, advice: [], steps: [], made_by: "gpt-oss-120b on Cloudflare",
   problem: null, retry_at: null, before: null, tone: null, opens: null, approved_at: null, updated_at: "2026-12-22T10:00:00Z",
@@ -157,7 +158,7 @@ describe("What the ad wants to read", () => {
     setTexts(null, { wishes });
     render(card());
     expect(screen.getAllByRole("listitem").map((line) => line.textContent)).toEqual(wishes.say.map((line) => `“${line}”`));
-    expect(screen.getByText(/^The ad also asks what you'd like to earn\. That's yours to answer/)).toBeTruthy();
+    expect(screen.getByText(/^The ad also asks what you'd like to earn\. A draft leaves that to you/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Write a draft" }));
     expect(write).toHaveBeenLastCalledWith({ ...LIKE_THE_AD, length: "page", two: false }, expect.anything());
     fireEvent.click(screen.getByRole("radio", { name: "Two short paragraphs" }));

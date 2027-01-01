@@ -9141,6 +9141,105 @@
         }
       }
     },
+    "/texts/{text_id}/around": {
+      "put": {
+        "tags": [
+          "letters"
+        ],
+        "summary": "Change Around",
+        "description": "What stands around a letter: the subject line, the address, a paragraph of their own and\nthe list of what goes along. An approved letter stays approved, because these are their words\nand no draft's.",
+        "operationId": "change_around_texts__text_id__around_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "text_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Text Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Around"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TextOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The demo doesn't do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields need fixing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There's no such thing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not in the state it's in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/texts/{text_id}/sentences": {
       "post": {
         "tags": [
@@ -15282,6 +15381,86 @@
         "title": "ApplicationRefOut",
         "description": "Where someone is with a job, for wherever the job is shown."
       },
+      "Around": {
+        "properties": {
+          "subject": {
+            "type": "string",
+            "maxLength": 160,
+            "title": "Subject",
+            "default": ""
+          },
+          "address": {
+            "items": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "type": "array",
+            "title": "Address",
+            "default": []
+          },
+          "own": {
+            "type": "string",
+            "maxLength": 1500,
+            "title": "Own",
+            "default": ""
+          },
+          "lists_files": {
+            "type": "boolean",
+            "title": "Lists Files",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "Around"
+      },
+      "AroundOut": {
+        "properties": {
+          "subject": {
+            "type": "string",
+            "maxLength": 160,
+            "title": "Subject",
+            "default": ""
+          },
+          "address": {
+            "items": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "type": "array",
+            "title": "Address",
+            "default": []
+          },
+          "own": {
+            "type": "string",
+            "maxLength": 1500,
+            "title": "Own",
+            "default": ""
+          },
+          "lists_files": {
+            "type": "boolean",
+            "title": "Lists Files",
+            "default": false
+          },
+          "usual_subject": {
+            "type": "string",
+            "title": "Usual Subject"
+          },
+          "usual_address": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Usual Address"
+          }
+        },
+        "type": "object",
+        "required": [
+          "usual_subject",
+          "usual_address"
+        ],
+        "title": "AroundOut",
+        "description": "What stands on the page around a letter, and what stands there when they say nothing."
+      },
       "ArrivedIn": {
         "properties": {
           "name": {
@@ -16807,6 +16986,21 @@
               }
             ],
             "title": "File Names"
+          },
+          "dates": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "words",
+                  "numbers"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dates"
           }
         },
         "type": "object",
@@ -17767,6 +17961,13 @@
             "type": "array",
             "title": "Lines"
           },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/CvEntryOut"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
           "left_out": {
             "anyOf": [
               {
@@ -17795,6 +17996,7 @@
           "key",
           "heading",
           "lines",
+          "entries",
           "left_out",
           "put_on"
         ],
@@ -18243,6 +18445,21 @@
             ],
             "title": "File Names",
             "default": "company"
+          },
+          "dates": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "words",
+                  "numbers"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dates"
           }
         },
         "type": "object",
@@ -18472,6 +18689,49 @@
             },
             "type": "object",
             "title": "File Names"
+          },
+          "dates": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "propertyNames": {
+                "enum": [
+                  "words",
+                  "numbers"
+                ]
+              },
+              "type": "object"
+            },
+            "propertyNames": {
+              "enum": [
+                "en",
+                "fi",
+                "sv",
+                "de"
+              ]
+            },
+            "type": "object",
+            "title": "Dates"
+          },
+          "usual_dates": {
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "words",
+                "numbers"
+              ]
+            },
+            "propertyNames": {
+              "enum": [
+                "en",
+                "fi",
+                "sv",
+                "de"
+              ]
+            },
+            "type": "object",
+            "title": "Usual Dates"
           }
         },
         "type": "object",
@@ -18489,7 +18749,9 @@
           "skills",
           "language",
           "signature",
-          "file_names"
+          "file_names",
+          "dates",
+          "usual_dates"
         ],
         "title": "DesignOut",
         "description": "What someone's CV and letters look like, and what there is to choose from."
@@ -24889,6 +25151,98 @@
         ],
         "title": "OtherJobOut"
       },
+      "OwnEntry": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "organization": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 7
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 7
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "is_current": {
+            "type": "boolean",
+            "title": "Is Current",
+            "default": false
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "highlights": {
+            "items": {
+              "type": "string",
+              "maxLength": 1000,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 25,
+            "title": "Highlights",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "OwnEntry",
+        "description": "A seat on a board, a course or whatever else someone has under a heading of their own."
+      },
       "OwnSection": {
         "properties": {
           "heading": {
@@ -24905,8 +25259,17 @@
             },
             "type": "array",
             "maxItems": 15,
-            "minItems": 1,
-            "title": "Lines"
+            "title": "Lines",
+            "default": []
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/OwnEntry"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Entries",
+            "default": []
           },
           "on_cv": {
             "type": "boolean",
@@ -24916,11 +25279,10 @@
         },
         "type": "object",
         "required": [
-          "heading",
-          "lines"
+          "heading"
         ],
         "title": "OwnSection",
-        "description": "A part of a CV under a heading of the person's own, such as interests or references. It may\nname other people, so no model ever sees it."
+        "description": "A part of a CV under a heading of the person's own, such as interests or references. It may\nname other people, so no model ever sees it. One with nothing in it yet isn't on paper."
       },
       "OwnSectionOut": {
         "properties": {
@@ -24938,8 +25300,17 @@
             },
             "type": "array",
             "maxItems": 15,
-            "minItems": 1,
-            "title": "Lines"
+            "title": "Lines",
+            "default": []
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/OwnEntry"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Entries",
+            "default": []
           },
           "on_cv": {
             "type": "boolean",
@@ -24955,7 +25326,6 @@
         "type": "object",
         "required": [
           "heading",
-          "lines",
           "key"
         ],
         "title": "OwnSectionOut"
@@ -28910,6 +29280,16 @@
               }
             ]
           },
+          "around": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AroundOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "question": {
             "anyOf": [
               {
@@ -29075,6 +29455,10 @@
             "type": "array",
             "title": "Lines"
           },
+          "whole": {
+            "type": "string",
+            "title": "Whole"
+          },
           "words": {
             "type": "integer",
             "title": "Words"
@@ -29185,6 +29569,7 @@
           "id",
           "kind",
           "email",
+          "around",
           "question",
           "max_chars",
           "only_you",
@@ -29199,6 +29584,7 @@
           "body",
           "language",
           "lines",
+          "whole",
           "words",
           "chars",
           "checked",

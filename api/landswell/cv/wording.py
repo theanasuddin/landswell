@@ -6,7 +6,7 @@ docs/decisions/0013-cvs-in-other-languages.md has the links.
 """
 
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from typing import Literal
@@ -26,6 +26,8 @@ PaperLanguage = Literal["en", "fi", "sv", "de"]
 OwnKind = Literal["interests", "references", "military service", "driving licence"]
 # The parts of a CV whose heading comes from us.
 Headed = Literal["summary", "skills", ItemKind, "languages"]
+# How a date on a CV is written: "Aug 2024" or "08/2024".
+DateStyle = Literal["words", "numbers"]
 # What someone calls these parts instead. That's in one language, so another has none of it.
 type Called = Mapping[PaperLanguage, Mapping[Headed, str]]
 
@@ -44,8 +46,9 @@ class Wording:
     # Of the languages, and what their level is called when it's the first one.
     names: Mapping[LanguageCode, str]
     native: str
-    # "Aug 2024" or "8/2024".
-    month: Callable[[int, int], str]
+    # "Aug 2024" and "08/2024", and which of them is usual.
+    months: Mapping[DateStyle, Callable[[int, int], str]]
+    usual_dates: DateStyle
     # What still goes on has this after its dash, or alone when nobody knows since when.
     still: str
     now: str
@@ -62,17 +65,26 @@ class Wording:
     both: str
     # "Signature of Mira Lind", for people who have a picture read to them.
     signature: str
+    # What a letter says above the list of what goes along.
+    enclosed: str
 
-    def dates(self, start: str | None, end: str | None, is_current: bool) -> str:
+    def dates(
+        self,
+        start: str | None,
+        end: str | None,
+        is_current: bool,
+        style: DateStyle | None = None,
+    ) -> str:
         """ "Jan 2022 - Present", the way CVs and the systems that read them write it."""
-        first, last = self._month(start), self._month(end)
+        first, last = self._month(start, style), self._month(end, style)
         if is_current:
             return f"{first} \u2013 {self.still}".rstrip() if first else self.now
         return f"{first} \u2013 {last}" if first and last and first != last else last or first
 
-    def _month(self, value: str | None) -> str:
+    def _month(self, value: str | None, style: DateStyle | None) -> str:
         year, _, month = (value or "").partition("-")
-        return self.month(int(month), int(year)) if month else year
+        say = self.months[style or self.usual_dates]
+        return say(int(month), int(year)) if month else year
 
     def language(self, code: str, level: str) -> str:
         """ "English (C1)" """
@@ -96,6 +108,20 @@ def _same(heading: str, other: str) -> bool:
 
 def _in_numbers(month: int, year: int) -> str:
     return f"{month}/{year}"
+
+
+def _two_digits(month: int, year: int) -> str:
+    return f"{month:02}/{year}"
+
+
+def _in_words(names: Sequence[str]) -> Callable[[int, int], str]:
+    return lambda month, year: f"{names[month - 1]} {year}"
+
+
+_FINNISH_MONTHS = (
+    "tammikuu", "helmikuu", "maaliskuu", "huhtikuu", "toukokuu", "kesäkuu", "heinäkuu",
+    "elokuu", "syyskuu", "lokakuu", "marraskuu", "joulukuu",
+)  # fmt: skip
 
 
 _SWEDISH_MONTHS = (
@@ -149,7 +175,8 @@ WORDINGS: dict[PaperLanguage, Wording] = {
         },
         names=LANGUAGE_NAMES,
         native="native",
-        month=lambda month, year: f"{MONTHS[month - 1]} {year}",
+        months={"words": _in_words(MONTHS), "numbers": _two_digits},
+        usual_dates="words",
         still="Present",
         now="Present",
         day=lambda day: f"{day.day} {day:%B %Y}",
@@ -160,6 +187,7 @@ WORDINGS: dict[PaperLanguage, Wording] = {
         letter="cover letter",
         both="application",
         signature="Signature of",
+        enclosed="Enclosed",
     ),
     "fi": Wording(
         code="fi-FI",
@@ -204,7 +232,8 @@ WORDINGS: dict[PaperLanguage, Wording] = {
         },
         names=NAMES_IN_FINNISH,
         native="äidinkieli",
-        month=_in_numbers,
+        months={"words": _in_words(_FINNISH_MONTHS), "numbers": _in_numbers},
+        usual_dates="numbers",
         still="",
         now="nykyinen",
         day=lambda day: f"{day.day}.{day.month}.{day.year}",
@@ -215,6 +244,7 @@ WORDINGS: dict[PaperLanguage, Wording] = {
         letter="hakemuskirje",
         both="hakemus",
         signature="Allekirjoitus:",
+        enclosed="Liitteet",
     ),
     "sv": Wording(
         code="sv-SE",
@@ -254,7 +284,8 @@ WORDINGS: dict[PaperLanguage, Wording] = {
         },
         names=NAMES_IN_SWEDISH,
         native="modersmål",
-        month=_in_numbers,
+        months={"words": _in_words(_SWEDISH_MONTHS), "numbers": _in_numbers},
+        usual_dates="numbers",
         still="",
         now="pågående",
         day=lambda day: f"{day.day} {_SWEDISH_MONTHS[day.month - 1]} {day.year}",
@@ -265,6 +296,7 @@ WORDINGS: dict[PaperLanguage, Wording] = {
         letter="personligt brev",
         both="ansökan",
         signature="Underskrift:",
+        enclosed="Bilagor",
     ),
     "de": Wording(
         code="de-DE",
@@ -310,7 +342,8 @@ WORDINGS: dict[PaperLanguage, Wording] = {
         },
         names=NAMES_IN_GERMAN,
         native="Muttersprache",
-        month=lambda month, year: f"{month:02}/{year}",
+        months={"words": _in_words(_GERMAN_MONTHS), "numbers": _two_digits},
+        usual_dates="numbers",
         still="heute",
         now="heute",
         day=lambda day: f"{day.day}. {_GERMAN_MONTHS[day.month - 1]} {day.year}",
@@ -321,6 +354,7 @@ WORDINGS: dict[PaperLanguage, Wording] = {
         letter="Anschreiben",
         both="Bewerbung",
         signature="Unterschrift:",
+        enclosed="Anlagen",
     ),
 }
 

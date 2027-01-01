@@ -47,6 +47,8 @@
 \newenvironment{cvletter}
   {\par\cvskip{12pt}\cvfont{1.05}\setlength{\parskip}{.6\cvleading}}
   {\par}
+% What goes along with it
+\newcommand{\cvenclosed}[2]{\cvskip{14pt}{\cvragged\strut\cvquiet{#1: #2}\par}}
 
 % A signature: how wide it is, how high, and the ink
 \newcommand{\cvink}[3]{\leavevmode

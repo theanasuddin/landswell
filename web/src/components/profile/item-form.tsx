@@ -15,7 +15,7 @@ import { MonthYearInput } from "@/components/ui/month-year-input";
 import type { ProfileItemInput } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { goTo } from "@/lib/go-to";
-import { hintFor } from "@/lib/own-sections";
+import { couldHaveDates, hintFor } from "@/lib/own-sections";
 import {
   EMPTY_ITEM,
   KINDS,
@@ -23,7 +23,7 @@ import {
   toItemInput,
   toItemValues,
   type ItemValues,
-  type ListKind,
+  type FormKind,
 } from "@/lib/profile";
 
 const FIELDS = [
@@ -44,7 +44,7 @@ export type ItemField = (typeof FIELDS)[number];
 export type ItemStart = { field: ItemField | "save"; word?: string | null };
 export type ItemFormHandle = { hasChanges: boolean };
 
-/** One job, degree, project or section of their own, with its own save and cancel buttons. */
+/** One job, degree, project or section of their own, or something in one, with its own save and cancel buttons. */
 export function ItemForm({
   kind,
   item,
@@ -57,7 +57,7 @@ export function ItemForm({
   onCancel,
   ref,
 }: {
-  kind: ListKind;
+  kind: FormKind;
   /** Null for a new one. */
   item: ProfileItemInput | null;
   /** What a new one is called to begin with. */
@@ -156,6 +156,7 @@ export function ItemForm({
   const location = field("location");
   const url = field("url");
   const isOwn = kind === "own";
+  const isShort = isOwn || kind === "entry";
   const points = field("points", isOwn ? hintFor(typed) : "One point per line.");
   const range = words.dates === "range" || Boolean(item?.start_date);
 
@@ -189,14 +190,14 @@ export function ItemForm({
         ) : null}
         {words.link || item?.url ? (
           <Field id={url.id} label="Link" optional className="md:col-span-2" error={url.error} hint={url.hint}>
-            <Input id={url.id} type="url" inputMode="url" placeholder="github.com/you/project" {...register("url")} {...url.aria} />
+            <Input id={url.id} type="url" inputMode="url" placeholder={kind === "entry" ? "example.org/course" : "github.com/you/project"} {...register("url")} {...url.aria} />
           </Field>
         ) : null}
-        <Field id={points.id} label={words.points} optional={!isOwn} className="md:col-span-2" error={points.error} hint={points.hint}>
+        <Field id={points.id} label={words.points} optional={!isOwn || couldHaveDates(typed)} className="md:col-span-2" error={points.error} hint={points.hint}>
           <Textarea
             id={points.id}
-            rows={isOwn ? 4 : 6}
-            className={cn("field-sizing-content", !isOwn && "min-h-40!")}
+            rows={isShort ? 4 : 6}
+            className={cn("field-sizing-content", !isShort && "min-h-40!")}
             {...register("points")}
             {...points.aria}
           />

@@ -11,7 +11,7 @@ import pytest
 from docx import Document
 
 from landswell.cv.changes import key_of_own
-from landswell.cv.document import CvOwnSection, in_language
+from landswell.cv.document import CvEntry, CvOwnSection, CvText, in_language
 from landswell.cv.wording import WORDINGS, PaperLanguage, own_kind
 from landswell.documents.draft import DraftOwnSection
 from landswell.documents.extract import extract
@@ -245,6 +245,94 @@ async def test_they_go_where_they_are_wanted() -> None:
     assert [part.part for part in read_back(printed.pdf, CV, design).parts][:4] == [
         "contact", "summary", "own", "skills",
     ]  # fmt: skip
+
+
+BOARD = CvOwnSection(
+    key="board",
+    typed="Board work",
+    heading="Board work",
+    lines=("Unpaid, beside my job",),
+    entries=(
+        CvEntry(
+            key="seat",
+            title="Board member",
+            organization="Kiuas ry",
+            location="Tampere",
+            when="",
+            dates=("2023-01", None, True),
+            url="https://kiuas.example/board",
+            lines=(CvText("Keeps the books of 300 saunas"), CvText("Writes to the members")),
+        ),
+        CvEntry(
+            "chair", "Chair", "Choir of Tampere", "", "", None, (), dates=("2019", "2021", False)
+        ),
+    ),
+)
+COURSES = CvOwnSection(
+    key="courses",
+    typed="Courses",
+    heading="Courses",
+    lines=(),
+    entries=(
+        CvEntry(
+            "maps",
+            "Maps on the web",
+            "Open University",
+            "",
+            "",
+            None,
+            (),
+            dates=(None, "2024-08", False),
+        ),
+        CvEntry("sea", "Weather at sea", "", "", "", None, ()),
+    ),
+)
+
+
+def board() -> CvPaper:
+    paper = example_cv(date(2026, 12, 24))
+    return replace(paper, cv=replace(paper.cv, own_sections=(BOARD, COURSES)))
+
+
+@pytest.mark.parametrize("style", STYLES)
+async def test_what_has_dates_is_found_as_well(style: StyleName) -> None:
+    design, paper = STYLES[style], board()
+    fitted = await fit(paper, design)
+    read = read_back(fitted.printed.pdf, paper, design)
+    assert [(part.part, part.found, part.of) for part in read.parts][-1] == ("own", 5, 5)
+    text = extract(fitted.printed.pdf).text
+    assert "2019" in text and "300 saunas" in text and "kiuas.example/board" in text
+
+
+def test_a_seat_on_a_board_looks_like_a_job_and_a_course_like_a_certificate() -> None:
+    tex = as_tex(board(), STYLES["classic"]).replace("~", " ")
+    assert r"\cvtext{Unpaid, beside my job}" in tex
+    assert r"\cventry{Board member}{Kiuas ry, Tampere \cvbar " in tex
+    assert r"\cvpoint{Writes to the members}" in tex
+    assert r"\cvline{Maps on the web}{Open University}{Aug 2024}" in tex
+
+    *_, board_work, text, seat, _, books, letters, chair, _, courses, maps, sea = Document(
+        BytesIO(as_word(board(), STYLES["classic"]))
+    ).paragraphs
+    assert (board_work.text, text.text) == ("Board work", "Unpaid, beside my job")
+    assert (seat.text, chair.text) == (
+        "Board member\tJan 2023 \u2013 Present",
+        "Chair\t2019 \u2013 2021",
+    )
+    assert [each.style and each.style.name for each in (books, letters)] == ["List Bullet"] * 2
+    assert (courses.text, maps.text, sea.text) == (
+        "Courses",
+        "Maps on the web, Open University\tAug 2024",
+        "Weather at sea",
+    )
+
+    assert as_text(board(), replace(STYLES["classic"], language="fi")).endswith(
+        "BOARD WORK\nUnpaid, beside my job\n"
+        "Board member, Kiuas ry, Tampere, https://kiuas.example/board (1/2023 \u2013)\n"
+        "- Keeps the books of 300 saunas\n- Writes to the members\n\n"
+        "Chair, Choir of Tampere (2019 \u2013 2021)\n\n"
+        "COURSES\nMaps on the web, Open University (8/2024)\nWeather at sea"
+    )
 
 
 # Their headings

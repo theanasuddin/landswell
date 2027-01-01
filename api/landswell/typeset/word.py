@@ -248,11 +248,15 @@ class _Writer:
                 self._word.add_paragraph(", ".join(part.names))
             elif isinstance(part, Skills):
                 self._skills(part.lines)
-            elif isinstance(part, Own) and len(part.lines) == 1:
-                self._text(list(part.lines))
             elif isinstance(part, Own):
-                for line in part.lines:
-                    self._hang(self._word.add_paragraph(_neat(line)).paragraph_format, 1)
+                if len(part.lines) == 1:
+                    self._text(list(part.lines))
+                else:
+                    for line in part.lines:
+                        self._hang(self._word.add_paragraph(_neat(line)).paragraph_format, 1)
+                if part.lines and part.entries:
+                    self._word.paragraphs[-1].paragraph_format.space_after = self._air(3)
+                self._section(part)
             else:
                 self._section(part)
 
@@ -273,7 +277,7 @@ class _Writer:
                 paragraph.add_run(" ")
             paragraph.add_run(_neat(", ".join(line.names)))
 
-    def _section(self, section: CvSection) -> None:
+    def _section(self, section: CvSection | Own) -> None:
         for entry in section.entries:
             if takes_a_line_each(section):
                 self._title(entry, entry.place)
@@ -342,11 +346,12 @@ class _Writer:
     def letter(self, paper: LetterPaper) -> None:
         self._word.add_heading(_neat(paper.subject), 1)
         to = self._row()
-        to.add_run(_neat(paper.company)).bold = True
+        first, *others = paper.to or ("",)
+        to.add_run(_neat(first)).bold = True
         self._quietly(to, f"\t{paper.date}")
-        if paper.place:
+        for line in others:
             to = self._word.add_paragraph()
-            self._beside(to, paper.place)
+            self._beside(to, line)
         to.paragraph_format.space_after = self._air(12)
         *text, end = paper.paragraphs or [[]]
         for lines in text:
@@ -359,6 +364,10 @@ class _Writer:
                 goodbye.paragraph_format.space_after = Cm(1.2)
             end = end[-1:]
         self._text(end)
+        if paper.enclosed:
+            last = self._word.add_paragraph()
+            last.paragraph_format.space_before = self._air(14)
+            self._quietly(last, f"{paper.words.enclosed}: {_neat('; '.join(paper.enclosed))}")
 
     def _sign(self, ink: Ink) -> None:
         line = self._word.add_paragraph()

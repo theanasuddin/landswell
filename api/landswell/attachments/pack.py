@@ -4,7 +4,7 @@ import io
 import uuid
 import zipfile
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,14 +13,23 @@ from landswell.attachments import service
 from landswell.attachments.advice import Job, Missing, called, missing, sorted_out, warnings
 from landswell.attachments.asked import Asked, asked_in
 from landswell.attachments.kinds import file_names, label
+from landswell.attachments.together import left_off
 from landswell.cv import store as cvs
-from landswell.cv.wording import WORDINGS
-from landswell.db.models import Application, Attachment, JobRequirements, Profile
+from landswell.cv.wording import WORDINGS, PaperLanguage
+from landswell.db.models import (
+    Application,
+    ApplicationText,
+    Attachment,
+    JobRequirements,
+    Profile,
+)
 from landswell.db.models import Job as JobRow
 from landswell.forms import store as forms
 from landswell.forms.shapes import Form
+from landswell.letters.around import around
 from landswell.letters.store import letter_of
 from landswell.letters.wishes import left_to_say, wishes_in
+from landswell.profile.store import read_parts
 from landswell.reading.language_names import LANGUAGE_NAMES
 from landswell.typeset.design import Choices
 from landswell.typeset.paper import CvPaper, LetterPaper, file_name
@@ -82,6 +91,7 @@ async def pack_for(session: AsyncSession, application: Application) -> Pack:
     approved = text if text and text.status == "approved" else None
     letter = await letter_for(session, application, approved) if approved else None
     cv = await cv_for(session, application)
+    every = (await read_parts(session, application.user_id)).items
     papers = await service.all_of(session, application.user_id)
     told = sorted_out(
         asked,
@@ -121,6 +131,9 @@ async def pack_for(session: AsyncSession, application: Application) -> Pack:
         ),
     )
     chosen = [part.paper for part in parts if part.paper and part.chosen]
+    said = around(approved.around if approved else None)
+    if letter and said.lists_files:
+        letter = replace(letter, enclosed=_enclosed(parts, letter.written))
     both = LetterPaper(
         "", cv.sender, "", job.title, job.company_name, "", profile.updated_at.date(),
         written=written, with_cv=True,
@@ -139,7 +152,8 @@ async def pack_for(session: AsyncSession, application: Application) -> Pack:
         ),
         notes=(
             *_languages(asked, letter, cv),
-            *left_to_say(wishes_in(job.description_html), approved.body if approved else ""),
+            *left_to_say(wishes_in(job.description_html), letter.text if letter else ""),
+            *left_off(letter.text if letter else "", cv.cv, every, _most_skills(cv, choices)),
             *_more_files(form),
             *warnings(chosen, one_file=bool(asked.one_file)),
         ),
@@ -148,6 +162,21 @@ async def pack_for(session: AsyncSession, application: Application) -> Pack:
         letter=letter,
         cv=cv,
     )
+
+
+async def letter_to_send(
+    session: AsyncSession, application: Application, text: ApplicationText
+) -> LetterPaper:
+    """As it goes out, with the list of what goes along if they want one."""
+    letter = await letter_for(session, application, text)
+    if not around(text.around).lists_files:
+        return letter
+    pack = await pack_for(session, application)
+    return replace(letter, enclosed=_enclosed(pack.parts, letter.written))
+
+
+def _most_skills(cv: CvPaper, choices: Choices) -> int | None:
+    return choices.design(cv.written).most_skills
 
 
 def _named(paper: CvPaper | LetterPaper, choices: Choices) -> str:
@@ -196,6 +225,15 @@ def _letter(
         suggested=suggested,
         why=why,
         ready=letter is not None,
+    )
+
+
+def _enclosed(parts: Sequence[Part], written: PaperLanguage) -> tuple[str, ...]:
+    """What goes along with the letter, in its language: "CV", "Work certificate, Saunavuoro"."""
+    return tuple(
+        label(called(part.paper), written) if part.paper else WORDINGS[written].cv
+        for part in parts
+        if part.chosen and part.ready and part.key != LETTER
     )
 
 

@@ -156,7 +156,7 @@ export function TextView({
         </div>
         {editing ? null : (
           <div className={cn("flex shrink-0 items-center gap-1", !isLetter && !text.approved_at && "max-sm:-ml-3")}>
-            {!isLetter && text.approved_at ? <CopyButton text={text.body} /> : null}
+            {!isLetter && text.approved_at ? <CopyButton text={text.whole} /> : null}
             <Button
               size="sm"
               variant="ghost"

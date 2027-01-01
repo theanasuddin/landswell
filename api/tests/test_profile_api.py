@@ -170,7 +170,6 @@ class TestProfile:
         for wrong, path in (
             ([(" ", ["Text"])], "sections.0.heading"),
             ([("Interests", ["Text"]), ("x" * 61, ["Text"])], "sections.1.heading"),
-            ([("Interests", [])], "sections.0.lines"),
             ([("Interests", ["Text", " "])], "sections.0.lines.1"),
             ([("Interests", ["Text"]), ("interests", ["Text"])], "sections"),
             ([(f"Heading {number}", ["Text"]) for number in range(9)], "sections"),
@@ -179,6 +178,43 @@ class TestProfile:
             assert answer.status_code == 422
             assert [field["path"] for field in answer.json()["error"]["fields"]] == [path]
         assert (await save()).json()["own_sections"] == []
+
+    async def test_what_has_a_place_and_dates_in_them(
+        self, client: httpx.AsyncClient, make_token: TokenFactory
+    ) -> None:
+        headers = auth(make_token(uuid.uuid4()))
+
+        async def save(*entries: dict[str, Any]) -> httpx.Response:
+            board = {"heading": "Board work", "entries": entries}
+            return await client.put(
+                "/profile/sections", json={"sections": [board]}, headers=headers
+            )
+
+        seat = {
+            "title": " Board member ",
+            "organization": "Kiuas ry",
+            "location": "Tampere",
+            "start_date": "2023-01",
+            "is_current": True,
+            "url": "kiuas.example",
+            "highlights": ["Keeps the books"],
+        }
+        [own] = (await save(seat)).json()["own_sections"]
+        assert (own["heading"], own["lines"]) == ("Board work", [])
+        assert own["entries"] == [
+            seat | {"title": "Board member", "end_date": None, "url": "https://kiuas.example"}
+        ]
+        # Someone writes the heading first, and what goes under it next.
+        assert (await save()).json()["own_sections"][0]["entries"] == []
+
+        for wrong, path in (
+            (seat | {"title": " "}, "sections.0.entries.1.title"),
+            (seat | {"start_date": "May"}, "sections.0.entries.1.start_date"),
+            (seat | {"highlights": ["One", " "]}, "sections.0.entries.1.highlights.1"),
+        ):
+            answer = await save(seat, wrong)
+            assert answer.status_code == 422
+            assert [field["path"] for field in answer.json()["error"]["fields"]] == [path]
 
     async def test_links_on_the_profile(
         self, client: httpx.AsyncClient, make_token: TokenFactory
