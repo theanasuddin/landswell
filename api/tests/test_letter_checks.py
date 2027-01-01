@@ -515,7 +515,7 @@ def test_half_of_a_range_is_another_number(said: str, says: tuple[str, ...]) -> 
 
 
 TUTOR = Entry(
-    "Study buddy", ("Study buddy",), (Line("Built a tutor that quizzes nurses about doses, with React."),),
+    "Study buddy", ("Study buddy",), (Line("Built a tutor that quizzes nurses, with React."),),
     kind="project",
 )  # fmt: skip
 
