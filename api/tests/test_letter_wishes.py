@@ -165,6 +165,6 @@ def test_the_instructions_name_them_only_when_there_are_some() -> None:
     plain = letter_shape(opens="them", gap=True, may_confess=False)
     asked = letter_shape(opens="them", length="page", gap=True, may_confess=False, asked=True)
     assert "ASKED" not in plain and "140 to 210 words" in plain
-    assert "ASKED" in asked and "300 to 400 words" in asked
+    assert "ASKED" in asked and "250 to 350 words" in asked
     for shape in (plain, asked):
         assert "{" not in shape

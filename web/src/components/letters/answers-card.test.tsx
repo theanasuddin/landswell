@@ -40,6 +40,7 @@ const show = (answers: WrittenText[] = [], changes: Partial<WrittenTexts> = {}, 
     letter: null, better_writer: false, answers, can_write: true, letters_left: 8, letters_a_day: 8, answers_left: 12, answers_a_day: 12,
     suits: { tone: "plain", why: "It suits most ads." }, usual_tone: "plain", has_own_tone: false,
     wishes: { say: [], pay: null, start: null, by_hand: null, most_pages: null, length: "usual" },
+    worth_saying: [],
     ...changes,
   };
   render(<AnswersCard application={{ id: "b", stage } as ApplicationDetail} />);

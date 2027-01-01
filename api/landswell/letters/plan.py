@@ -13,7 +13,7 @@ from functools import cached_property
 from typing import Any, Literal
 
 from landswell.letters import ideas
-from landswell.letters.claims import CONFESSES, Entry, Gap, Grounds
+from landswell.letters.claims import CONFESSES, Entry, Gap, Grounds, is_the_same
 from landswell.letters.stories import Story
 from landswell.letters.text import as_people_say
 from landswell.llm.grounding import Line, all_skills, skills_in, stems_of
@@ -51,7 +51,7 @@ SAYS_LITTLE = 0.3
 Length = Literal["short", "usual", "page"]
 # How many lines tell of the first piece of work, and how many of the others.
 CLOSEST: Mapping[Length, int] = {"short": 2, "usual": 2, "page": 3}
-MORE: Mapping[Length, int] = {"short": 1, "usual": 2, "page": 4}
+MORE: Mapping[Length, int] = {"short": 1, "usual": 2, "page": 3}
 # What the ad wants to read about counts as much as a skill that it must have.
 WISHED_FOR = 3.0
 MAX_IN_BOTH = 2
@@ -106,6 +106,8 @@ class Plan:
     story: Story | None = None
     # What the ad wants to read in the letter, in its own sentences.
     asked: tuple[str, ...] = ()
+    # What they did or do at the very employer that the letter goes to.
+    there: Entry | None = None
 
     def __str__(self) -> str:
         """The way a model gets it."""
@@ -122,6 +124,8 @@ class Plan:
             parts.append(f"GAP: {self.gap.said}")
         if self.asked:
             parts.append(f"ASKED: {' '.join(self.asked)}")
+        if self.there:
+            parts.append(f"THERE ALREADY: {_since_when(self.there)}")
         return "\n".join(parts)
 
     @property
@@ -138,6 +142,8 @@ class Plan:
             said += f". It's open about {missing}, which your profile doesn't show"
         if self.story:
             said += f". It uses your own words about {self.story.yours}"
+        if self.there:
+            said += f". It says that you know {as_people_say(self.there.place)} from the inside"
         if self.asked:
             said += ". The ad says what it wants to read, so it goes by that"
         return f"{said}."
@@ -171,7 +177,21 @@ def plan_for(grounds: Grounds, length: Length = "usual") -> Plan | None:
         gap=None if short or _have_told(grounds) else grounds.gap,
         story=story,
         asked=grounds.wishes,
+        there=_there_already(grounds),
     )
+
+
+def _there_already(grounds: Grounds) -> Entry | None:
+    """What they've done at the employer they write to. Work says more than studies, and what goes
+    on more than what's over."""
+    theirs = [
+        entry
+        for entry in grounds.entries
+        if entry.kind in ("experience", "education")
+        and entry.on_cv
+        and is_the_same(entry, grounds.company)
+    ]
+    return min(theirs, key=lambda entry: (entry.kind != "experience", entry.ended), default=None)
 
 
 def _have_told(grounds: Grounds) -> bool:
@@ -331,9 +351,34 @@ def _with_label(entry: Entry, *lines: Line) -> str:
     told = " ".join(shortened(line.text) for line in lines)
     # A certificate has nothing but its name.
     title = "" if told == entry.title else entry.title
-    kind = "a project of their own" if entry.kind == "project" else ""
+    kind = _kind_of_project(entry) if entry.kind == "project" else ""
     label = ", ".join(filter(None, [title, as_people_say(entry.place), kind, entry.when]))
     return f"{told} ({label})" if label else told
+
+
+# "Test Manager in a six-person Scrum team" and a course are no project of one's own.
+_TOGETHER = re.compile(
+    r"\b(?:teams?|groups?|course|thesis|hackathon|clients?|customers?|together|class|scrum|"
+    r"colleagues?|classmates?)\b",
+    re.IGNORECASE,
+)
+
+
+def _kind_of_project(entry: Entry) -> str:
+    told = " ".join([entry.title, entry.place, *(line.text for line in entry.lines)])
+    return "a project" if entry.place or _TOGETHER.search(told) else "a project of their own"
+
+
+def _since_when(entry: Entry) -> str:
+    """ "They work at this employer (Research Assistant, since June 2025)." """
+    now = not entry.ended
+    does = (
+        ("work" if now else "worked")
+        if entry.kind == "experience"
+        else ("study" if now else "studied")
+    )
+    about = ", ".join(filter(None, [entry.title, entry.when]))
+    return f"They {does} at this employer{f' ({about})' if about else ''}."
 
 
 def in_short(entry: Entry) -> str:
@@ -344,6 +389,33 @@ def in_short(entry: Entry) -> str:
     if entry.kind == "education":
         return f"studies at {place}" if place else entry.title
     return f"work at {place}" if place else f"work as {entry.title}"
+
+
+# What only they can say
+
+
+def worth_saying(grounds: Grounds) -> tuple[str, ...]:
+    """Questions whose answers make a letter theirs. A model can only tell what's on a CV, and
+    nobody gets hired for having one."""
+    if (plan := plan_for(grounds)) is None:
+        return ()
+    company = as_people_say(grounds.company)
+    if plan.there is None:
+        why = f"Why {company}, and why this job rather than one like it?"
+    else:
+        verb = "study" if plan.there.kind == "education" else "work"
+        why = (
+            f"You've seen {company} from the inside. What makes you want to go back?"
+            if plan.there.ended
+            else f"You {verb} at {company} already. What have you seen there that makes you want "
+            "this job?"
+        )
+    hard = f"What was hard in your {in_short(plan.opens)}, and what did you do about it?"
+    if plan.gap:
+        last = f"The ad asks for {' and '.join(plan.gap.names)}. Where have you come near it?"
+    else:
+        last = "What would you do there in your first month?"
+    return why, hard, last
 
 
 # The gap

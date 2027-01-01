@@ -27,8 +27,10 @@ your letter, tell us" is something to write about.
 
 What the ad wants to read goes to the model that writes the letter, in the ad's own words, and decides what the
 rules choose from the profile. The person sees the same sentences above the form and beside the finished letter.
-When an ad asks for a lot, or allows two pages, the letter may fill a page: 300 to 400 words in five or six
-paragraphs. The person can change that.
+When an ad asks for a lot, or allows two pages, the letter may fill a page: 250 to 350 words in five
+paragraphs. The person can change that. Told to write 300 to 400 words, the real models went through the CV fact
+by fact. So a page tells of two or three pieces of work and leaves the rest to the CV, and the form asks for
+something that only the person can know.
 
 Two kinds of wishes stay with the person:
 

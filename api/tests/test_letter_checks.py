@@ -488,6 +488,55 @@ def test_made_up_sentences_do_not(sentence: str, doubt: str) -> None:
     assert doubt in " ".join(check_claims(sentence, grounds()).doubts)
 
 
+RANGES = replace(
+    grounds(),
+    whole_profile=(
+        *grounds().whole_profile,
+        Line("Brought the share of parcels on time from 20-30% to 60\u201370%."),
+        Line("Worked with 10-15 nurses in 2022-2024."),
+    ),
+)
+
+
+@pytest.mark.parametrize(
+    ("said", "says"),
+    [
+        ("I brought the share of parcels on time from 20 to 70%.", ("20-30%", "60\u201370%")),
+        ("I brought the share of parcels on time from 20-30% to 60-70%.", ()),
+        ("The share of parcels on time went up to 70%.", ()),
+        ("I worked with 15 nurses.", ("10-15",)),
+        ("I worked with 10 to 15 nurses from 2022 to 2024.", ()),
+    ],
+)
+def test_half_of_a_range_is_another_number(said: str, says: tuple[str, ...]) -> None:
+    doubts = check_claims(said, RANGES).doubts
+    named = [f"Your profile says \u201c{each}\u201d, with both numbers." for each in says]
+    assert [doubt for doubt in doubts if "both numbers" in doubt] == named
+
+
+TUTOR = Entry(
+    "Study buddy", ("Study buddy",), (Line("Built a tutor that quizzes nurses about doses, with React."),),
+    kind="project",
+)  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        "I built a React tutor in Kuura Retail's intranet.",
+        "I wrote a small package manager.",
+        "That work led to a talk.",
+    ],
+)
+def test_a_program_that_teaches_is_no_teaching(said: str) -> None:
+    there = replace(grounds(), entries=(*grounds().entries, TUTOR))
+    doubts = " ".join(check_claims(said, there).doubts)
+    assert "mentored" not in doubts and "managed" not in doubts and "not under" not in doubts
+    # A team that they led and people they taught still need a line.
+    for claim in ("I led a team there.", "I tutored nurses at Kuura Retail."):
+        assert check_claims(claim, there).doubts
+
+
 def test_a_result_in_a_sentence_of_its_own() -> None:
     letter = "I moved the reports from Excel to Power BI. That means the whole team sleeps well."
     [_, second] = review(letter, grounds()).sentences

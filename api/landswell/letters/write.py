@@ -300,6 +300,7 @@ class Writer:
             may_confess=bool(self.grounds.own),
             told=plan is not None and plan.story is not None,
             asked=plan is not None and bool(plan.asked),
+            there=plan is not None and plan.there is not None,
         )
         return (self._system or for_a_letter(self._voice, opens)).replace("{shape}", shape)
 

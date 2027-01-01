@@ -29,13 +29,32 @@ about what the reader's team builds or has to get right, with "you" or "your" in
 the company's name. Then comes CLOSEST, as far as the plan says it: where that was, what it was \
 for, how they did it and what came of it.""",
 }
+# A page has room to tell about the work, where the others only say what it was.
+_TELLS_IT = """\
+told in four to six short sentences, in the order it happened: what it was for and what stood in \
+the way, what they built, what they tried out, and what came of it, as far as the profile says so. \
+Each sentence has one fact and leads to the next."""
+_FIRST_ON_A_PAGE: Mapping[Opening, str] = {
+    "them": f"""\
+1. One short sentence about what the reader's team has to get right, with "you" or "your" in it in \
+place of the company's name. Then CLOSEST, {_TELLS_IT}""",
+    "work": f"""\
+1. CLOSEST comes first, {_TELLS_IT} The last sentence of this paragraph leads over to the reader. \
+It says what their team has to get right, with "you" or "your" in it in place of the company's \
+name.""",
+    "reason": f"""\
+1. The lines marked "Said about this job" come first, because they say why this person wants this \
+job. They're the best beginning there is, so stay close to their words.
+Then a paragraph with CLOSEST, {_TELLS_IT}""",
+}
 # A question shows interest and can't claim anything. Asked for a reason instead, models came up
 # with "because I made a page faster".
 _START = """\
 what they'd like to start with, and the first question they'd ask about it. It's one of the lines \
 marked "The work", said the way people talk: where an ad has "Answering questions about invoices \
 and passing the hard ones on to finance", they'd start "with the invoices that people ask about \
-most"."""
+most". An ad doesn't say what's slow, messy or done by hand there, so they ask about that and \
+don't state it."""
 _GAP = 'GAP, in a plain sentence such as "I haven\'t used Kafka yet, only RabbitMQ." Then '
 # Asked for one all the same, a model said that it hadn't used AI much yet.
 _NO_GAP = " Nothing about what they haven't done."
@@ -47,7 +66,8 @@ reader sees by themselves what it has to do with the job. Then """
 _SHAPE = f"""\
 The letter has 140 to 210 words in four paragraphs:
 {{first}}
-2. MORE, and when that was: before this one, at the same time, in their free time.
+2. MORE, each thing with what it was for. When it was goes into the same sentence, and no \
+sentence only says when or how much work it was.
 3. {{told}}{{gap}}{_START}{{no_gap}}
 4. One sentence with something concrete they could show, such as a test, a design or a choice \
 they made."""
@@ -56,13 +76,21 @@ The letter has 70 to 110 words. Two short paragraphs is what they asked for:
 {{first}}
 2. MORE. Then {_START}{{no_gap}}"""
 _PAGE_SHAPE = f"""\
-The letter fills a page: 300 to 400 words in five or six paragraphs.
-{{first}} This paragraph may take six sentences.
-2. Then MORE, with a paragraph for each piece of work: when that was, what was needed, how they \
-did it and what came of it. Lines about the same work share a paragraph.
+The letter fills most of a page: 250 to 350 words in five paragraphs. The reader has the CV beside \
+it, with all the facts. So the letter tells of two or three pieces of work the way this person \
+would tell a colleague over coffee, and leaves out the others, even where the plan names them.
+{{first}}
+2. One other piece of work from MORE, which shows something that CLOSEST doesn't. What it was for \
+comes first, then what they did themselves, then what came of it. A second one may follow in a \
+short paragraph of its own, if it shows something new again.
 3. {{told}}{{gap}}{_START}{{no_gap}}
 4. At the end, one sentence with something concrete they could show, such as a test, a design or a \
-choice they made."""
+choice they made.
+
+The lines of a profile are packed: one can have a list of tools, two numbers and a result. Unpack \
+them. Take the fact that matters to this reader, say it in everyday words, and leave the rest to \
+the CV. No sentence names more than two tools, no paragraph has more than two numbers, and a \
+number comes with what it means. Copy a range such as "10-15" with both of its ends."""
 # The ad's own sentence about the letter goes before our idea of what a letter has.
 _ASKED = """
 
@@ -74,6 +102,12 @@ plan's where they answer a point better.
 - Never repeat the question: no "my research experience is" and no "as for my methods".
 - Where they ask what the person would bring, say what they'd do there first, with "I'd", and \
 which of their work it builds on."""
+# Whoever works there already and writes like a stranger sounds as if they hadn't noticed.
+_THERE = """
+
+THERE ALREADY means that they know this employer from the inside. The letter says so in half a \
+sentence of its first paragraph, with "here" or "with you", and doesn't explain to the reader what \
+the place is. It asks for no favour because of it."""
 _SAID_LATER = """\
 If the \
 profile has lines marked "Said about this job", they say why this job, and they come in the place \
@@ -121,13 +155,17 @@ def letter_shape(
     may_confess: bool,
     told: bool = False,
     asked: bool = False,
+    there: bool = False,
 ) -> str:
     """What goes where. A letter isn't asked for a gap that its plan doesn't have, or a model makes
     one up. What the person said about the job can have one, though. `told` is whether the plan has
-    something that they've told about themselves, and `asked` whether the ad says what it wants to
-    read."""
+    something that they've told about themselves, `asked` whether the ad says what it wants to read,
+    and `there` whether they know the employer from the inside."""
+    first = (_FIRST_ON_A_PAGE if length == "page" else _FIRST)[opens]
     return (
-        f"{_SHAPES[length]}{_ASKED if asked else ''}".replace("{first}", _FIRST[opens])
+        f"{_SHAPES[length]}{_ASKED if asked else ''}{_THERE if there else ''}".replace(
+            "{first}", first
+        )
         .replace("{told}", _TOLD if told else "")
         .replace("{gap}", _GAP if gap else "" if told else "Now ")
         .replace("{no_gap}", "" if gap or may_confess else _NO_GAP)

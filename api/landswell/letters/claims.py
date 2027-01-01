@@ -206,7 +206,7 @@ def check_claims(sentence: str, grounds: Grounds, before: Side | None = None) ->
     # "At Wolt I ..." is about the person when they've worked there, also in a letter to Wolt.
     parts = parts_of(sentence, "" if here else grounds.company)
     # "At Loimu an index made it faster" is about their work too, whatever came before it.
-    side = "person" if any(not _is_the_same(entry, grounds.company) for entry in here) else before
+    side = "person" if any(not is_the_same(entry, grounds.company) for entry in here) else before
     found.doubts += life_in(sentence, parts, grounds.company, grounds.said, grounds.mine)
     # "And who gets the call at night?" is for the reader to answer, whoever it was about before.
     asks = _is_a_question(sentence)
@@ -367,6 +367,7 @@ def _of_person(part: Part, grounds: Grounds, here: Sequence[Entry], found: _Foun
     # "From 2 s to 300 ms" is faster, so that word needs no line of its own.
     shown = _check_strength(text, grounds, here, found) | _check_languages(text, grounds, found)
     text = _check_factors(text, own, found)
+    _check_ranges(text, own, found)
     _check_degree(text, grounds, found)
     for match in _WHEN.finditer(text):
         if not any(match[0].lower() in str(line).lower() for line in own):
@@ -610,6 +611,7 @@ def _check_strength(
 ) -> frozenset[str]:
     """ "Led" and "halved" have to be on the profile too, about the same work. Returns the
     stems of those that are."""
+    text = _A_PROGRAM.sub(r"\g<made>", text)
     shown: set[str] = set()
     lines = [line for entry in here for line in entry.lines] or grounds.whole_profile
     families = list(_STRONG)
@@ -646,6 +648,33 @@ def _check_factors(text: str, lines: Sequence[Line], found: _Found) -> str:
         if not any(_comes_to(factor, line.text) for line in lines):
             found.doubts.append(f"{_NO_RESULT} (\u201c{match[0]}\u201d).")
     return _FACTOR.sub(" ", text)
+
+
+def _check_ranges(text: str, lines: Iterable[Line], found: _Found) -> None:
+    """ "From 20 to 70%" isn't what "from 20-30% to 60-70%" says. Half of a range needs its other
+    half, or a word such as "up to"."""
+    if not (said := [*_ALONE.finditer(text)]):
+        return
+    ranges: dict[str, re.Match[str]] = {}
+    whole: set[str] = set()
+    for line in lines:
+        ends = [each for each in _RANGE.finditer(line.text) if not _are_years(each)]
+        ranges |= {digits_of(end): each for each in ends for end in (each["low"], each["high"])}
+        whole |= numbers_in(_RANGE.sub(" ", line.text))
+    numbers = numbers_in(text)
+    wrong = dict.fromkeys(
+        ranges[digits][0]
+        for match in said
+        if (digits := digits_of(match["number"])) in ranges
+        and digits not in whole
+        and not {digits_of(ranges[digits][end]) for end in ("low", "high")} <= numbers
+    )
+    found.doubts += [f"Your profile says \u201c{each}\u201d, with both numbers." for each in wrong]
+
+
+def _are_years(a_range: re.Match[str]) -> bool:
+    """ "2022-2024" and "2024-06"."""
+    return re.fullmatch(r"(?:19|20)\d\d", a_range["low"]) is not None
 
 
 def _factor_of(match: re.Match[str]) -> float:
@@ -820,6 +849,7 @@ CONFESSES = re.compile(
 _WHEN = re.compile(
     r"\b(?:(?:last|this|earlier this|the past|the previous) "
     r"(?:year|spring|summer|autumn|fall|winter|month|week)|"
+    r"(?:the|these) (?:last|past) (?:few |couple of |\w+ )?(?:months|weeks)|"
     r"(?:a|one|two|three|four|five|\d+) (?:years?|months?|weeks?) ago|"
     r"(?:every|each) (?:mon|tues|wednes|thurs|fri|satur|sun)day)\b",
     re.IGNORECASE,
@@ -872,8 +902,28 @@ _FACTOR = re.compile(
     r"(?P<three>tripl(?:ed|ing))|twice (?:as|the)|doubl(?:ed|ing)|halv(?:ed|ing)|(?:in|by) half)\b",
     re.IGNORECASE,
 )
+_RANGE = re.compile(
+    rf"(?<![\w.,-])(?P<low>{IN_DIGITS}) ?%? ?[-\u2013] ?(?P<high>{IN_DIGITS})(?![\w-])(?: ?%)?",
+    re.IGNORECASE,
+)
+# A number that stands for itself, and not for one end of something: "up to 70%".
+_ALONE = re.compile(
+    rf"(?<![\w.,-])(?<!\bup to )(?<!\bat most )(?<!\bat least )(?<!\bas \w{{4}} as )(?<!\bover )"
+    rf"(?<!\bunder )(?<!\bmore than )(?<!\bless than )(?P<number>{IN_DIGITS})",
+    re.IGNORECASE,
+)
 _BY_HALF = re.compile(r"\b(?:50|100) ?(?:%|per ?cent\b)", re.IGNORECASE)
 
+_IN_THEIR_THINGS = re.compile(
+    r"(?<=\bin |\bon )(?:the )?(?:[A-Z][\w&.-]*\s?)+['\u2019]s"
+    r"(?! (?:\w+ )?(?:team|department|group|office|lab|unit|company|section)\b)"
+)
+# Whoever builds a tutor teaches nobody, and a package manager is no one's boss.
+_A_PROGRAM = re.compile(
+    r"(?P<made>\b(?:built|build|building|made|created|developed|designed|wrote|programmed|coded)\b"
+    r"[^.;,]{0,40}?)\b(?:tutor|coach|mentor|trainer|manager)\b",
+    re.IGNORECASE,
+)
 # Claims that weigh more than others. Each needs a line on the profile that says the same kind
 # of thing about the same work.
 _I = re.compile(r"\b(?:i|we|me)\b", re.IGNORECASE)
@@ -882,7 +932,9 @@ _STRONG: tuple[tuple[re.Pattern[str], str], ...] = tuple(
     (re.compile(rf"\b(?:{words})\b", re.IGNORECASE), say)
     for words, say in (
         (
-            r"led|leads|leading|headed|heading|manag(?:e|es|ed|ing)|supervis\w+|"
+            # "That work led to a paper" is no one's boss.
+            r"led(?! (?:to|me|us)\b)|(?:leads|leading)(?! to\b)|headed|heading|"
+            r"manag(?:e|es|ed|ing)|supervis\w+|"
             # "My manager asked me" is about somebody else.
             r"(?<!\bmy )(?<!\byour )(?<!\bour )(?:lead|manager)|"
             # Package management is no one's boss.
@@ -972,11 +1024,13 @@ def has_the_numbers(sentence: str, earlier: Iterable[str]) -> bool:
 
 
 def _entries_named(sentence: str, entries: Iterable[Entry]) -> list[Entry]:
-    said = f" {fold(sentence)} "
+    """Those that a sentence says by name. "A tutor in the university's course pages" may be a
+    project of their own, so a name whose things are only used counts for nothing."""
+    said = f" {fold(_IN_THEIR_THINGS.sub(' ', sentence))} "
     return [entry for entry in entries if any(f" {fold(name)} " in said for name in entry.known_as)]
 
 
-def _is_the_same(entry: Entry, company: str) -> bool:
+def is_the_same(entry: Entry, company: str) -> bool:
     """Whether they've worked for the company they're writing to."""
     return not {*map(fold, entry.known_as)}.isdisjoint(map(fold, names_of(company)))
 

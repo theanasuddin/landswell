@@ -44,6 +44,7 @@ from landswell.db.models import Application, ApplicationText
 from landswell.db.usage import DAILY_LIMITS, left_today
 from landswell.demo import letter as recording
 from landswell.letters import store
+from landswell.letters.plan import worth_saying
 from landswell.letters.questions import (
     WHY_ONLY_YOU,
     only_they_know,
@@ -198,6 +199,7 @@ async def read_texts(
         ],
         can_write=bool(sides.grounds.entries),
         wishes=WishesOut.model_validate(sides.wishes),
+        worth_saying=list(worth_saying(sides.grounds)),
         suits=SuitsOut.model_validate(sides.suits),
         usual_tone=sides.voice().name,
         has_own_tone=sides.writing.manner is not None,

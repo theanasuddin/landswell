@@ -6539,6 +6539,8 @@ export interface components {
             /** Can Write */
             can_write: boolean;
             wishes: components["schemas"]["WishesOut"];
+            /** Worth Saying */
+            worth_saying: string[];
             suits: components["schemas"]["SuitsOut"];
             /**
              * Usual Tone

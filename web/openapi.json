@@ -26228,6 +26228,13 @@
           "wishes": {
             "$ref": "#/components/schemas/WishesOut"
           },
+          "worth_saying": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Worth Saying"
+          },
           "suits": {
             "$ref": "#/components/schemas/SuitsOut"
           },
@@ -26281,6 +26288,7 @@
           "answers",
           "can_write",
           "wishes",
+          "worth_saying",
           "suits",
           "usual_tone",
           "has_own_tone",

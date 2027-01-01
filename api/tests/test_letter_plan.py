@@ -7,7 +7,9 @@ from typing import Any
 import pytest
 
 from landswell.letters.claims import Entry, Gap, Grounds, check_claims
-from landswell.letters.plan import gap_in, plan_for
+from landswell.letters.instructions import letter_shape
+from landswell.letters.plan import gap_in, plan_for, worth_saying
+from landswell.letters.text import names_of
 from landswell.llm.grounding import Line, skills_in
 from landswell.reading.skills import find_skills
 from tests.letter_helpers import grounds
@@ -16,7 +18,7 @@ from tests.letter_helpers import grounds
 def entry(title: str, *lines: str, place: str = "Havu", **more: Any) -> Entry:
     name = ", ".join(filter(None, [title, place]))
     told = tuple(map(Line, [title, *lines]))
-    return Entry(name, (place,), told, title=title, place=place, **more)
+    return Entry(name, tuple(names_of(place)) or (place,), told, title=title, place=place, **more)
 
 
 def asking(
@@ -308,3 +310,57 @@ def test_nobody_says_they_havent_used_what_many_leave_out(known: str) -> None:
 )
 def test_kinds_of_work_sound_right(asked: str, said: str | None) -> None:
     assert gap(asked) == said
+
+
+def test_who_is_there_already_says_so() -> None:
+    worked = entry("Trainee", "Wrote tests in Python.", when="2023", ended=2.0, place="Tulva Oy")
+    studies = entry("MSc", "Wrote a thesis.", when="since 2025", kind="education", place="Tulva")
+    other = entry("Developer", "Write Python.", when="since 2024")
+
+    def there(*entries: Entry, company: str = "Tulva") -> str:
+        plan = plan_for(replace(asking(*entries, must=["Python"]), company=company))
+        assert plan
+        known = [line for line in str(plan).splitlines() if line.startswith("THERE ALREADY")]
+        assert ("from the inside" in plan.in_words) == bool(known)
+        return "".join(known)
+
+    assert there(other, studies, worked).endswith("They worked at this employer (Trainee, 2023).")
+    assert there(other, studies).endswith("They study at this employer (MSc, since 2025).")
+    assert there(other) == "" and there(worked, company="Loimu") == ""
+    # Nobody tells an employer what they keep off their CV.
+    assert there(other, replace(worked, on_cv=False)) == ""
+    named = letter_shape(opens="work", length="page", gap=False, may_confess=False, there=True)
+    assert "THERE ALREADY" in named and "{" not in named
+
+
+@pytest.mark.parametrize(
+    ("line", "label"),
+    [
+        ("Built a tutor for a course in a team of six.", "a project"),
+        ("Built a tutor that quizzes me.", "a project of their own"),
+    ],
+)
+def test_a_team_project_is_nobodys_own(line: str, label: str) -> None:
+    tutor = entry("Tutor", line, kind="project", place="", when="2024")
+    assert f"(Tutor, {label}, 2024)" in str(plan_for(asking(tutor)))
+
+
+def test_questions_that_make_a_letter_theirs() -> None:
+    worked = entry("Trainee", "Wrote tests in Python.", when="2023", ended=2.0, place="Tulva Oy")
+    here = entry("Trainee", "Write tests in Python.", when="since 2025", place="Tulva Oy")
+    studies = entry("MSc", "Wrote a thesis.", when="since 2025", kind="education", place="Tulva")
+
+    def asked(work: Entry, company: str = "Tulva Oy", gap: Gap | None = None) -> tuple[str, ...]:
+        return worth_saying(replace(asking(work, must=["Python"], gap=gap), company=company))
+
+    assert asked(worked, "Loimu Oy") == (
+        "Why Loimu, and why this job rather than one like it?",
+        "What was hard in your work at Tulva, and what did you do about it?",
+        "What would you do there in your first month?",
+    )
+    assert asked(worked)[0].endswith("What makes you want to go back?")
+    assert asked(here)[0].startswith("You work at Tulva already.")
+    assert asked(studies)[0].startswith("You study at Tulva already.")
+    kafka = Gap(("Kafka",), "I haven't used Kafka yet.")
+    assert asked(here, gap=kafka)[2] == "The ad asks for Kafka. Where have you come near it?"
+    assert worth_saying(asking()) == ()

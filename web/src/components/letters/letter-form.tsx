@@ -38,7 +38,7 @@ export function LetterForm({
   onCancel?: () => void;
 }) {
   const id = useId();
-  const { letter, wishes, letters_left: left, letters_a_day: aDay } = texts;
+  const { letter, wishes, worth_saying: questions, letters_left: left, letters_a_day: aDay } = texts;
   const [ownWords, setOwnWords] = useState(letter?.own_words ?? "");
   const [length, setLength] = useState<LetterLength>(() => lengthToStart(wishes, letter));
   const [picked, setPicked] = useState<VoiceName | null>(null);
@@ -77,13 +77,26 @@ export function LetterForm({
       >
         <Textarea
           id={`${id}-why`}
-          aria-describedby={`${id}-why-hint`}
+          aria-describedby={questions.length ? `${id}-why-hint ${id}-worth` : `${id}-why-hint`}
           value={ownWords}
           maxLength={2000}
           placeholder="I pay with your terminal at my local café, and I've wondered what happens after the beep."
           onChange={(event) => setOwnWords(event.target.value)}
           className="min-h-20! field-sizing-content"
         />
+        {questions.length ? (
+          <div id={`${id}-worth`} className="space-y-1 pt-1 text-sm leading-relaxed text-fg-muted">
+            <p>
+              {length === "page" ? "A page needs something that isn't on your CV. " : ""}Answer one of these if nothing
+              comes to mind:
+            </p>
+            <ul className="list-disc space-y-1 pl-5 marker:text-fg-muted/60">
+              {questions.map((question) => (
+                <li key={question}>{question}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </Field>
       <div className="space-y-2">
         <SingleChoiceChips

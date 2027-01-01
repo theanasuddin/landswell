@@ -50,7 +50,8 @@ function setTexts(changes: Partial<WrittenText> | null, more: Partial<WrittenTex
     letter: changes && { ...LETTER, ...changes }, better_writer: true, answers: [], can_write: true,
     letters_left: 7, letters_a_day: 8, answers_left: 12, answers_a_day: 12,
     suits: { tone: "formal", why: "A public employer reads it." }, usual_tone: "formal", has_own_tone: false,
-    wishes: { say: [], pay: null, start: null, by_hand: null, most_pages: null, length: "usual" }, ...more,
+    wishes: { say: [], pay: null, start: null, by_hand: null, most_pages: null, length: "usual" },
+    worth_saying: [], ...more,
   };
 }
 function show(changes: Partial<WrittenText> = {}) {
@@ -161,6 +162,18 @@ describe("What the ad wants to read", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Two short paragraphs" }));
     fireEvent.click(screen.getByRole("button", { name: "Write a draft" }));
     expect(write).toHaveBeenLastCalledWith({ ...LIKE_THE_AD, length: "short", two: false }, expect.anything());
+  });
+
+  it("comes with questions whose answers make the letter theirs", () => {
+    const worth_saying = ["Why Tulva, and why this job rather than one like it?", "What was hard?"];
+    setTexts(null, { worth_saying });
+    render(card());
+    expect(screen.getAllByRole("listitem").map((line) => line.textContent)).toEqual(worth_saying);
+    const box = screen.getByRole("textbox", { name: /Why this job/ });
+    expect(box.getAttribute("aria-describedby")).toMatch(/-hint .*-worth$/);
+    expect(screen.queryByText(/A page needs something/)).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: /^A (full )?page/ }));
+    expect(screen.getByText(/^A page needs something that isn't on your CV\./)).toBeTruthy();
   });
 
   it("isn't there when the ad only asks for a letter", () => {

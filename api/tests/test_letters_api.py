@@ -328,7 +328,7 @@ async def test_a_letter_that_answers_the_ad(
     system, question = (
         each["content"] for each in json.loads(models.calls[0].request.content)["messages"]
     )
-    assert "300 to 400 words" in system and f"ASKED: {wants}" in question
+    assert "250 to 350 words" in system and f"ASKED: {wants}" in question
     # What they choose counts more, and the next draft keeps to it.
     assert (await letters.states(length="usual"))[-1]["length"] == "usual"
     assert (await letters.done("GET", f"/texts/{letter['id']}/previous"))["length"] == "page"

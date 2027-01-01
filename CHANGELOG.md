@@ -42,6 +42,8 @@ New:
   you. It helps with questions on forms and in interviews, and a letter uses it when it has to do with the job.
 - A letter answers what the ad wants to read in it. You see those sentences before you write one, and next
   to it afterwards. For an ad that asks for a lot, such as one for a research job, a letter can fill a page.
+- Three questions beside "Why this job?" for when nothing comes to mind, such as what was hard in your last
+  job. An answer makes the letter yours, because a CV doesn't have it.
 - When an ad asks what you'd like to earn or when you could start, Landswell reminds you before you send. It
   leaves the answer to you. It also tells you when an ad wants no text from a machine.
 - For an interview in person there's a list of what to take along, and one PDF with all of it to print.

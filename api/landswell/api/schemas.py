@@ -1884,6 +1884,8 @@ class TextsOut(BaseModel):
     # False while there's no work on the profile to write about.
     can_write: bool
     wishes: WishesOut
+    # Questions whose answers would make a letter theirs.
+    worth_saying: list[str]
     suits: SuitsOut
     # What a new text gets when they pick no other, and whether there's enough of their own to
     # write like them.
