@@ -29,6 +29,7 @@ INSIDE = {
     "interview_questions": "application_id",
     "interview_tries": "question_id",
     "agent_steps": "run_id",
+    "employer_notes": "source_id",
 }
 
 # Nothing to do with a person who has an account.

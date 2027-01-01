@@ -18,6 +18,7 @@ from landswell.api import (
     design,
     documents,
     emails,
+    employers,
     health,
     insights,
     internal,
@@ -101,6 +102,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(adding.router)
     app.include_router(jobs.router)
     app.include_router(companies.router)
+    app.include_router(employers.router)
     app.include_router(language_models.router)
     app.include_router(searches.router)
     app.include_router(matches.router)

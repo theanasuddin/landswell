@@ -65,6 +65,14 @@ def _json_list() -> Mapped[list[dict[str, Any]]]:
     return mapped_column(JSONB, server_default=text("'[]'::jsonb"), nullable=False)
 
 
+def _person() -> Mapped[uuid.UUID]:
+    return mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey(f"{SCHEMA}.profiles.user_id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+
+
 def _yes() -> Mapped[bool]:
     return mapped_column(Boolean, server_default=text("true"), nullable=False)
 
@@ -640,6 +648,104 @@ class JobPosting(Base):
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+# Employers: what we've read about them, and what people know themselves
+
+# Where it says so. "link", "file" and "own" are what somebody added for themselves.
+EMPLOYER_SOURCES = ("site", "register", "wikipedia", "search", "link", "file", "own")
+# What a note is about.
+NOTE_TOPICS = ("does", "customers", "team", "tech", "ways", "news", "numbers", "other")
+
+
+class Employer(Base):
+    """An employer with a page of its own. Everybody who looks at it sees what we've read on
+    public pages, and only for themselves what they've added."""
+
+    __tablename__ = "employers"
+
+    # The name in small letters, without "Oy" or "Ltd": landswell.employers.names.
+    key: Mapped[str] = mapped_column(Text, primary_key=True)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    website: Mapped[str | None] = mapped_column(Text)
+    # What the Finnish business register has: landswell.employers.register.Registered.
+    registered: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    # How we read up on it, from landswell.core.steps.Step, and why that came to nothing.
+    steps: Mapped[list[dict[str, Any]]] = _json_list()
+    problem: Mapped[str | None] = mapped_column(Text)
+    reading_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = _updated_at()
+
+
+class EmployerSource(Base):
+    """A page, a file or a few own words about an employer."""
+
+    __tablename__ = "employer_sources"
+    __table_args__ = (
+        CheckConstraint(_in_list("kind", EMPLOYER_SOURCES), name="kind_known"),
+        Index("ix_employer_sources_employer_key", "employer_key", "user_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    employer_key: Mapped[str] = mapped_column(
+        Text, ForeignKey(f"{SCHEMA}.employers.key", ondelete="CASCADE"), nullable=False
+    )
+    # Whose it is. What's on public pages belongs to nobody, and everyone sees it.
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey(f"{SCHEMA}.profiles.user_id", ondelete="CASCADE")
+    )
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    url: Mapped[str | None] = mapped_column(Text)
+    # The title of a page, or the name of a file.
+    title: Mapped[str | None] = mapped_column(Text)
+    # What somebody added for themselves, without contact details. Of public pages we keep the
+    # notes alone.
+    plain_text: Mapped[str | None] = mapped_column(Text)
+    published_on: Mapped[date | None] = mapped_column(Date)
+    read_at: Mapped[datetime] = _created_at()
+
+
+class EmployerNote(Base):
+    """One thing that a source says about an employer."""
+
+    __tablename__ = "employer_notes"
+    __table_args__ = (
+        CheckConstraint(_in_list("about", NOTE_TOPICS), name="about_known"),
+        Index("ix_employer_notes_source_id", "source_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    source_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey(f"{SCHEMA}.employer_sources.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    about: Mapped[str] = mapped_column(Text, nullable=False)
+    # "They run card payments for banks in 16 countries."
+    says: Mapped[str] = mapped_column(Text, nullable=False)
+    # The words of the source that it rests on.
+    quote: Mapped[str | None] = mapped_column(Text)
+    position: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+
+
+class StruckNote(Base):
+    """A note that someone crossed out. It stays away from them when the page is read again."""
+
+    __tablename__ = "struck_notes"
+
+    user_id: Mapped[uuid.UUID] = _person()
+    employer_key: Mapped[str] = mapped_column(
+        Text, ForeignKey(f"{SCHEMA}.employers.key", ondelete="CASCADE"), primary_key=True
+    )
+    # What it rests on, or else what it says, in small letters.
+    said: Mapped[str] = mapped_column(Text, primary_key=True)
+    created_at: Mapped[datetime] = _created_at()
+
+
 # Matching. Everything here is about one person and one job, except the ads' vectors.
 
 VERDICTS = ("good", "bad")
@@ -650,14 +756,6 @@ RATINGS = ("strong", "possible", "none")
 def _job(*, primary_key: bool = True) -> Mapped[int]:
     return mapped_column(
         BigInteger, ForeignKey(f"{SCHEMA}.jobs.id", ondelete="CASCADE"), primary_key=primary_key
-    )
-
-
-def _person() -> Mapped[uuid.UUID]:
-    return mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey(f"{SCHEMA}.profiles.user_id", ondelete="CASCADE"),
-        primary_key=True,
     )
 
 

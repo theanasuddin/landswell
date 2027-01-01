@@ -140,7 +140,7 @@ async def db(migrated_database: str, app: FastAPI) -> AsyncIterator[None]:
             text(
                 "truncate app.preferences, app.profiles, app.job_postings, app.jobs, "
                 "app.model_calls, app.daily_usage, app.demo_runs, "
-                "app.companies, app.tasks cascade"
+                "app.companies, app.employers, app.tasks cascade"
             )
         )
         await connection.execute(

@@ -804,6 +804,169 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/employers/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Employer
+         * @description What's known about them, with the sources.
+         */
+        get: operations["read_employer_employers__key__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employers/{key}/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Their Jobs
+         * @description Their open jobs, and those that the person has saved.
+         */
+        get: operations["list_their_jobs_employers__key__jobs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employers/{key}/read-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Up
+         * @description Have an agent read up on them. The answer is a stream: everything about them again after
+         *     every step. The notes are for everyone who looks at this employer.
+         *
+         *     Closing the stream doesn't stop it. GET the employer to see how it went.
+         */
+        post: operations["read_up_employers__key__read_up_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employers/{key}/own": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Write Own Words
+         * @description What they know themselves, such as what a recruiter told them.
+         */
+        put: operations["write_own_words_employers__key__own_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employers/{key}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Link
+         * @description Notes from a page that they know of, for them alone.
+         */
+        post: operations["add_link_employers__key__links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employers/{key}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add File
+         * @description The same for a file, such as a brochure. Its text is kept, the file isn't.
+         */
+        post: operations["add_file_employers__key__files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employers/{key}/sources/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take Away Source
+         * @description A link or a file of their own, and the notes from it.
+         */
+        delete: operations["take_away_source_employers__key__sources__source_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employers/{key}/notes/{note_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Strike Note
+         * @description Cross out a note that's wrong or of no use, or bring it back. Others still see it.
+         */
+        put: operations["strike_note_employers__key__notes__note_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/models": {
         parameters: {
             query?: never;
@@ -2921,6 +3084,14 @@ export interface components {
              */
             file_name: string;
         };
+        /** Body_add_file_employers__key__files_post */
+        Body_add_file_employers__key__files_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
         /** Body_add_sample_file_writing_samples_file_post */
         Body_add_sample_file_writing_samples_file_post: {
             /**
@@ -3144,6 +3315,8 @@ export interface components {
             id: number | null;
             /** Slug */
             slug: string | null;
+            /** Key */
+            key: string;
             /** Name */
             name: string;
             /** Website */
@@ -3919,6 +4092,43 @@ export interface components {
             status: "ok";
         };
         /**
+         * EmployerJobsOut
+         * @description What they have open, and every job there that the person has saved.
+         */
+        EmployerJobsOut: {
+            /** Items */
+            items: components["schemas"]["JobSummaryOut"][];
+        };
+        /** EmployerLinkIn */
+        EmployerLinkIn: {
+            /** Url */
+            url: string;
+        };
+        /** EmployerNoteOut */
+        EmployerNoteOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * About
+             * @enum {string}
+             */
+            about: "does" | "customers" | "team" | "tech" | "ways" | "news" | "numbers" | "other";
+            /** Says */
+            says: string;
+            /** Quote */
+            quote: string | null;
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /** Struck */
+            struck: boolean;
+        };
+        /**
          * EmployerOut
          * @description An employer with jobs that fit.
          */
@@ -3931,6 +4141,34 @@ export interface components {
             strong: number;
             /** Possible */
             possible: number;
+        };
+        /** EmployerSourceOut */
+        EmployerSourceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "site" | "register" | "wikipedia" | "search" | "link" | "file";
+            /** Title */
+            title: string;
+            /** Place */
+            place: string | null;
+            /** Url */
+            url: string | null;
+            /** Published On */
+            published_on: string | null;
+            /**
+             * Read At
+             * Format: date-time
+             */
+            read_at: string;
+            /** Mine */
+            mine: boolean;
         };
         /**
          * EnglishVersionOut
@@ -4766,6 +5004,34 @@ export interface components {
              */
             kind: "experience" | "education" | "project" | "certificate" | "publication" | "volunteering";
         };
+        /** KnownEmployerOut */
+        KnownEmployerOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Website */
+            website: string | null;
+            /** Made Up */
+            made_up: boolean;
+            registered: components["schemas"]["RegisteredOut"] | null;
+            /** Notes */
+            notes: components["schemas"]["EmployerNoteOut"][];
+            /** Sources */
+            sources: components["schemas"]["EmployerSourceOut"][];
+            /** Own Words */
+            own_words: string;
+            /** Read At */
+            read_at: string | null;
+            /** Being Read */
+            being_read: boolean;
+            /** Problem */
+            problem: string | null;
+            /** Steps */
+            steps: components["schemas"]["ReadingStepOut"][];
+            /** Readings Left */
+            readings_left: number;
+        };
         /**
          * LanguageGapOut
          * @description A language they don't speak well enough, and how many more jobs would be within reach
@@ -5335,6 +5601,11 @@ export interface components {
             /** Sections */
             sections: components["schemas"]["OwnSection"][];
         };
+        /** OwnWordsIn */
+        OwnWordsIn: {
+            /** Text */
+            text: string;
+        };
         /** PackIn */
         PackIn: {
             /** Letter */
@@ -5831,6 +6102,25 @@ export interface components {
             /** Plain */
             plain: string;
         };
+        /** ReadingStepOut */
+        ReadingStepOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "look" | "open" | "note";
+            /** Title */
+            title: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "working" | "done" | "failed";
+            /** Found */
+            found: string | null;
+            /** Made By */
+            made_by: string | null;
+        };
         /**
          * RecordedLetterOut
          * @description In the demo: a letter that a visitor can watch being written, and in which ways.
@@ -5845,6 +6135,26 @@ export interface components {
             company: string;
             /** Takes */
             takes: components["schemas"]["TakeOut"][];
+        };
+        /**
+         * RegisteredOut
+         * @description What the Finnish business register says.
+         */
+        RegisteredOut: {
+            /** Number */
+            number: string;
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
+            /** Since */
+            since: string | null;
+            /** Town */
+            town: string | null;
+            /** Does */
+            does: string | null;
+            /** Trouble */
+            trouble: ("bankruptcy" | "liquidation" | "restructuring") | null;
         };
         /**
          * RemarkOut
@@ -6207,7 +6517,7 @@ export interface components {
              * What
              * @enum {string}
              */
-            what: "read_cv" | "add_job" | "open_link" | "read_picture" | "add_employer" | "explain_match" | "run_agent" | "write_letter" | "write_answer" | "write_sentence" | "suggest_cv" | "prepare_interview" | "practise_answer" | "hear_answer" | "try_email";
+            what: "read_cv" | "add_job" | "open_link" | "read_picture" | "add_employer" | "explain_match" | "run_agent" | "write_letter" | "write_answer" | "write_sentence" | "suggest_cv" | "prepare_interview" | "practise_answer" | "hear_answer" | "read_up" | "try_email";
             /** Left */
             left: number;
             /** A Day */
@@ -6349,7 +6659,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "search_jobs" | "read_jobs" | "pick_jobs" | "skill_gaps" | "read_profile" | "list_applications" | "draft_cover_letter" | "suggest_cv_changes" | "prepare_interview" | "open_link" | "add_job" | "save_jobs" | "update_application" | "change_preferences" | "wait";
+            kind: "search_jobs" | "read_jobs" | "pick_jobs" | "skill_gaps" | "read_profile" | "list_applications" | "draft_cover_letter" | "suggest_cv_changes" | "prepare_interview" | "about_employer" | "open_link" | "add_job" | "save_jobs" | "update_application" | "change_preferences" | "wait";
             /** Title */
             title: string;
             /** Why */
@@ -6393,6 +6703,11 @@ export interface components {
             topic: "proud" | "enjoys" | "asked_for" | "path" | "next" | "mistake" | "conflict" | "hard" | "feedback" | "leaving" | "free_time" | "other";
             /** Text */
             text: string;
+        };
+        /** StrikeIn */
+        StrikeIn: {
+            /** Struck */
+            struck: boolean;
         };
         /**
          * SuitsOut
@@ -9658,6 +9973,542 @@ export interface operations {
             };
             /** @description The job board couldn't be read */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    read_employer_employers__key__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnownEmployerOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    list_their_jobs_employers__key__jobs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployerJobsOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    read_up_employers__key__read_up_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not in the state it's in */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Today's are used up */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    write_own_words_employers__key__own_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnWordsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnownEmployerOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    add_link_employers__key__links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployerLinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnownEmployerOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not in the state it's in */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Today's are used up */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    add_file_employers__key__files_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_add_file_employers__key__files_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnownEmployerOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not in the state it's in */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Today's are used up */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    take_away_source_employers__key__sources__source_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnownEmployerOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    strike_note_employers__key__notes__note_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                note_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StrikeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnownEmployerOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

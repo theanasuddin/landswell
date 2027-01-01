@@ -457,6 +457,8 @@ def _own_reasons(grounds: Grounds) -> list[Point]:
 
 
 # What they told goes in whole, up to here.
+# Of the notes about an employer, for the question why someone wants to work there.
+MOST_NOTES = 3
 MAX_STORY = 420
 
 
@@ -479,6 +481,8 @@ def _for_motive(asked: Asked, sides: BothSides) -> Iterator[Point]:
     grounds = sides.grounds
     for line in [line for line in grounds.ad if line.where == THE_EMPLOYER][:2]:
         yield Point("ad", "What they say about themselves", line.text)
+    for line in grounds.notes[:MOST_NOTES]:
+        yield Point("ad", "What else is known about them", line.text, line.where)
     if duty := next((line for line in grounds.ad if line.where == THE_WORK), None):
         yield Point("ad", "What you'd do there", duty.text)
     if reasons := [*_own_reasons(grounds), *_own_stories(grounds, "next", "enjoys")]:

@@ -128,12 +128,41 @@ def questions_for_them(sides: BothSides, focus: Focus | None = None) -> list[Ask
         and (each.name != "to_production" or not _TECH.isdisjoint(roles_in(sides.job.title)))
     ]
     fit.sort(key=lambda each: focus not in each.best_in if focus else False)
-    asked = [*_about_a_gap(sides), *(_as_asked(each) for each in fit)]
+    asked = [*_about_a_gap(sides), *_about_a_note(sides), *(_as_asked(each) for each in fit)]
     return [*asked[: MOST - 1], _NEXT]
 
 
 def _as_asked(each: _Open) -> Asked:
     return Asked("for_them", each.question, about=each.name, why=Line(each.why))
+
+
+_AS_YOU = {
+    "they're": "you're", "they've": "you've", "they'll": "you'll", "they": "you", "them": "you",
+    "their": "your", "theirs": "yours", "themselves": "yourselves",
+}  # fmt: skip
+_THEY = re.compile(rf"\b(?:{'|'.join(_AS_YOU)})\b", re.IGNORECASE)
+
+
+def _about_a_note(sides: BothSides) -> Iterator[Asked]:
+    """Something they've read shows that they're interested, and what's new is what people there
+    like to talk about."""
+    if (known := sides.employer) is None:
+        return
+    notes = [(each.note.about, line) for line, each in known.from_notes]
+    found = [
+        line
+        for topic in ("news", "ways")
+        for about, line in notes
+        if about == topic and re.match(r"They(?:'re|'ve)? ", line.text)
+    ]
+    for line in found[:1]:
+        said = _THEY.sub(lambda word: _AS_YOU[word[0].lower()], line.text).rstrip(".")
+        yield Asked(
+            "for_them",
+            f"I read that {said}. What does that mean for this team?",
+            about="news",
+            why=Line(f"It shows that you've read about them. {line.where}."),
+        )
 
 
 def _about_a_gap(sides: BothSides) -> Iterator[Asked]:

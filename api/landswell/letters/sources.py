@@ -6,7 +6,7 @@ isn't in doubt because of a line that was left out.
 
 import re
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from functools import cached_property
 from urllib.parse import urlsplit
@@ -24,6 +24,8 @@ from landswell.db.models import (
     ProfileItem,
 )
 from landswell.documents.redact import redact
+from landswell.employers.choose import chosen
+from landswell.employers.store import Known, read_known
 from landswell.letters.claims import Entry, Grounds
 from landswell.letters.plan import gap_in
 from landswell.letters.stories import stories_of, that_fits
@@ -79,10 +81,13 @@ class BothSides:
     called: Called | None = None
     # How they write, and how they want it to sound.
     writing: Writing = field(default_factory=Writing)
+    # What's known about the employer besides the ad.
+    employer: Known | None = None
 
     @cached_property
     def grounds(self) -> Grounds:
-        return grounds_of(self.job, self.found, self.person, self.profile, self.parts)
+        grounds = grounds_of(self.job, self.found, self.person, self.profile, self.parts)
+        return grounds if self.employer is None else with_notes(grounds, self.employer)
 
     @cached_property
     def wishes(self) -> Wishes:
@@ -122,6 +127,7 @@ async def read_both_sides(session: AsyncSession, application: Application) -> Bo
         pages=design.get("pages"), most_skills=design.get("most_skills"),
         language=design.get("language"), called=design.get("called"),
         writing=await read_writing(session, preferences),
+        employer=await read_known(session, application.user_id, job.company_name),
     )  # fmt: skip
 
 
@@ -161,6 +167,16 @@ def grounds_of(
         entries=tuple(_entry(item, today or date.today()) for item in parts.items),
         years=person.years,
         company=job.company_name,
+    )
+
+
+def with_notes(grounds: Grounds, known: Known) -> Grounds:
+    """The same with what's known about the employer."""
+    return replace(
+        grounds,
+        notes=chosen(known, grounds.ad),
+        known=known.backing,
+        noted=known.about_them_and_me,
     )
 
 

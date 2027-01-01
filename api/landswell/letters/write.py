@@ -276,7 +276,10 @@ class Writer:
 
     def _what_there_is(self) -> str:
         grounds = self.grounds
-        said = f"{len(grounds.ad)} lines of the ad and {len(grounds.profile)} of your profile"
+        said = f"{len(grounds.ad)} lines of the ad"
+        if count := len(grounds.notes):
+            said += f", {count} note{'' if count == 1 else 's'} about them"
+        said += f" and {len(grounds.profile)} of your profile"
         if grounds.own:
             said += ", and what you said about this job"
         elif self._question and grounds.told:
@@ -301,6 +304,7 @@ class Writer:
             told=plan is not None and plan.story is not None,
             asked=plan is not None and bool(plan.asked),
             there=plan is not None and plan.there is not None,
+            known=bool(self.grounds.notes),
         )
         return (self._system or for_a_letter(self._voice, opens)).replace("{shape}", shape)
 
@@ -363,11 +367,11 @@ class Writer:
         self, question: str, max_chars: int | None, *, aloud: bool
     ) -> tuple[list[str] | str, str]:
         """The sentences of an answer, or a question to the person."""
-        told = [story.label for story in self.grounds.told]
+        told, known = [story.label for story in self.grounds.told], bool(self.grounds.notes)
         system = (
-            for_an_answer_aloud(WORDS_ALOUD, told)
+            for_an_answer_aloud(WORDS_ALOUD, told, known=known)
             if aloud
-            else for_an_answer(self._voice, words_for(max_chars), told)
+            else for_an_answer(self._voice, words_for(max_chars), told, known=known)
         )
         models = self._writers
         leaves_it: tuple[str, str] | None = None
@@ -422,8 +426,10 @@ class Writer:
         """The lines to write from. A letter has a plan too, which names the gap to talk about."""
         grounds = self.grounds
         parts = [f"QUESTION\n{self._question}"] if self._question else []
+        after_the_ad = _numbered(grounds.notes, len(grounds.ad) + 1)
         parts += [
             f"AD\n{_numbered(grounds.ad)}",
+            *([f"ABOUT THEM\n{after_the_ad}"] if after_the_ad else []),
             f"PROFILE\n{_numbered([*grounds.profile, *grounds.own])}",
         ]
         numbers = [str(grounds.ad.index(line) + 1) for line in grounds.missing]
@@ -437,7 +443,7 @@ class Writer:
         """The sentences of what a model gave as one. Keeps in mind which lines they were
         written from."""
         mine = [*self.grounds.profile, *self.grounds.own]
-        rests_on = RestsOn(_named(ad, self.grounds.ad), _named(profile, mine))
+        rests_on = RestsOn(_named(ad, self.grounds.given), _named(profile, mine))
         sentences = [each for paragraph in self._paragraphs(text) for each in paragraph]
         self.named |= dict.fromkeys(sentences, rests_on)
         return sentences
@@ -699,8 +705,8 @@ def _sentences(count: int) -> str:
     return f"{count} sentence{'' if count == 1 else 's'}"
 
 
-def _numbered(lines: Iterable[Line]) -> str:
-    return "\n".join(f"{number}. {line}" for number, line in enumerate(lines, 1))
+def _numbered(lines: Iterable[Line], first: int = 1) -> str:
+    return "\n".join(f"{number}. {line}" for number, line in enumerate(lines, first))
 
 
 def _named(numbers: Sequence[int], lines: Sequence[Line]) -> tuple[Line, ...]:

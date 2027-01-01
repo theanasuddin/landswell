@@ -91,6 +91,7 @@ async def test_jobs_are_listed_newest_first(
     assert first["company"] == {
         "id": first["company"]["id"],
         "slug": "wolt",
+        "key": "wolt",
         "name": "Wolt",
         "website": "https://wolt.com",
     }

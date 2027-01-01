@@ -27,6 +27,7 @@ from landswell.api.schemas import (
 from landswell.core.errors import ApiError
 from landswell.db.models import Job, JobRequirements
 from landswell.demo import DEMO_PERSON
+from landswell.employers.names import key_for
 from landswell.jobs.search import JobRow, Viewer, read_viewer, select_jobs
 from landswell.matching import explain
 from landswell.matching.evidence import Evidence
@@ -62,6 +63,7 @@ def _summary(row: JobRow, viewer: Viewer, fit: Fit | None) -> dict[str, Any]:
         "company": CompanyRef(
             id=company.id if company else None,
             slug=company.slug if company else None,
+            key=key_for(job.company_name),
             name=company.name if company else job.company_name,
             website=company.website if company else None,
         ),

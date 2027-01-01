@@ -29,6 +29,8 @@ from landswell.emails.outbox import SEND_EMAIL, prune_emails, send_again, send_s
 from landswell.emails.owner import OWNER_REPORT, put_report, queue_report
 from landswell.emails.week import WEEK_NOTE, put_week, queue_weeks
 from landswell.emails.welcome import put_welcomes
+from landswell.employers.ahead import READ_EMPLOYER
+from landswell.employers.service import read_behind
 from landswell.interviews import store as interviews
 from landswell.jobs.cleanup import close_unread_jobs, delete_old_jobs
 from landswell.jobs.reading import ENGLISH_AD, read_ads, write_english
@@ -144,6 +146,11 @@ async def _prepare_interview(context: Context, payload: dict[str, Any]) -> objec
     return await interviews.get_ready_behind(context.session, context.settings, who)
 
 
+async def _read_employer(context: Context, payload: dict[str, Any]) -> object:
+    who = uuid.UUID(payload["user_id"])
+    return await read_behind(context.sessions, context.settings, who, payload["name"])
+
+
 async def _send_email(context: Context, payload: dict[str, Any]) -> object:
     return await send_stored(context.session, context.settings, uuid.UUID(payload["email_id"]))
 
@@ -160,6 +167,7 @@ HANDLERS: dict[str, Handler] = {
     OWNER_REPORT: _owner_report,
     own.KEEP_UP: _keep_up_models,
     interviews.PREPARE: _prepare_interview,
+    READ_EMPLOYER: _read_employer,
     SEND_EMAIL: _send_email,
     DEMO_DAY: _demo_day,
     ahead.DEMO_AHEAD: _demo_ahead,

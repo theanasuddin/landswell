@@ -22,6 +22,7 @@ from landswell.typeset.paper import DayLine, DayPaper, DayPart, sender_of
 MOST_POINTS = 3
 # Of their own, when they'd rather have more.
 MOST_OWN = 5
+MOST_ABOUT_THEM = 4
 
 
 @dataclass(frozen=True)
@@ -67,6 +68,9 @@ def paper_for(found: Preparation, interview: Interview | None) -> DayPaper:
 def _parts(found: Preparation, interview: Interview | None) -> Iterator[DayPart]:
     if interview and interview.people:
         yield DayPart("Who you'll meet", _each(interview.people))
+    if about := found.sides.grounds.notes[:MOST_ABOUT_THEM]:
+        lines = (DayLine(line.text, aside=line.where or "") for line in about)
+        yield DayPart("What you know about them", tuple(lines))
     notes = interview.notes if interview and interview.notes else ""
     along = [label(called(paper)) for paper in found.along or ()]
     if bring := _each([*notes.splitlines(), *along]):

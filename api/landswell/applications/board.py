@@ -22,6 +22,7 @@ from landswell.db.models import (
     InterviewQuestion,
     Preferences,
 )
+from landswell.employers.ahead import queue_reading
 
 Stage = Literal["saved", "applied", "interview", "offer", "closed"]
 Outcome = Literal["accepted", "rejected", "no_answer", "withdrawn"]
@@ -71,7 +72,10 @@ async def keep(
     elif reason:
         await session.execute(update(Application).where(*mine).values(reason=reason, run_id=run_id))
     await session.flush()
-    return (await session.execute(select(Application).where(*mine))).scalar_one()
+    application = (await session.execute(select(Application).where(*mine))).scalar_one()
+    if added:
+        await queue_reading(session, application)
+    return application
 
 
 async def count_stages(session: AsyncSession, user_id: uuid.UUID) -> dict[Stage, int]:

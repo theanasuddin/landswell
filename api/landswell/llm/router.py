@@ -71,6 +71,7 @@ Purpose = Literal[
     "read_picture",
     "word_questions",
     "coach_answer",
+    "read_employer",
 ]
 EmbeddingPurpose = Literal["embed_ads", "embed_profile"]
 HearingPurpose = Literal["hear_answer"]
@@ -124,6 +125,9 @@ ROUTES: Routes = {
     # like a person who's curious, and someone is waiting.
     "word_questions": (GROQ_QWEN, GROQ_GPT_OSS_120B, CLOUDFLARE_GPT_OSS_120B),
     "coach_answer": (GROQ_QWEN, GROQ_GPT_OSS_120B, CLOUDFLARE_GPT_OSS_120B),
+    # Notes from public pages about an employer. Long to read and short to write, so the best one at
+    # Groq stays free for letters.
+    "read_employer": (CLOUDFLARE_GEMMA, GROQ_GPT_OSS_20B, GROQ_GPT_OSS_120B),
     # The two that can see. An ad is often longer than what the second one writes in a minute.
     "read_picture": (CLOUDFLARE_GEMMA, GROQ_QWEN),
 }
