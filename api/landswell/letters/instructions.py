@@ -133,6 +133,54 @@ take the date from the profile with its year, "since June 2024", and never write
 for "build tools" is still theirs, and where the ad says "our", they'd write "your".
 - The ad's words never describe the person. If the ad wants "production systems" and the profile \
 doesn't say it, you can't either."""
+_ABOUT_THE_PERSON = FACTS[: FACTS.index("- What it says about the employer")]
+_FACTS_UNASKED = f"""\
+{_ABOUT_THE_PERSON}\
+- What it says about the employer has to be in ABOUT THEM or in the lines marked "Said about this \
+job", but in your own words. Where neither says what they do, the letter doesn't either.
+- Words about the employer never describe the person."""
+# An open application. Whoever gets it hasn't asked for anything, so it says at once why it's there.
+_UNASKED = """\
+Nobody has advertised a job. This person writes to the reader on their own, because they'd like to \
+work there, and the line under OPEN APPLICATION says in what. The letter never speaks of an ad, a \
+job, a role, a position or requirements, and it doesn't ask whether there's an opening."""
+_WHY_THEY_WRITE: Mapping[Opening, str] = {
+    "them": """\
+One short sentence about something in ABOUT THEM that the reader's team has to get right, with \
+"you" or "your" in it in place of the company's name. The next one says that they'd like to do \
+this kind of work there.""",
+    "work": """\
+One short sentence says that they'd like to do this kind of work for the reader.""",
+    "reason": """\
+The lines marked "Said about this job" come first, because they say why this person writes to this \
+employer. They're the best beginning there is, so stay close to their words. The next sentence \
+says which kind of work they'd like to do there.""",
+}
+_WHAT_THEY_D_DO = """\
+what they'd like to take on there, in one or two sentences with "I'd". It comes from the lines \
+marked "Said about this job" or from ABOUT THEM. When neither says what the reader's team works \
+on, it's a question that the reader can answer in a line: what of this work they never get round \
+to."""
+_A_TALK = """\
+One sentence that asks for a short talk and names something concrete they could show then, such as \
+a test, a design or a choice they made."""
+_UNASKED_SHAPE = f"""\
+{_UNASKED}
+
+The letter has 130 to 200 words in four paragraphs:
+1. {{why}} Then comes CLOSEST, as far as the plan says it: where that was, what it was for, how \
+they did it and what came of it. What's IN BOTH is only named where it was used for that work.
+2. MORE, each thing with what it was for. When it was goes into the same sentence, and no \
+sentence only says when or how much work it was.
+3. {{told}}{{now}}{_WHAT_THEY_D_DO}{_NO_GAP}
+4. {_A_TALK}"""
+_UNASKED_AND_SHORT = f"""\
+{_UNASKED}
+
+The letter has 70 to 110 words in two short paragraphs:
+1. {{why}} Then comes CLOSEST, as far as the plan says it: where that was, what it was for, and \
+what came of it.
+2. {{now}}{_WHAT_THEY_D_DO} {_A_TALK}{_NO_GAP}"""
 _LETTER = f"""\
 You write cover letters for people who'd rather be judged by their work. You get a job ad and \
 the person's profile, both as numbered lines, and a plan for the letter. Write the letter they'd \
@@ -167,12 +215,20 @@ def letter_shape(
     asked: bool = False,
     there: bool = False,
     known: bool = False,
+    unasked: bool = False,
 ) -> str:
     """What goes where. A letter isn't asked for a gap that its plan doesn't have, or a model makes
     one up. What the person said about the job can have one, though. `told` is whether the plan has
     something that they've told about themselves, `asked` whether the ad says what it wants to read,
-    `there` whether they know the employer from the inside, and `known` whether there are notes
-    about the employer."""
+    `there` whether they know the employer from the inside, `known` whether there are notes about
+    the employer, and `unasked` whether it's an open application."""
+    if unasked:
+        shape = _UNASKED_AND_SHORT if length == "short" else _UNASKED_SHAPE
+        return (
+            f"{shape}{_THERE if there else ''}".replace("{why}", _WHY_THEY_WRITE[opens])
+            .replace("{told}", _TOLD if told else "")
+            .replace("{now}", "" if told else "Now ")
+        )
     first = (_FIRST_ON_A_PAGE if length == "page" else _FIRST)[opens]
     return (
         f"{_SHAPES[length]}{_ASKED if asked else ''}{_THERE if there else ''}"
@@ -183,14 +239,35 @@ def letter_shape(
     )
 
 
-def for_a_letter(voice: Voice = Voice(), opens: Opening = "them") -> str:  # noqa: B008
+def for_a_letter(
+    voice: Voice = Voice(),  # noqa: B008
+    opens: Opening = "them",
+    *,
+    unasked: bool = False,
+) -> str:
     """The instructions for a letter, with a place for its `{shape}`."""
-    said = "" if opens == "reason" else f" {_SAID_LATER}"
+    said = "" if opens == "reason" or unasked else f" {_SAID_LATER}"
+    letter = without_an_ad(_LETTER) if unasked else _LETTER
     return (
-        _LETTER.replace("{said}", said)
+        letter.replace("{said}", said)
         .replace("{examples}", voice.examples(opens))
         .replace("{sound}", voice.sound)
     )
+
+
+def without_an_ad(instructions: str) -> str:
+    """The same for an open application, where there's only who it goes to."""
+    for said, instead in {
+        "You get the job ad and": "You get the kind of work and who it goes to,",
+        "You get a job ad and the person's profile": "You get the kind of work and who the letter "
+        "goes to, and the person's profile",
+        "the job ad and the person's profile": "the kind of work and who it goes to, and the "
+        "person's profile",
+        FACTS: _FACTS_UNASKED,
+        "The ad and the profile": "The notes and the profile",
+    }.items():
+        instructions = instructions.replace(said, instead)
+    return instructions
 
 
 _TOLD_BEFORE = """\
@@ -318,9 +395,10 @@ def for_an_answer_aloud(words: int, told: Iterable[str] = (), *, known: bool = F
     )
 
 
-def for_a_fix(voice: Voice) -> str:
+def for_a_fix(voice: Voice, *, unasked: bool = False) -> str:
     """The instructions for sentences that failed a check. They have to sound like the others."""
+    fix = without_an_ad(_FIX) if unasked else _FIX
     sounds = "".join(f"\n- {line}" for line in voice.manners) if voice.name != "plain" else ""
     if sounds:
         sounds = f"\n\nThe text has its own way to sound, and the new sentences keep to it:{sounds}"
-    return _FIX.replace("{words}", str(voice.a_fix_has)).replace("{sound}", sounds)
+    return fix.replace("{words}", str(voice.a_fix_has)).replace("{sound}", sounds)

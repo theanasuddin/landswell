@@ -108,6 +108,8 @@ class Plan:
     asked: tuple[str, ...] = ()
     # What they did or do at the very employer that the letter goes to.
     there: Entry | None = None
+    # Whether it's for an open application, where no ad names anything.
+    unasked: bool = False
 
     def __str__(self) -> str:
         """The way a model gets it."""
@@ -136,7 +138,8 @@ class Plan:
             # "Algorithms and data structures and machine learning" is hard to read.
             listed = any(" and " in name for name in self.in_both)
             names = self.in_both[:1] if listed else self.in_both
-            said += f", which shows the {' and '.join(names)} that the ad names"
+            whose = "jobs like this ask for" if self.unasked else "the ad names"
+            said += f", which shows the {' and '.join(names)} that {whose}"
         if self.gap:
             missing = " and ".join(self.gap.names)
             said += f". It's open about {missing}, which your profile doesn't show"
@@ -178,6 +181,7 @@ def plan_for(grounds: Grounds, length: Length = "usual") -> Plan | None:
         story=story,
         asked=grounds.wishes,
         there=_there_already(grounds),
+        unasked=grounds.unasked,
     )
 
 
@@ -219,7 +223,7 @@ class Chooser:
     def wanted(self) -> dict[str, float]:
         """How much the ad wants each skill."""
         weights: dict[str, float] = {}
-        for line in self._grounds.ad:
+        for line in [*self._grounds.ad, *self._grounds.wanted]:
             weight = _WEIGHTS.get(line.where, 1)
             for slug, part in _skills_of(line.text).items():
                 weights[slug] = max(weights.get(slug, 0), weight * part)
@@ -401,18 +405,26 @@ def worth_saying(grounds: Grounds) -> tuple[str, ...]:
         return ()
     company = as_people_say(grounds.company)
     if plan.there is None:
-        why = f"Why {company}, and why this job rather than one like it?"
+        instead = (
+            "not someone else who does this work"
+            if grounds.unasked
+            else "why this job rather than one like it"
+        )
+        why = f"Why {company}, and {instead}?"
     else:
         verb = "study" if plan.there.kind == "education" else "work"
         why = (
             f"You've seen {company} from the inside. What makes you want to go back?"
             if plan.there.ended
             else f"You {verb} at {company} already. What have you seen there that makes you want "
-            "this job?"
+            f"{'to do this' if grounds.unasked else 'this job'}?"
         )
     hard = f"What was hard in your {in_short(plan.opens)}, and what did you do about it?"
     if plan.gap:
-        last = f"The ad asks for {' and '.join(plan.gap.names)}. Where have you come near it?"
+        who = "Jobs like this ask" if grounds.unasked else "The ad asks"
+        last = f"{who} for {' and '.join(plan.gap.names)}. Where have you come near it?"
+    elif grounds.unasked:
+        last = "What would you take off their hands in your first month?"
     else:
         last = "What would you do there in your first month?"
     return why, hard, last

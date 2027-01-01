@@ -97,5 +97,18 @@ test("a visitor sends documents along", async ({ page }) => {
     await expect(pack.getByRole("button", { name: "3 files in a ZIP" })).toBeVisible();
   });
 
+  await test.step("an open application to an employer, for work that nobody has advertised", async () => {
+    await page.getByRole("link", { name: "Kaarnavene Labs", exact: true }).click();
+    await page.getByRole("link", { name: "Write an open application" }).click();
+    await expect(page.getByLabel("Employer")).toHaveValue("Kaarnavene Labs");
+    await page.getByText("Data engineering", { exact: true }).click();
+    await page.getByRole("button", { name: "Put it on your board" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Data engineering" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "What jobs like this ask for" })).toContainText("SQL");
+    await expect(page.getByText("The application itself, a follow-up, a thank-you.")).toBeVisible();
+    await menu.getByRole("link", { name: "Applications" }).click();
+    await expect(page.getByRole("listitem").filter({ hasText: "Open application" })).toContainText("Kaarnavene Labs");
+  });
+
   await leaveDemo(page);
 });

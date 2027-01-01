@@ -195,6 +195,10 @@ export type CvVersion = Schemas["CvVersionOut"];
 export type CvVersions = Schemas["CvVersionsOut"];
 export type CvVersionPage = Schemas["CvVersionPageOut"];
 export type CvVersionInput = Schemas["CvVersionIn"];
+/** What an open application can be about. */
+export type WorkChoices = Schemas["WorkChoicesOut"];
+export type OpenApplicationInput = Schemas["UnaskedIn"];
+export type NewOpenApplication = Schemas["UnaskedNewIn"];
 /** How far the CV for an application is. */
 export type CvStanding = Schemas["CvStandingOut"];
 /** How someone's CV and letters look, and what there is to choose from. */

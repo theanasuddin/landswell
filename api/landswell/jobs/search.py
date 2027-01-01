@@ -101,7 +101,7 @@ class Viewer:
     matcher: Matcher | None
 
     def fit(self, row: JobRow) -> Fit | None:
-        if self.matcher is None or row.found is None:
+        if self.matcher is None or row.found is None or row.job.unasked:
             return None
         similarity = row.match.similarity if row.match else None
         return self.matcher.fit(ad_of(row.job, row.found), similarity)

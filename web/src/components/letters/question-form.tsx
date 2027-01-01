@@ -8,6 +8,7 @@ import { ModelButton } from "@/components/models/model-button";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { Problem } from "@/components/ui/problem";
+import { useWithoutAnAd } from "@/components/unasked/without-an-ad";
 import { countOf, nextDay, timeLabel } from "@/lib/agent";
 import type { WrittenTexts } from "@/lib/api/client";
 import { useReadForm } from "@/lib/api/forms";
@@ -40,6 +41,7 @@ export function QuestionForm({
   const [room, setRoom] = useState("");
   const { can_write: canWrite, answers_left: left, answers_a_day: aDay } = texts;
   const inDemo = useInDemo();
+  const sources = useWithoutAnAd() ? "the question and your profile" : "the question, the ad and your profile";
   const busy = add.isPending || write.isPending || read.isPending;
   const isForm = looksLikeAForm(question);
 
@@ -150,13 +152,13 @@ export function QuestionForm({
           "You see the questions first, and pick which ones to answer."
         ) : inDemo ? (
           <>
-            With an account, a model writes it from the question, the ad and your profile. Here you type an answer
-            yourself, and see what the checks make of it.
+            With an account, a model writes it from {sources}. Here you type an answer yourself, and see what the checks
+            make of it.
           </>
         ) : left ? (
           <>
-            A model writes it from the question, the ad and your profile, and you check it. What only you can know, such
-            as your salary request, stays with you. {countOf(left, "answer")} left today.
+            A model writes it from {sources}, and you check it. What only you can know, such as your salary request, stays
+            with you. {countOf(left, "answer")} left today.
           </>
         ) : (
           <>

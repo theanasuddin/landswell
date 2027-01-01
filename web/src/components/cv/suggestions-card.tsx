@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Problem } from "@/components/ui/problem";
 import { PulseDot } from "@/components/ui/pulse-dot";
+import { useWithoutAnAd } from "@/components/unasked/without-an-ad";
 import { nextDay, timeLabel } from "@/lib/agent";
 import type { CvForJob } from "@/lib/api/client";
 import { useAcceptAllChanges, useStartCvOver, useSuggestCv } from "@/lib/api/cvs";
@@ -62,6 +63,7 @@ export function SuggestionsCard({
   onShowFirst: () => void;
 }) {
   const titleId = useId();
+  const withoutAnAd = useWithoutAnAd();
   const suggest = useSuggestCv(applicationId);
   const acceptAll = useAcceptAllChanges(applicationId);
   const startOver = useStartCvOver(applicationId);
@@ -150,7 +152,7 @@ export function SuggestionsCard({
           {left ? (
             <>
               {cv.new_wordings
-                ? "A model reads the ad and your profile, without your name or your contact details. Whatever it writes is checked against your profile."
+                ? `A model reads ${withoutAnAd ? "what jobs like this ask for" : "the ad"} and your profile, without your name or your contact details. Whatever it writes is checked against your profile.`
                 : "It leaves your wording alone, because new lines would come in English and your CV isn't in it."}{" "}
               <span className="demo:hidden">
                 {left} of {aDay} left today.

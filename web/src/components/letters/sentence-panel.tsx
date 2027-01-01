@@ -7,6 +7,7 @@ import { SourceLines } from "@/components/jobs/source-lines";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { Problem } from "@/components/ui/problem";
+import { useWithoutAnAd } from "@/components/unasked/without-an-ad";
 import type { CheckedSentence, SentenceDecision } from "@/lib/api/client";
 import type { TextActions } from "@/lib/api/texts";
 import { fromTheAd } from "@/lib/known-employers";
@@ -39,6 +40,7 @@ export function SentencePanel({
   onSayAgain?: (wish: string | null) => void;
   onClose: () => void;
 }) {
+  const withoutAnAd = useWithoutAnAd();
   const [wish, setWish] = useState("");
   const doubt = isInDoubt(sentence);
   const plainer = couldBePlainer(sentence);
@@ -117,7 +119,10 @@ export function SentencePanel({
           />
         </dl>
       ) : sentence.doubts.length || plainer || misspelt ? null : (
-        <p className="text-fg-muted">Nothing in the ad or on your profile is close to this, and it claims nothing that needs it.</p>
+        <p className="text-fg-muted">
+          Nothing {withoutAnAd ? "known about them" : "in the ad"} or on your profile is close to this, and it claims
+          nothing that needs it.
+        </p>
       )}
 
       <div className="flex flex-wrap gap-2">

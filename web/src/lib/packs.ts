@@ -43,8 +43,8 @@ export function nameOf({ what, named }: { what: Wanted; named: string }): string
   return ENGLISH.test(named) ? `a ${named.toLowerCase()}` : `“${named}”`;
 }
 
-/** What the ad says about documents. */
-export function askedFor({ asked, no_letter, one_file, written }: Pack): string {
+/** What the ad says about documents. An open application has no ad. */
+export function askedFor({ asked, no_letter, one_file, written }: Pack, withoutAnAd = false): string {
   const names = (optional: boolean) =>
     joined(
       asked
@@ -63,6 +63,7 @@ export function askedFor({ asked, no_letter, one_file, written }: Pack): string 
     no_letter && "can do without a cover letter.",
     how && !must && `wants everything ${how}.`,
   ].filter(Boolean);
+  if (withoutAnAd) return "Nobody has asked for anything, and a letter and a CV are what employers expect.";
   if (!said.length) return "The ad names no documents. A letter and a CV are what employers expect then.";
   return said.map((each, index) => `${index ? "It" : "The ad"} ${each}`).join(" ");
 }

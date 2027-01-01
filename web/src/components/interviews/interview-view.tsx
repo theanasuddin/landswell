@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
+import { OpenApplication } from "@/components/unasked/without-an-ad";
 import { useApplication } from "@/lib/api/applications";
 import type { ApplicationDetail, Interview, Preparation } from "@/lib/api/client";
 import { usePreparation, usePrepare } from "@/lib/api/interviews";
@@ -136,44 +137,46 @@ export function InterviewView({ applicationId }: { applicationId: string }) {
   const error = queries.find((query) => query.error && !query.data)?.error;
 
   return (
-    <article className="space-y-6">
-      <Link
-        href={`/applications/${applicationId}`}
-        className="inline-flex items-center gap-1.5 text-sm text-fg-muted transition-colors hover:text-fg"
-      >
-        <ArrowLeft className="size-4" aria-hidden="true" />
-        Back to the application
-      </Link>
-      {application.data && preparation.data ? (
-        <div data-wide className="space-y-8">
-          {/* React puts this in front of the page's own title, so tabs can be told apart. */}
-          <title>{`Interview at ${application.data.job.company.name} | Applications | Landswell`}</title>
-          <header className="space-y-2 [overflow-wrap:anywhere]">
-            <h1 className="text-3xl font-bold tracking-tight text-fg">
-              Interview at{" "}
-              <EmployerLink employerKey={application.data.job.company.key} className="underline-offset-4 hover:underline">
-                {application.data.job.company.name}
-              </EmployerLink>
-            </h1>
-            <p className="text-fg-muted">{application.data.job.title}</p>
-          </header>
-          <Preparing application={application.data} preparation={preparation.data} />
-        </div>
-      ) : error ? (
-        <LoadError
-          error={error}
-          onRetry={() => {
-            for (const query of queries) if (query.error) void query.refetch();
-          }}
-        />
-      ) : (
-        <div className="space-y-4">
-          <Skeleton className="h-9 w-2/3" />
-          <Skeleton className="h-4 w-1/3" />
-          <Skeleton className="h-40 rounded-xl" />
-          <Skeleton className="h-96 rounded-lg" />
-        </div>
-      )}
-    </article>
+    <OpenApplication id={applicationId}>
+      <article className="space-y-6">
+        <Link
+          href={`/applications/${applicationId}`}
+          className="inline-flex items-center gap-1.5 text-sm text-fg-muted transition-colors hover:text-fg"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          Back to the application
+        </Link>
+        {application.data && preparation.data ? (
+          <div data-wide className="space-y-8">
+            {/* React puts this in front of the page's own title, so tabs can be told apart. */}
+            <title>{`Interview at ${application.data.job.company.name} | Applications | Landswell`}</title>
+            <header className="space-y-2 [overflow-wrap:anywhere]">
+              <h1 className="text-3xl font-bold tracking-tight text-fg">
+                Interview at{" "}
+                <EmployerLink employerKey={application.data.job.company.key} className="underline-offset-4 hover:underline">
+                  {application.data.job.company.name}
+                </EmployerLink>
+              </h1>
+              <p className="text-fg-muted">{application.data.job.title}</p>
+            </header>
+            <Preparing application={application.data} preparation={preparation.data} />
+          </div>
+        ) : error ? (
+          <LoadError
+            error={error}
+            onRetry={() => {
+              for (const query of queries) if (query.error) void query.refetch();
+            }}
+          />
+        ) : (
+          <div className="space-y-4">
+            <Skeleton className="h-9 w-2/3" />
+            <Skeleton className="h-4 w-1/3" />
+            <Skeleton className="h-40 rounded-xl" />
+            <Skeleton className="h-96 rounded-lg" />
+          </div>
+        )}
+      </article>
+    </OpenApplication>
   );
 }

@@ -2,7 +2,7 @@
 
 import { CircleAlert, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { EmployerLink } from "@/components/employers/employer-link";
 import { Button } from "@/components/ui/button";
@@ -123,12 +123,18 @@ export function JobDetail({ id }: { id: number }) {
   const adTitle = useId();
   const { data: job, isPending, error, refetch } = useJob(id);
   const backHref = useJobBack();
+  const router = useRouter();
+  // An open application has no ad to look at, so its own page is the one to see.
+  const instead = job?.unasked ? job.application?.id : undefined;
+  useEffect(() => {
+    if (instead) router.replace(`/applications/${instead}`);
+  }, [instead, router]);
 
   return (
     <article className="space-y-6">
       <JobBackLink />
 
-      {isPending ? (
+      {isPending || instead ? (
         <div className="space-y-4">
           <Skeleton className="h-9 w-2/3" />
           <Skeleton className="h-4 w-1/3" />

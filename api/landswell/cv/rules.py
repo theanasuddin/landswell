@@ -49,6 +49,12 @@ class Asked:
     found: JobRequirements
     # When it stands for many ads: the share of them that asks for each skill.
     shares: Mapping[str, float] = field(default_factory=dict)
+    # Whether nobody has advertised this job, so that only jobs like it say what counts.
+    unasked: bool = False
+
+    @property
+    def who_asks(self) -> str:
+        return "jobs like this ask for" if self.unasked else "the ad asks for"
 
     @cached_property
     def weights(self) -> Mapping[str, float]:
@@ -86,6 +92,8 @@ class Asked:
 
     def lines(self, slugs: Iterable[str], most: int = 2) -> tuple[Line, ...]:
         """The lines of the ad that name them, those that name the most first."""
+        if self.unasked:
+            return ()
         wanted = set(slugs)
         found = self.found
         lines = [("Must have", line) for line in found.must or []]
@@ -109,10 +117,12 @@ def suggest(
     *,
     pages: int | None = None,
     most_skills: int | None = None,
+    unasked: bool = False,
 ) -> list[Change]:
     """`settled` is what the person has decided already. It stays that way. `pages` and
-    `most_skills` are how many of them their CV may have, when they've said so."""
-    asked = Asked(found)
+    `most_skills` are how many of them their CV may have, when they've said so. `unasked` is for
+    an open application."""
+    asked = Asked(found, unasked=unasked)
     if not asked.weights:
         return []
     settled = list(settled)
@@ -185,7 +195,8 @@ def _skills_first(
         return
     named = [name for name in now if not meant_by(name).isdisjoint(asked.weights)]
     named.sort(key=lambda name: -weights[name])
-    why = f"The ad names {listing(named[:MAX_NAMED])}." if named else ""
+    who = "Jobs like this ask for" if asked.unasked else "The ad names"
+    why = f"{who} {listing(named[:MAX_NAMED])}." if named else ""
     if new:
         added = listing([f"{name} ({how})" for name, (_, how) in new.items()])
         why = f"{why} New on the list: {added}.".strip()
@@ -194,7 +205,7 @@ def _skills_first(
         "skills",
         before=tuple(now),
         after=tuple([*answering, *(name for name in now if name not in answering)]),
-        why=why or "These come closest to what the ad asks for.",
+        why=why or f"These come closest to what {asked.who_asks}.",
         ad=asked.lines(slug for name in named for slug in meant_by(name)),
     )
 
@@ -251,7 +262,7 @@ def _points_first(asked: Asked, cv: Cv) -> Iterable[Change]:
                 before=tuple(lines),
                 after=(lines[best], *lines[:best], *lines[best + 1 :]),
                 entry=entry.key,
-                why=f"This point shows {shown}, which the ad asks for.",
+                why=f"This point shows {shown}, which {asked.who_asks}.",
                 ad=asked.lines(skills_in(lines[best])),
             )
             moves.append((gain, change))
@@ -274,7 +285,7 @@ def _projects_first(asked: Asked, cv: Cv) -> Iterable[Change]:
         "projects",
         before=tuple(entry.title for entry in projects),
         after=tuple(entry.title for entry in ranked),
-        why=f"{first.title} shows {shown}, which the ad asks for.",
+        why=f"{first.title} shows {shown}, which {asked.who_asks}.",
         ad=asked.lines(_skills_of(first)),
     )
 
@@ -297,7 +308,7 @@ def _put_on(asked: Asked, cv: Cv, parts: ProfileParts) -> Iterable[Change]:
             before=(item.title,),
             after=(),
             entry=key_of(item),
-            why=f"Only this one shows {asked.listed(only)}, which the ad asks for.",
+            why=f"Only this one shows {asked.listed(only)}, which {asked.who_asks}.",
             ad=asked.lines(only),
         )
         found.append((asked.weight(only), change))

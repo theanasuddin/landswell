@@ -19,7 +19,7 @@ import { FileButtons } from "./file-buttons";
 type WithCv = Application & { cv: CvStanding };
 
 function Standing({ cv: { state, at } }: { cv: CvStanding }) {
-  if (state === "writing") return "Being read next to the ad right now";
+  if (state === "writing") return "Being read for this job right now";
   if (state === "open") return "Has suggestions you haven't decided on";
   return (
     <>

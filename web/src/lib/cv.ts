@@ -99,7 +99,7 @@ export function wasLookedAt({ steps }: Pick<CvForJob, "steps">): boolean {
 
 /** How far a CV is, in a list. */
 export function cvStandingLabel({ state }: CvStanding): string {
-  return { writing: "Being read next to the ad", open: "Suggestions to look at", ready: "Ready" }[state];
+  return { writing: "Being read for this job", open: "Suggestions to look at", ready: "Ready" }[state];
 }
 
 export function suggestionsLabel(open: number): string {

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId } from "react";
 
 import { JobCard } from "@/components/jobs/job-card";
@@ -7,9 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Problem } from "@/components/ui/problem";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useEmployerJobs } from "@/lib/api/employers";
+import { openApplicationHref } from "@/lib/unasked";
 
 /** What someone has applied for there or wants to, and what else is open. */
-export function TheirJobs({ employerKey }: { employerKey: string }) {
+export function TheirJobs({ employerKey, name: employer }: { employerKey: string; name: string }) {
   const id = useId();
   const { data, error, refetch } = useEmployerJobs(employerKey);
   if (!data) {
@@ -49,9 +51,15 @@ export function TheirJobs({ employerKey }: { employerKey: string }) {
           </section>
         ) : null,
       )}
-      {data.items.length ? null : (
-        <p className="text-sm text-fg-muted">They have no open jobs here at the moment.</p>
-      )}
+      <p className="text-sm leading-relaxed text-fg-muted">
+        {others.length ? "Nothing that fits? " : "They have no other open jobs here at the moment. "}
+        <Link
+          href={openApplicationHref(employer)}
+          className="font-medium text-accent-text underline-offset-4 hover:underline"
+        >
+          Write an open application
+        </Link>
+      </p>
     </div>
   );
 }

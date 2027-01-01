@@ -573,6 +573,9 @@ class Job(Base):
     # What the person who added the job says about it: {"closes_on", "salary", "contacts"}. It
     # goes before what rules read in the ad, and a null means there's none.
     stated: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    # For an open application, which has no ad: {"role", "must", "nice", "by", "ads"}, see
+    # landswell.applications.unasked. Null for every other job.
+    unasked: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     language: Mapped[str | None] = mapped_column(Text)
     url: Mapped[str] = mapped_column(Text, nullable=False)
     apply_url: Mapped[str | None] = mapped_column(Text)

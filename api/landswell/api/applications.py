@@ -9,7 +9,7 @@ from typing import Any
 
 from fastapi import APIRouter
 
-from landswell.api.job_views import summary
+from landswell.api.job_views import skills_out, summary
 from landswell.api.schemas import (
     ERROR_RESPONSES,
     ApplicationDetailOut,
@@ -26,14 +26,15 @@ from landswell.api.schemas import (
     NoteIn,
     NotNowIn,
     NudgeOut,
+    UnaskedOut,
 )
-from landswell.applications import board, nudges
+from landswell.applications import board, nudges, unasked
 from landswell.core.auth import CurrentUserDep
 from landswell.core.db import SessionDep
 from landswell.core.errors import ApiError
 from landswell.cv import store as cvs
 from landswell.db import repositories
-from landswell.db.models import Application, Interview
+from landswell.db.models import Application, Interview, Job
 from landswell.interviews import planned
 from landswell.jobs.search import JobRow, Viewer, read_viewer, select_jobs
 from landswell.letters import store as letters
@@ -115,6 +116,22 @@ def _out(row: JobRow, viewer: Viewer, there: _Board) -> ApplicationOut:
     )
 
 
+def _unasked(row: JobRow, viewer: Viewer) -> UnaskedOut | None:
+    job = row.job
+    if (said := job.unasked) is None:
+        return None
+    usual = unasked.Wish(job.company_name, said["role"]).called
+    return UnaskedOut(
+        role=said["role"],
+        title=job.title if job.title != usual else None,
+        location=job.location_text,
+        by=said["by"],
+        ads=said["ads"],
+        must=skills_out(said["must"], viewer),
+        nice=skills_out(said["nice"], viewer),
+    )
+
+
 async def detail_of(
     session: SessionDep, user_id: uuid.UUID, application_id: uuid.UUID
 ) -> ApplicationDetailOut:
@@ -130,6 +147,7 @@ async def detail_of(
     return ApplicationDetailOut(
         **_out(row, viewer, there).model_dump(),
         apply_url=row.job.apply_url or row.job.url or None,
+        unasked=_unasked(row, viewer),
         interviews=[
             interview_out(each, there.now) for each in there.interviews.get(application_id, ())
         ],
@@ -200,10 +218,15 @@ async def change_application(
 async def remove_application(
     application_id: uuid.UUID, user: CurrentUserDep, session: SessionDep
 ) -> None:
-    """Delete an application with its notes and its history. The job itself stays."""
+    """Delete an application with its notes and its history. The job itself stays, unless it was
+    only there for an open application."""
     with _in_plain_words():
         application = await board.find(session, user.id, application_id)
+    job = await session.get_one(Job, application.job_id)
     await session.delete(application)
+    if job.unasked and job.added_by == user.id:
+        await session.flush()
+        await session.delete(job)
     await session.commit()
 
 

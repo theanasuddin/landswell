@@ -221,6 +221,8 @@ def _out_of_date(user_id: uuid.UUID, source: str) -> Select[*tuple[Any, ...]]:
         .outerjoin(Match, and_(Match.job_id == Job.id, Match.user_id == user_id))
         .where(
             Job.closed_at.is_(None),
+            # There's nothing to compare anyone with where nobody has advertised.
+            Job.unasked.is_(None),
             visible_to(user_id),
             or_(
                 Match.job_id.is_(None),

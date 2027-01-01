@@ -174,8 +174,8 @@ class Writer:
     ) -> Written:
         """Raises NoModelAvailable when there's no draft. After that, there's always a letter."""
         self._opens = opens = self._can_open(opens)
-        await self._steps.begin("read", "Reading the ad and your profile")
-        await self._steps.done("Read the ad and your profile", self._what_there_is())
+        await self._steps.begin("read", f"Reading {self._read} and your profile")
+        await self._steps.done(f"Read {self._read} and your profile", self._what_there_is())
         plan = self._plan = plan_for(self.grounds, length)
         if plan:
             await self._steps.begin("plan", "Choosing what goes in")
@@ -203,14 +203,16 @@ class Writer:
         self._opens = "work"
         self._so_far = tuple(so_far)
         self.grounds = self.grounds.with_facts(so_far)
-        await self._steps.begin("read", "Reading the ad and your profile")
-        await self._steps.done("Read the ad and your profile", self._what_there_is())
+        await self._steps.begin("read", f"Reading {self._read} and your profile")
+        await self._steps.done(f"Read {self._read} and your profile", self._what_there_is())
         # An email has no room for what they haven't done, nor for what the ad wants in a letter.
         if plan := plan_for(self.grounds, "short"):
             plan = replace(plan, gap=None, asked=())
         self._plan = plan
         await self._steps.begin("draft", "Writing the email")
-        system = for_an_email(purpose, self._voice, known=bool(self.grounds.notes))
+        system = for_an_email(
+            purpose, self._voice, known=bool(self.grounds.notes), unasked=self.grounds.unasked
+        )
         try:
             paragraphs, made_by = await self._draft(system, plan, TOO_SHORT_FOR_AN_EMAIL)
         except NoModelAvailable:
@@ -233,9 +235,9 @@ class Writer:
             await self._steps.begin("read", "Reading the question")
             await self._steps.done("Has a question for you", tell)
             return Written("", {}, "", self.steps, asks=tell)
-        await self._steps.begin("read", "Reading the question, the ad and your profile")
+        await self._steps.begin("read", f"Reading the question, {self._read} and your profile")
         there_is = self._what_there_is()
-        await self._steps.done("Read the question, the ad and your profile", there_is)
+        await self._steps.done(f"Read the question, {self._read} and your profile", there_is)
         await self._steps.begin("draft", "Writing an answer")
         try:
             draft, made_by = await self._draft_answer(question, max_chars, aloud=aloud)
@@ -308,12 +310,20 @@ class Writer:
         """The seconds there are for the next question."""
         return self._ends - time.monotonic()
 
+    @property
+    def _read(self) -> str:
+        return "what's known about them" if self.grounds.unasked else "the ad"
+
     def _what_there_is(self) -> str:
         grounds = self.grounds
-        said = f"{len(grounds.ad)} lines of the ad"
-        if count := len(grounds.notes):
-            said += f", {count} note{'' if count == 1 else 's'} about them"
-        said += f" and {len(grounds.profile)} of your profile"
+        notes = len(grounds.notes)
+        about_them = f"{notes or 'No'} note{'' if notes == 1 else 's'} about them"
+        if grounds.unasked:
+            said = f"{about_them} and {len(grounds.profile)} lines of your profile"
+        else:
+            said = f"{len(grounds.ad)} lines of the ad"
+            said += f", {about_them}" if notes else ""
+            said += f" and {len(grounds.profile)} of your profile"
         if grounds.own:
             said += ", and what you said about this job"
         elif self._question and grounds.told:
@@ -326,8 +336,12 @@ class Writer:
     # The draft
 
     def _can_open(self, opens: Opening) -> Opening:
-        """A letter can't begin with a reason that nobody gave."""
-        return "work" if opens == "reason" and not self.grounds.own else opens
+        """A letter can't begin with a reason that nobody gave. An open one can't begin with what
+        the reader does when nobody knows."""
+        grounds = self.grounds
+        if opens == "reason" and not grounds.own:
+            return "work"
+        return "work" if opens == "them" and grounds.unasked and not grounds.notes else opens
 
     def _instructions(self, plan: Plan | None, *, length: Length, opens: Opening) -> str:
         shape = letter_shape(
@@ -339,8 +353,10 @@ class Writer:
             asked=plan is not None and bool(plan.asked),
             there=plan is not None and plan.there is not None,
             known=bool(self.grounds.notes),
+            unasked=self.grounds.unasked,
         )
-        return (self._system or for_a_letter(self._voice, opens)).replace("{shape}", shape)
+        system = self._system or for_a_letter(self._voice, opens, unasked=self.grounds.unasked)
+        return system.replace("{shape}", shape)
 
     async def who_would_write(self, *, length: Length, opens: Opening = "them") -> Model | None:
         """The model that a letter would come from right now."""
@@ -462,7 +478,7 @@ class Writer:
             parts.append("SO FAR\n" + "\n".join(line.text for line in self._so_far))
         after_the_ad = _numbered(grounds.notes, len(grounds.ad) + 1)
         parts += [
-            f"AD\n{_numbered(grounds.ad)}",
+            f"{'OPEN APPLICATION' if grounds.unasked else 'AD'}\n{_numbered(grounds.ad)}",
             *([f"ABOUT THEM\n{after_the_ad}"] if after_the_ad else []),
             f"PROFILE\n{_numbered([*grounds.profile, *grounds.own])}",
         ]
@@ -548,7 +564,7 @@ class Writer:
         )
         found = self._review(paragraphs)
         title = "Checked again" if again else f"Checked {_sentences(len(found.sentences))}"
-        await self._steps.done(title, in_words(found))
+        await self._steps.done(title, in_words(found, self.grounds.unasked))
         return found
 
     def _review(self, paragraphs: _Paragraphs) -> Review:
@@ -604,7 +620,7 @@ class Writer:
             self._session,
             self._settings,
             "fix_letter",
-            system=for_a_fix(self._voice),
+            system=for_a_fix(self._voice, unasked=self.grounds.unasked),
             user=f"{self._sources()}\n\n{_to_fix(found.sentences, wrong)}",
             answer=Fixes,
             max_output=MAX_FIX_OUTPUT,
@@ -794,12 +810,13 @@ def _problems(sentences: Iterable[Sentence]) -> int:
     return sum(map(_badness, sentences))
 
 
-def in_words(found: Review) -> str:
+def in_words(found: Review, unasked: bool = False) -> str:
     """ "2 say more than your profile or the ad, and 1 sounds like a machine." """
     doubt, plainer = found.in_doubt, found.could_be_plainer
     said: list[str] = []
     if doubt:
-        said.append(f"{doubt} {'says' if doubt == 1 else 'say'} more than your profile or the ad")
+        rest = "what's known about them" if unasked else "the ad"
+        said.append(f"{doubt} {'says' if doubt == 1 else 'say'} more than your profile or {rest}")
     if plainer:
         said.append(f"{plainer} {'sounds' if plainer == 1 else 'sound'} like a machine")
     return f"{', and '.join(said)}." if said else "All of them hold up."

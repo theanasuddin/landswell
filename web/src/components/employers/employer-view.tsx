@@ -90,7 +90,7 @@ export function EmployerView({ employerKey }: { employerKey: string }) {
               <PeopleCard employerKey={known.key} />
             </aside>
             <div className="min-w-0 pt-2">
-              <TheirJobs employerKey={employerKey} />
+              <TheirJobs employerKey={employerKey} name={known.name} />
             </div>
           </div>
         </div>

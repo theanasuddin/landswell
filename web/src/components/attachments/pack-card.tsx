@@ -17,6 +17,7 @@ import { Problem } from "@/components/ui/problem";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOnLeave } from "@/components/ui/use-on-leave";
 import { useScrollToHash } from "@/components/ui/use-scroll-to-hash";
+import { useWithoutAnAd } from "@/components/unasked/without-an-ad";
 import { countOf } from "@/lib/agent";
 import { useChoosePack, useDownloadPack, usePack, usePutInPack } from "@/lib/api/attachments";
 import type { ApplicationDetail, Attachment, Pack, PackPart, Wanted } from "@/lib/api/client";
@@ -373,6 +374,7 @@ function Parts({ application, pack }: { application: ApplicationDetail; pack: Pa
 /** What to send for this job, and all of it to download at once. */
 export function PackCard({ application }: { application: ApplicationDetail }) {
   const titleId = useId();
+  const withoutAnAd = useWithoutAnAd();
   const { data: pack, error, refetch } = usePack(application.id);
   useScrollToHash(pack !== undefined);
   const { stage } = application;
@@ -387,7 +389,7 @@ export function PackCard({ application }: { application: ApplicationDetail }) {
           <CardHeader
             id={titleId}
             title={title}
-            description={isSaved ? askedFor(pack) : "Your letter, your CV, and what they may ask for later."}
+            description={isSaved ? askedFor(pack, withoutAnAd) : "Your letter, your CV, and what they may ask for later."}
             action={
               <Chip className="shrink-0">
                 {countOf(pack.parts.filter(({ chosen, ready }) => chosen && ready).length, "file")}

@@ -7,6 +7,7 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { LoadError } from "@/components/ui/load-error";
 import { PulseDot } from "@/components/ui/pulse-dot";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useWithoutAnAd } from "@/components/unasked/without-an-ad";
 import type { ApplicationDetail, CvForJob } from "@/lib/api/client";
 import { useCv, useCvLength } from "@/lib/api/cvs";
 import { changesLabel, suggestionsLabel } from "@/lib/cv";
@@ -16,19 +17,20 @@ import { inPages } from "@/lib/design";
 import { CvExports } from "./cv-exports";
 
 function Standing({ cv: { status, open, accepted, start }, pages }: { cv: CvForJob; pages?: number }) {
+  const withoutAnAd = useWithoutAnAd();
   const version = startOf(start);
   if (status === "writing") {
     return (
       <span className="flex items-start gap-2">
         <PulseDot className="relative mt-1.5 size-2" />
-        Being read next to the ad right now.
+        Being read for this job right now.
       </span>
     );
   }
   if (open) return `${suggestionsLabel(open)}. Your profile stays as it is.`;
   if (accepted) return `Ready with ${changesLabel(accepted)}${pages ? `, on ${inPages(pages)}` : ""}.`;
   if (version) return `Starts from ${version.name}, a version of your CV.`;
-  return "Your profile as a CV, with what this job asks for on top.";
+  return `Your profile as a CV, with what ${withoutAnAd ? "jobs like this ask" : "this job asks"} for on top.`;
 }
 
 /** The CV on the page of an application. Changing it takes more room, so that's a page of its own. */

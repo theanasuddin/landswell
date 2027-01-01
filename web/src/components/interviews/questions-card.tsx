@@ -8,6 +8,7 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Problem } from "@/components/ui/problem";
 import { PulseDot } from "@/components/ui/pulse-dot";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useWithoutAnAd } from "@/components/unasked/without-an-ad";
 import { timeLabel } from "@/lib/agent";
 import type { Preparation } from "@/lib/api/client";
 import type { usePrepare } from "@/lib/api/interviews";
@@ -52,6 +53,7 @@ export function QuestionsCard({
   const writing = status === "writing" || prepare.isPending;
   const none = status === "none" && !questions.length;
   const ready = readyLabel(questions);
+  const sources = useWithoutAnAd() ? "what jobs like this ask for and your profile" : "the ad and your profile";
 
   return (
     <Card aria-labelledby={titleId}>
@@ -61,9 +63,9 @@ export function QuestionsCard({
         stacks
         description={
           writing
-            ? "From the ad and your profile, worded for this job."
+            ? `From ${sources}, worded for this job.`
             : none
-              ? "What the ad and your profile make likely, and what you could say to each."
+              ? `What to expect, going by ${sources}, and what you could say to each.`
               : `In an order that fits ${FOCUS_WORDS[focus ?? "first"]}. Open one to see what you could say.`
         }
         action={
@@ -79,7 +81,7 @@ export function QuestionsCard({
         <div className="space-y-5">
           <p role="status" className="flex items-start gap-2 text-sm text-fg-muted">
             <PulseDot className="relative mt-1.5 size-2" />
-            Reading the ad and your profile. It takes a few seconds.
+            Reading {sources}. It takes a few seconds.
           </p>
           <div className="space-y-4" aria-hidden="true">
             {["w-3/4", "w-2/3", "w-4/5", "w-1/2", "w-3/5"].map((width) => (
@@ -118,7 +120,7 @@ export function QuestionsCard({
           {status === "ready" ? (
             <footer className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line pt-4 text-xs text-fg-muted">
               <p className="min-w-0">
-                Rules choose them from the ad and your profile
+                Rules choose them from {sources}
                 {madeBy ? (
                   <>
                     , and <span className="font-mono">{madeBy}</span> words them

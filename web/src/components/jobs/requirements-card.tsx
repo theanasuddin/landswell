@@ -1,13 +1,12 @@
 "use client";
 
-import { Check, EqualApproximately, Minus, Plus, type LucideIcon } from "lucide-react";
+import { Check, EqualApproximately, Minus, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
 
-import { useAddingSkills, type AddingSkills } from "@/components/profile/use-adding-skills";
+import { useAddingSkills } from "@/components/profile/use-adding-skills";
 import { Card, CardHeader } from "@/components/ui/card";
-import { Chip, chipClasses } from "@/components/ui/chip";
-import type { Job, JobSkill, RequirementLine, Requirements } from "@/lib/api/client";
+import type { Job, RequirementLine, Requirements } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { shortLevel } from "@/lib/languages";
 import type { Met } from "@/lib/match";
@@ -18,7 +17,7 @@ import {
   mentionsFinnish,
 } from "@/lib/requirements";
 
-import { SkillName } from "./job-card";
+import { SkillChips } from "./skill-chips";
 
 const LINES_SHOWN = 8;
 
@@ -35,43 +34,6 @@ function Row({ term, children }: { term: string; children: ReactNode }) {
 
 function Quote({ children }: { children: string }) {
   return <span className="block text-sm leading-relaxed text-fg-muted [overflow-wrap:anywhere]">&ldquo;{children}&rdquo;</span>;
-}
-
-function SkillChips({
-  skills,
-  label,
-  adding,
-}: {
-  skills: JobSkill[];
-  label: string;
-  /** Left out where the profile doesn't come into it. */
-  adding?: AddingSkills;
-}) {
-  return (
-    <ul className="flex flex-wrap gap-1.5" aria-label={label}>
-      {skills.map((skill) => (
-        <li key={skill.slug} className="flex">
-          {adding && !skill.have ? (
-            <button
-              type="button"
-              disabled={adding.busy}
-              onClick={() => adding.add([skill.name])}
-              title="Add it to your profile"
-              aria-label={`Add ${skill.name} to your profile`}
-              className={cn(chipClasses(), "transition-colors hover:bg-line hover:text-fg")}
-            >
-              <Plus className="size-3 shrink-0" aria-hidden="true" />
-              {skill.name}
-            </button>
-          ) : (
-            <Chip>
-              <SkillName skill={skill} />
-            </Chip>
-          )}
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 /** `compared` is null when the skills shouldn't be compared with the profile. */

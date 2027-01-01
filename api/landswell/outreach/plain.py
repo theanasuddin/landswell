@@ -28,6 +28,8 @@ class Recipient:
 
 def subject_of(purpose: Purpose, now: Situation) -> str:
     talk = now.ahead or now.behind
+    if now.unasked:
+        return _subject_unasked(purpose, now)
     subjects: dict[Purpose, str] = {
         "question": f"A question about the {now.title} job",
         "application": ", ".join(filter(None, [f"Application for {now.title}", now.name])),
@@ -41,6 +43,22 @@ def subject_of(purpose: Purpose, now: Situation) -> str:
         "other": f"The {now.title} job",
     }
     return subjects[purpose]
+
+
+def _subject_unasked(purpose: Purpose, now: Situation) -> str:
+    mine = f"My open application ({now.title})"
+    subjects: dict[Purpose, str] = {
+        "question": f"A question about working at {now.company}",
+        "application": ", ".join(filter(None, [f"Open application: {now.title}", now.name])),
+        "invitation": f"Our talk{f' on {_day(now.ahead, now)}' if now.ahead else ''}",
+        "thanks": "Thank you for your time",
+        "withdraw": f"Withdrawing my open application ({now.title})",
+    }
+    return subjects.get(purpose, mine)
+
+
+def _day(talk: Interview, now: Situation) -> str:
+    return written(talk.held_on, now.today)
 
 
 def hello(to: Recipient | None, now: Situation, voice: Voice) -> str:
@@ -77,6 +95,8 @@ def plain(
         case "question":
             several = sum(line.count("?") for line in theirs) > 1
             first = f"I'd like to apply for the {now.title} job"
+            if now.unasked:
+                first = f"I'd like to work at {now.company}"
             if now.stage != "saved":
                 first = _applied(now)
             unclear = "a few things aren't" if several else "one thing isn't"
@@ -86,12 +106,15 @@ def plain(
                 "A short answer is enough.",
             ]
         case "application":
-            paragraphs = [
-                f"I'd like to apply for the {now.title} job at {now.company}. "
-                + _attached(attached),
-                *theirs,
-                f"If anything is missing, write to me{' or call me' if now.phone else ''}.",
-            ]
+            first = f"I'd like to apply for the {now.title} job at {now.company}."
+            last = f"If anything is missing, write to me{' or call me' if now.phone else ''}."
+            if now.unasked:
+                first = (
+                    f"I'd like to work at {now.company}, and this is an open application "
+                    f"({now.title})."
+                )
+                last = "Could we talk for a quarter of an hour?"
+            paragraphs = [f"{first} {_attached(attached)}", *theirs, last]
         case "note":
             paragraphs = [
                 f"{_applied(now)}, and since the ad names you, I'm writing to you as well.",
@@ -118,9 +141,10 @@ def plain(
                 "If there's anything else you'd like to know, just ask.",
             ]
         case "feedback":
+            liked = "work with you" if now.unasked else "do it"
             paragraphs = [
-                f"Thank you for letting me know about the {now.title} job. I'd have liked to do "
-                "it, so I'd be glad to hear what decided it, and what I could do better next time. "
+                f"Thank you for letting me know about {_the_job(now)}. I'd have liked to {liked}, "
+                "so I'd be glad to hear what decided it, and what I could do better next time. "
                 "One sentence is enough.",
                 *theirs,
             ]
@@ -131,7 +155,10 @@ def plain(
                 else "Thank you for your time"
             )
             paragraphs = [
-                f"I'd like to take back my application for the {now.title} job at {now.company}.",
+                f"I'd like to take back {_the_job(now)}."
+                if now.unasked
+                else f"I'd like to take back my application for the {now.title} job at "
+                f"{now.company}.",
                 *theirs,
                 f"{thanks}, and I hope you find the right person soon.",
             ]
@@ -146,8 +173,14 @@ def _said(line: str, voice: Voice) -> str:
     return " ".join(voice.said(sentence) for sentence in sentences_of(line))
 
 
+def _the_job(now: Situation) -> str:
+    return f"my open application ({now.title})" if now.unasked else f"the {now.title} job"
+
+
 def _applied(now: Situation) -> str:
     when = f" {on(now.applied_on, now.today)}" if now.applied_on else ""
+    if now.unasked:
+        return f"I sent you an open application ({now.title}){when}"
     return f"I applied for the {now.title} job{when}"
 
 

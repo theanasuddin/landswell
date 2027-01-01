@@ -121,7 +121,11 @@ export function EmailsCard({ application }: { application: ApplicationDetail }) 
       <CardHeader
         id={titleId}
         title="Emails"
-        description="A question before you apply, a few lines to the person in the ad, a follow-up, a thank-you. It opens finished in your own mail, and you send it."
+        description={`${
+          application.unasked
+            ? "The application itself, a follow-up, a thank-you."
+            : "A question before you apply, a few lines to the person in the ad, a follow-up, a thank-you."
+        } It opens finished in your own mail, and you send it.`}
       />
       {contacts ? (
         <Emails application={application} texts={texts} contacts={contacts} />

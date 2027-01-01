@@ -57,9 +57,11 @@ _WHY_CV: Mapping[str | None, str] = {
 }
 
 
-def _why_cv(state: str | None, version: str | None) -> str:
+def _why_cv(state: str | None, version: str | None, *, unasked: bool) -> str:
     if version and not state:
         return f"It's what {version} says, a version of your CV that you keep."
+    if unasked and not state:
+        return "Your profile, with what jobs like this ask for on top."
     return _WHY_CV[state]
 
 
@@ -103,6 +105,7 @@ async def pack_for(session: AsyncSession, application: Application) -> Pack:
     profile = await session.get_one(Profile, application.user_id)
     choices = await read_choices(session, application.user_id)
     asked = asked_in(job.description_html)
+    unasked = job.unasked is not None
     form = await forms.kept(session, job.id)
     text = await letter_of(session, application)
     # A letter that's still a draft isn't ready to go anywhere.
@@ -121,6 +124,7 @@ async def pack_for(session: AsyncSession, application: Application) -> Pack:
             language=job.language,
             must=needs.must if needs else (),
             languages=needs.languages if needs else (),
+            unasked=unasked,
         ),
         papers,
     )
@@ -134,14 +138,22 @@ async def pack_for(session: AsyncSession, application: Application) -> Pack:
         written,
     )
     parts = (
-        _letter(asked, form, letter, cv, choices, picked, is_draft=bool(text and text.body)),
+        _letter(
+            asked,
+            form,
+            letter,
+            choices,
+            picked,
+            is_draft=bool(text and text.body),
+            unasked=unasked,
+        ),
         Part(
             CV,
             label=WORDINGS["en"].cv,
             name=_named(cv, choices),
             chosen=picked.get(CV, True) if picked else True,
             suggested=True,
-            why=_why_cv(how_far.state if how_far else None, cv.version),
+            why=_why_cv(how_far.state if how_far else None, cv.version, unasked=unasked),
         ),
         *(
             _paper(each, name, picked=picked["attachments"] if picked else None)
@@ -237,11 +249,11 @@ def _letter(
     asked: Asked,
     form: Form | None,
     letter: LetterPaper | None,
-    cv: CvPaper,
     choices: Choices,
     picked: Mapping[str, Any] | None,
     *,
     is_draft: bool,
+    unasked: bool,
 ) -> Part:
     wanted = form is not None and form.letter == "required"
     if letter is None and is_draft:
@@ -258,10 +270,13 @@ def _letter(
         why = "The ad says you can add it." if ask.optional else "The ad asks for it."
     elif form and form.letter:
         why = "Their form has a place for it, and a good letter helps."
+    elif unasked:
+        why = "It says why you write to them, so it's what counts most."
     else:
         why = "The ad doesn't mention one, and a good letter helps."
     suggested = asked.no_letter is None
-    name = letter_called(asked, "en") or WORDINGS["en"].letter
+    words = WORDINGS["en"]
+    name = letter_called(asked, "en") or (words.unasked if unasked else words.letter)
     return Part(
         LETTER,
         label=name[0].upper() + name[1:],

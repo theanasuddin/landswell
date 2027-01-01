@@ -4,6 +4,7 @@ import { Fragment, type KeyboardEvent, type ReactNode } from "react";
 
 import { Misspelt, WAVY } from "@/components/ui/misspelt";
 import { Unbroken } from "@/components/ui/unbroken";
+import { useWithoutAnAd } from "@/components/unasked/without-an-ad";
 import type { CheckedSentence, WrittenText } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { couldBePlainer, countOpen, isInDoubt, isMisspelt, isOpen, placedLines } from "@/lib/letters";
@@ -60,12 +61,14 @@ function Sentence({
 
 /** What the lines under some sentences mean. */
 export function Legend({ text }: { text: WrittenText }) {
+  const withoutAnAd = useWithoutAnAd();
   if (!countOpen(text)) return null;
   return (
     <ul className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-fg-muted">
       {text.in_doubt ? (
         <li>
-          <span className={cn(MARKS.doubt, "text-fg")}>Underlined</span> says more than your profile or the ad
+          <span className={cn(MARKS.doubt, "text-fg")}>Underlined</span> says more than your profile or{" "}
+          {withoutAnAd ? "what's known about them" : "the ad"}
         </li>
       ) : null}
       {text.could_be_plainer ? (

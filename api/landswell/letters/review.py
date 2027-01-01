@@ -32,11 +32,13 @@ from landswell.letters.style import (
     GUESSES,
     LEADS_NOWHERE,
     MANY_GAPS,
+    NO_AD,
     NOT_ASKED,
     OPENS_LIKE_MANY,
     SAID_TWICE,
     SAME_NUMBERS,
     SAME_START_HABIT,
+    SPEAKS_OF_AN_AD,
     Habit,
     habits_in,
     office_words,
@@ -188,6 +190,8 @@ def review(
                 habits.append(LEADS_NOWHERE)
             if is_a_letter and (name := speaks_past_them(sentence, grounds.company)):
                 habits.append(says_the_name(name))
+            if grounds.unasked and SPEAKS_OF_AN_AD.search(sentence):
+                habits.append(NO_AD)
             if plan and plan.has_no_such_gap(sentence, grounds.said):
                 habits.append(NOT_ASKED)
             elif (
@@ -299,7 +303,7 @@ def lines_behind(sentence: str, named: Iterable[Line], every: Sequence[Line]) ->
     return tuple(line for line in lines if close[line] >= best / 2)[:MOST_LINES]
 
 
-def advice_on(found: Review, *, letter: bool) -> list[str]:
+def advice_on(found: Review, *, letter: bool, unasked: bool = False) -> list[str]:
     """What to say about the whole of it."""
     if not letter or not found.words:
         return []
@@ -310,9 +314,13 @@ def advice_on(found: Review, *, letter: bool) -> list[str]:
         )
     elif found.words < SHORT_LETTER:
         said.append(
-            f"It has {found.words} words, so there's room for more. Why you want this job is "
-            "something only you can tell."
+            f"It has {found.words} words, so there's room for more. Why you want "
+            f"{'to work there' if unasked else 'this job'} is something only you can tell."
         )
     if found.checked and not any(sentence.rests_on.ad for sentence in found.sentences):
-        said.append("Nothing in it is about this job yet. Name something from the ad.")
+        said.append(
+            "Nothing in it is about them yet. Say why you're writing to this employer."
+            if unasked
+            else "Nothing in it is about this job yet. Name something from the ad."
+        )
     return said

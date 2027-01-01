@@ -80,10 +80,11 @@ def _summary(row: JobRow, viewer: Viewer, fit: Fit | None) -> dict[str, Any]:
         "salary": str(Salary(**found.salary)) if found and found.salary else None,
         "mine": job.added_by == viewer.user_id,
         "made_up": job.added_by == DEMO_PERSON,
+        "unasked": job.unasked is not None,
         "finnish": found.finnish if found else None,
         "seniority": found.seniority if found else None,
         "years": found.years if found else None,
-        "skills": _skills(once_each(found.must_skills)[:CARD_SKILLS], viewer) if found else [],
+        "skills": skills_out(once_each(found.must_skills)[:CARD_SKILLS], viewer) if found else [],
         "match": _match(fit) if fit else None,
         "feedback": feedback.verdict if feedback else None,
         "application": ApplicationRefOut.model_validate(application) if application else None,
@@ -101,7 +102,7 @@ def _match(fit: Fit) -> MatchOut:
     )
 
 
-def _skills(slugs: Iterable[str], viewer: Viewer) -> list[JobSkillOut]:
+def skills_out(slugs: Iterable[str], viewer: Viewer) -> list[JobSkillOut]:
     known = catalog().skills
     return [
         JobSkillOut(
@@ -210,7 +211,7 @@ def _requirements(
                 RequirementLineOut(
                     text=line["text"],
                     english=english.get(line["text"]),
-                    skills=_skills([*line["skills"], *line["optional"]], viewer),
+                    skills=skills_out([*line["skills"], *line["optional"]], viewer),
                     any_of=line["any_of"],
                     met=answer.met if answer else None,
                     facts=[FactOut.model_validate(fact) for fact in answer.facts] if answer else [],
@@ -221,9 +222,9 @@ def _requirements(
     return RequirementsOut(
         must=lines(found.must),
         nice=lines(found.nice),
-        must_skills=_skills(found.must_skills, viewer),
-        nice_skills=_skills(found.nice_skills, viewer),
-        mentioned_skills=_skills(found.mentioned_skills, viewer),
+        must_skills=skills_out(found.must_skills, viewer),
+        nice_skills=skills_out(found.nice_skills, viewer),
+        mentioned_skills=skills_out(found.mentioned_skills, viewer),
         languages=[
             LanguageNeedOut(
                 names=[LANGUAGE_LABELS.get(code, "Another language") for code in need["codes"]],

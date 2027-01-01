@@ -703,6 +703,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/open-applications/kinds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Kinds Of Work
+         * @description What an open application can be about. The kinds that someone looks for come first.
+         */
+        get: operations["list_kinds_of_work_open_applications_kinds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/open-applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Begin Unasked
+         * @description Begin an open application, to an employer that hasn't advertised a job. Whoever asks for the
+         *     same again gets the one that's there.
+         */
+        post: operations["begin_unasked_open_applications_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/open-applications/{application_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Unasked
+         * @description Another kind of work, title or place for an open application.
+         */
+        put: operations["change_unasked_open_applications__application_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/jobs/look": {
         parameters: {
             query?: never;
@@ -1428,7 +1489,8 @@ export interface paths {
         post?: never;
         /**
          * Remove Application
-         * @description Delete an application with its notes and its history. The job itself stays.
+         * @description Delete an application with its notes and its history. The job itself stays, unless it was
+         *     only there for an open application.
          */
         delete: operations["remove_application_applications__application_id__delete"];
         options?: never;
@@ -3232,6 +3294,7 @@ export interface components {
             moved_at: string;
             /** Apply Url */
             apply_url: string | null;
+            unasked: components["schemas"]["UnaskedOut"] | null;
             /** Interviews */
             interviews: components["schemas"]["InterviewOut"][];
             /** Events */
@@ -5709,6 +5772,8 @@ export interface components {
             mine: boolean;
             /** Made Up */
             made_up: boolean;
+            /** Unasked */
+            unasked: boolean;
             /** Finnish */
             finnish: ("required" | "likely" | "plus" | "not_required" | "not_mentioned") | null;
             /** Seniority */
@@ -5821,6 +5886,8 @@ export interface components {
             mine: boolean;
             /** Made Up */
             made_up: boolean;
+            /** Unasked */
+            unasked: boolean;
             /** Finnish */
             finnish: ("required" | "likely" | "plus" | "not_required" | "not_mentioned") | null;
             /** Seniority */
@@ -8169,6 +8236,46 @@ export interface components {
             /** What */
             what: string;
         };
+        /**
+         * UnaskedIn
+         * @description An open application: what someone would like to do, where nobody has advertised.
+         */
+        UnaskedIn: {
+            /** Role */
+            role: string;
+            /** Title */
+            title?: string | null;
+            /** Location */
+            location?: string | null;
+        };
+        /** UnaskedNewIn */
+        UnaskedNewIn: {
+            /** Role */
+            role: string;
+            /** Title */
+            title?: string | null;
+            /** Location */
+            location?: string | null;
+            /** Company */
+            company: string;
+        };
+        /** UnaskedOut */
+        UnaskedOut: {
+            /** Role */
+            role: string;
+            /** Title */
+            title: string | null;
+            /** Location */
+            location: string | null;
+            /** By */
+            by: ("them" | "others") | null;
+            /** Ads */
+            ads: number;
+            /** Must */
+            must: components["schemas"]["JobSkillOut"][];
+            /** Nice */
+            nice: components["schemas"]["JobSkillOut"][];
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -8263,6 +8370,14 @@ export interface components {
              * @enum {string}
              */
             length: "short" | "usual" | "page";
+        };
+        /**
+         * WorkChoicesOut
+         * @description The kinds of work an open application can be about, the closest to this person first.
+         */
+        WorkChoicesOut: {
+            /** Kinds */
+            kinds: components["schemas"]["KindOfWorkOut"][];
         };
         /**
          * WorkOut
@@ -10890,6 +11005,184 @@ export interface operations {
             };
             /** @description Today's are used up */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    list_kinds_of_work_open_applications_kinds_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkChoicesOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    begin_unasked_open_applications_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnaskedNewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationDetailOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Today's are used up */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    change_unasked_open_applications__application_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnaskedIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationDetailOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's another one for this kind of work */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

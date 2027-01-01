@@ -99,4 +99,6 @@ def suggested(title: str, company: str, text: str, language: str | None = "en") 
         if people.total() >= 4 and people.total() * 1000 / words >= 6:
             named = " and ".join(word for word, _ in people.most_common(2))
             return Suggestion("warm", f"The ad is about people: it keeps coming back to {named}.")
+    if not words:  # An open application has no ad.
+        return Suggestion("plain", "It suits most employers.")
     return Suggestion("plain", "It suits most ads, and nothing in this one asks for another.")

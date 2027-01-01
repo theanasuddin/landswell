@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { SingleChoiceChips } from "@/components/ui/choice-chips";
 import { Field, Textarea } from "@/components/ui/field";
 import { Problem } from "@/components/ui/problem";
+import { useWithoutAnAd } from "@/components/unasked/without-an-ad";
 import { nextDay, timeLabel } from "@/lib/agent";
 import type { Contact, Contacts, EmailPurpose, WrittenText, WrittenTexts } from "@/lib/api/client";
 import { useBeginEmail } from "@/lib/api/outreach";
@@ -166,11 +167,12 @@ export function EmailStart({
 
 /** What the ad leaves open. */
 function Suggested({ questions, said, onAdd }: { questions: string[]; said: string; onAdd: (said: string) => void }) {
+  const withoutAnAd = useWithoutAnAd();
   const left = questions.filter((question) => !said.includes(question));
   if (!left.length) return null;
   return (
     <div className="space-y-2">
-      <p className="text-xs text-fg-muted">What the ad leaves open:</p>
+      <p className="text-xs text-fg-muted">{withoutAnAd ? "What you could ask:" : "What the ad leaves open:"}</p>
       <ul className="space-y-1.5">
         {left.map((question) => (
           <li key={question}>

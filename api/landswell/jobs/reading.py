@@ -25,8 +25,9 @@ from landswell.reading.blocks import parse_blocks
 from landswell.reading.closing import Closing, read_closing
 from landswell.reading.one_language import OneLanguage, in_one_language, one_version, title_of
 from landswell.reading.people import Contact, read_people
-from landswell.reading.requirements import READER_VERSION, read_requirements
+from landswell.reading.requirements import READER_VERSION, Line, read_requirements
 from landswell.reading.salary import Salary, read_salary
+from landswell.reading.skills import catalog
 from landswell.tasks.errors import TaskError
 from landswell.tasks.queue import enqueue
 
@@ -147,6 +148,8 @@ def _one_version(job: Job) -> OneLanguage:
 
 
 def read_ad(job: Job, language: str | None) -> dict[str, Any]:
+    if job.unasked:
+        return _as_if_read(job, job.unasked)
     try:
         found = read_requirements(job.title, job.description_html, language, job.company_name)
         closing, salary, contacts = facts_in_ad(
@@ -181,6 +184,36 @@ def read_ad(job: Job, language: str | None) -> dict[str, Any]:
         "closing_text": closing.text if closing and closing.on == closes_on else None,
         "salary": facts["salary"],
         "contacts": facts["contacts"],
+        "read_at": datetime.now(UTC),
+    }
+
+
+def _as_if_read(job: Job, unasked: dict[str, Any]) -> dict[str, Any]:
+    """An open application has no ad. What's here is what jobs of its kind ask for."""
+
+    def lines(slugs: list[str]) -> list[dict[str, Any]]:
+        known = catalog().skills
+        return [asdict(Line(known[slug].name, (slug,))) for slug in slugs if slug in known]
+
+    return {
+        "job_id": job.id,
+        "source": _source(job, [*unasked["must"], *unasked["nice"]]),
+        "must": lines(unasked["must"]),
+        "nice": lines(unasked["nice"]),
+        "languages": [],
+        "conditions": [],
+        "must_skills": unasked["must"],
+        "nice_skills": unasked["nice"],
+        "mentioned_skills": [],
+        "finnish": "not_mentioned",
+        "years": None,
+        "seniority": None,
+        "roles": [unasked["role"]],
+        "degree": None,
+        "closes_on": None,
+        "closing_text": None,
+        "salary": None,
+        "contacts": [],
         "read_at": datetime.now(UTC),
     }
 

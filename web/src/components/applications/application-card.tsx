@@ -116,6 +116,7 @@ export function ApplicationCard({
             <span className="text-fg">{job.company.name}</span>
             {placeLabel(job)}
           </Dotted>
+          {job.unasked ? <p>Open application</p> : null}
           {job.made_up ? <p>Made up for the demo</p> : null}
         </div>
         {job.match ? <Score match={job.match} /> : null}

@@ -64,6 +64,8 @@ class Job:
     language: str | None
     must: Sequence[Mapping[str, Any]] = ()
     languages: Sequence[Mapping[str, Any]] = ()
+    # Whether nobody has advertised it.
+    unasked: bool = False
 
     @property
     def wants_certificates(self) -> bool:
@@ -136,7 +138,10 @@ def sorted_out(asked: Asked, job: Job, papers: Collection[Attachment | Sheet]) -
             why = "It's an older one, and the newer ones say more."
             said = Said(paper, not enough, why if enough else _usual_there(job))
         else:
-            said = Said(paper, False, _WHY_NOT.get(paper.kind, _LATER))
+            why = _WHY_NOT.get(paper.kind, _LATER)
+            if job.unasked:
+                why = why.replace(_NOT_ASKED, "Nobody has asked for it yet.")
+            said = Said(paper, False, why)
         result.append(said)
     return result
 
@@ -185,13 +190,14 @@ def to_take_along[Paper: Attachment | Sheet](papers: Collection[Paper]) -> list[
     return result
 
 
-_LATER = "The ad doesn't ask for it. Have it with you at the interview."
+_NOT_ASKED = "The ad doesn't ask for it."
+_LATER = f"{_NOT_ASKED} Have it with you at the interview."
 _WHY_NOT: Mapping[str, str] = {
-    "work_sample": "The ad doesn't ask for it. A link on your CV does the same.",
-    "reference": "The ad doesn't ask for it. Offer it when you talk.",
-    "references": "The ad doesn't ask for it. Hand it over when they do, often after an interview.",
-    "projects": "The ad doesn't ask for it. Your CV names the most important ones.",
-    "statement": "The ad doesn't ask for it.",
+    "work_sample": f"{_NOT_ASKED} A link on your CV does the same.",
+    "reference": f"{_NOT_ASKED} Offer it when you talk.",
+    "references": f"{_NOT_ASKED} Hand it over when they do, often after an interview.",
+    "projects": f"{_NOT_ASKED} Your CV names the most important ones.",
+    "statement": _NOT_ASKED,
     "other": "Say what it is, and we can tell whether it helps.",
 }
 

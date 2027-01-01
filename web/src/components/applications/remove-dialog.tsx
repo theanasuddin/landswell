@@ -19,6 +19,8 @@ export function RemoveDialog({
 }) {
   const remove = useRemoveApplication();
   const { job, started } = application;
+  // The job behind an open application is nobody else's, so it goes along.
+  const rest = job.unasked ? "" : " The job itself stays on the Jobs page.";
   return (
     <ConfirmDialog
       open={open}
@@ -29,8 +31,8 @@ export function RemoveDialog({
       title={`Remove ${job.title}?`}
       description={
         started
-          ? "Its notes, dates and history will be gone. To keep them, close it instead. The job itself stays on the Jobs page."
-          : "It leaves this board. The job itself stays on the Jobs page."
+          ? `Its notes, dates and history will be gone. To keep them, close it instead.${rest}`
+          : `It leaves this board.${rest}`
       }
       confirm="Remove"
       pending={remove.isPending || remove.isSuccess}

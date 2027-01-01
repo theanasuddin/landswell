@@ -22,6 +22,7 @@ import {
   Plus,
   Scale,
   Search,
+  Send,
   SlidersHorizontal,
   Target,
   ThumbsUp,
@@ -42,6 +43,7 @@ import { leaveDemo, signOut } from "@/lib/auth";
 import { filtersToSearch, LONGEST_SEARCH, NO_FILTERS } from "@/lib/jobs";
 import { searchHref } from "@/lib/searches";
 import { THEME_OPTIONS } from "@/lib/theme";
+import { openApplicationHref } from "@/lib/unasked";
 
 import { MAIN_NAV, SETTINGS_NAV } from "./nav-items";
 import { usePalette } from "./palette-context";
@@ -248,6 +250,14 @@ function Palette({ close }: { close: () => void }) {
           >
             <Plus aria-hidden="true" />
             Add a job
+          </Item>
+          <Item
+            value="Write an open application"
+            keywords={["employer", "without an ad", "speculative", "unsolicited", "avoin hakemus", "hidden job"]}
+            onSelect={() => run(() => router.push(openApplicationHref()))}
+          >
+            <Send aria-hidden="true" />
+            Write an open application
           </Item>
           <Item
             value="Upload a CV"

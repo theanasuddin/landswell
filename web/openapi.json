@@ -3256,6 +3256,239 @@
         }
       }
     },
+    "/open-applications/kinds": {
+      "get": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "List Kinds Of Work",
+        "description": "What an open application can be about. The kinds that someone looks for come first.",
+        "operationId": "list_kinds_of_work_open_applications_kinds_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkChoicesOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The demo doesn't do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields need fixing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/open-applications": {
+      "post": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Begin Unasked",
+        "description": "Begin an open application, to an employer that hasn't advertised a job. Whoever asks for the\nsame again gets the one that's there.",
+        "operationId": "begin_unasked_open_applications_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnaskedNewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The demo doesn't do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields need fixing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Today's are used up",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/open-applications/{application_id}": {
+      "put": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Change Unasked",
+        "description": "Another kind of work, title or place for an open application.",
+        "operationId": "change_unasked_open_applications__application_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Application Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnaskedIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The demo doesn't do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields need fixing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There's no such thing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "There's another one for this kind of work",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/jobs/look": {
       "post": {
         "tags": [
@@ -7183,7 +7416,7 @@
           "applications"
         ],
         "summary": "Remove Application",
-        "description": "Delete an application with its notes and its history. The job itself stays.",
+        "description": "Delete an application with its notes and its history. The job itself stays, unless it was\nonly there for an open application.",
         "operationId": "remove_application_applications__application_id__delete",
         "security": [
           {
@@ -17006,6 +17239,16 @@
             ],
             "title": "Apply Url"
           },
+          "unasked": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnaskedOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "interviews": {
             "items": {
               "$ref": "#/components/schemas/InterviewOut"
@@ -17038,6 +17281,7 @@
           "answers",
           "moved_at",
           "apply_url",
+          "unasked",
           "interviews",
           "events"
         ],
@@ -24803,6 +25047,10 @@
             "type": "boolean",
             "title": "Made Up"
           },
+          "unasked": {
+            "type": "boolean",
+            "title": "Unasked"
+          },
           "finnish": {
             "anyOf": [
               {
@@ -25065,6 +25313,7 @@
           "salary",
           "mine",
           "made_up",
+          "unasked",
           "finnish",
           "seniority",
           "years",
@@ -25309,6 +25558,10 @@
             "type": "boolean",
             "title": "Made Up"
           },
+          "unasked": {
+            "type": "boolean",
+            "title": "Unasked"
+          },
           "finnish": {
             "anyOf": [
               {
@@ -25417,6 +25670,7 @@
           "salary",
           "mine",
           "made_up",
+          "unasked",
           "finnish",
           "seniority",
           "years",
@@ -32933,6 +33187,166 @@
         "title": "TypoOut",
         "description": "A word that looks wrong, and what was probably meant, the likeliest first."
       },
+      "UnaskedIn": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role"
+        ],
+        "title": "UnaskedIn",
+        "description": "An open application: what someone would like to do, where nobody has advertised."
+      },
+      "UnaskedNewIn": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "company": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Company"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "company"
+        ],
+        "title": "UnaskedNewIn"
+      },
+      "UnaskedOut": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "them",
+                  "others"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By"
+          },
+          "ads": {
+            "type": "integer",
+            "title": "Ads"
+          },
+          "must": {
+            "items": {
+              "$ref": "#/components/schemas/JobSkillOut"
+            },
+            "type": "array",
+            "title": "Must"
+          },
+          "nice": {
+            "items": {
+              "$ref": "#/components/schemas/JobSkillOut"
+            },
+            "type": "array",
+            "title": "Nice"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "title",
+          "location",
+          "by",
+          "ads",
+          "must",
+          "nice"
+        ],
+        "title": "UnaskedOut"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -33258,6 +33672,23 @@
         ],
         "title": "WishesOut",
         "description": "What the ad wants to read in an application, in its own sentences."
+      },
+      "WorkChoicesOut": {
+        "properties": {
+          "kinds": {
+            "items": {
+              "$ref": "#/components/schemas/KindOfWorkOut"
+            },
+            "type": "array",
+            "title": "Kinds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kinds"
+        ],
+        "title": "WorkChoicesOut",
+        "description": "The kinds of work an open application can be about, the closest to this person first."
       },
       "WorkOut": {
         "properties": {

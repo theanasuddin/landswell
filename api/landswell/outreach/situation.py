@@ -38,13 +38,22 @@ class Situation:
     phone: str | None = None
     links: tuple[str, ...] = ()
     countries: tuple[str, ...] = ()
+    # Whether it's an open application. The title is a kind of work then.
+    unasked: bool = False
 
     @property
     def lines(self) -> tuple[Line, ...]:
         """What a model may say about it. Nobody that they've met is named here."""
         said: list[str] = []
         job = f"the {self.title} job at {self.company}"
-        if self.stage == "saved":
+        if self.unasked:
+            sent = "haven't sent" if self.stage == "saved" else "sent"
+            when = f" {on(self.applied_on, self.today)}" if self.applied_on else ""
+            said.append(
+                f"Nobody has advertised a job. They {sent} an open application "
+                f"({self.title}) to {self.company}{' yet' if self.stage == 'saved' else when}."
+            )
+        elif self.stage == "saved":
             said.append(f"They haven't applied for {job} yet.")
         elif self.applied_on:
             said.append(f"They applied for {job} {on(self.applied_on, self.today)}.")
@@ -82,6 +91,7 @@ def situation_of(
         phone=profile.phone,
         links=tuple(profile.links or ()),
         countries=tuple(job.countries or ()),
+        unasked=job.unasked is not None,
     )
 
 

@@ -407,6 +407,14 @@ SAME_NUMBERS = Habit(None, "The letter has these numbers already. Once is enough
 ANOTHER_GAP = Habit(None, "Once is enough for what you haven't done. Cut this one.")
 NOT_ASKED = Habit(None, "There's no need to say what you haven't done here. Cut that part.")
 LEADS_NOWHERE = Habit(None, "They know what they do. Say what it has to do with you, or cut it.")
+NO_AD = Habit(None, "They haven't advertised anything, so there's no ad or opening to speak of.")
+# "Your ad", "the position" and the like, which an open application can't mean.
+SPEAKS_OF_AN_AD = re.compile(
+    r"\b(?:(?:your|the|this|that) (?:\w+ )?(?:ad|advert|advertisement|posting|listing|vacancy|"
+    r"opening|position|job description|requirements)|advertised|"
+    r"apply(?:ing)? for (?:the|this|your))\b",
+    re.IGNORECASE,
+)
 MANY_GAPS = Habit(None, "That's a long list of what you haven't done. Name what matters most.")
 
 

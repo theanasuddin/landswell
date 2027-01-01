@@ -193,14 +193,17 @@ export function countryName(code: string): string {
   }
 }
 
-type Place = Pick<JobSummary, "cities" | "countries" | "location_scope" | "location_text" | "work_mode">;
+type Place = Pick<JobSummary, "cities" | "countries" | "location_scope" | "location_text" | "work_mode"> & {
+  unasked?: boolean;
+};
 
 function listOf(items: string[], max: number): string {
   if (items.length <= max) return items.join(", ");
   return `${items.slice(0, max).join(", ")} and ${items.length - max} more`;
 }
 
-/** Where a job is, in a few words: "Helsinki, Espoo, Finland" or "Remote in Europe". */
+/** Where a job is, in a few words: "Helsinki, Espoo, Finland" or "Remote in Europe". Nothing for an
+ * open application without a place, because nobody has left one out. */
 export function placeLabel(job: Place): string {
   const countries = job.countries.map(countryName);
   if (job.cities.length) {
@@ -210,7 +213,7 @@ export function placeLabel(job: Place): string {
   if (countries.length) return listOf(countries, 3);
   if (job.work_mode === "remote" && job.location_scope === "europe") return "Remote in Europe";
   if (job.work_mode === "remote" || job.location_scope === "global") return "Remote, anywhere";
-  return job.location_text || "Location not given";
+  return job.location_text || (job.unasked ? "" : "Location not given");
 }
 
 function sentenceList(items: string[]): string {

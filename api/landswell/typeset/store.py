@@ -170,6 +170,7 @@ async def letter_for(
         headed=page.subject,
         address=tuple(page.address),
         called=letter_called(asked_in(job.description_html), written),
+        unasked=job.unasked is not None,
     )
 
 

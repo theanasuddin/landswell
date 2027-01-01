@@ -40,6 +40,7 @@ import {
 import { call } from "./errors";
 import {
   allTextsKey,
+  applicationPagesKey,
   applicationsKey,
   attachmentsKey,
   bestMatchesKey,
@@ -153,6 +154,8 @@ export function profileChanged(queryClient: QueryClient, profile: FullProfile) {
  * answers in an interview are made of it. */
 function papersChanged(queryClient: QueryClient) {
   void queryClient.invalidateQueries({ queryKey: cvsKey });
+  // An open application says which skills are on the profile.
+  void queryClient.invalidateQueries({ queryKey: applicationPagesKey });
   void queryClient.invalidateQueries({ queryKey: designKey });
   void queryClient.invalidateQueries({ queryKey: allTextsKey });
   void queryClient.invalidateQueries({ queryKey: preparationsKey });

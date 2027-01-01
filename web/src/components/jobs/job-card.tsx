@@ -77,7 +77,7 @@ export function JobCard({
   job,
   note,
   isNew = false,
-  href = `/jobs/${job.id}`,
+  href = job.unasked && job.application ? `/applications/${job.application.id}` : `/jobs/${job.id}`,
   showTurnedDown = false,
 }: {
   job: JobSummary;

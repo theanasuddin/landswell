@@ -11,9 +11,11 @@ from landswell.demo import DEMO_PERSON
 def listed_for(user_id: uuid.UUID) -> ColumnElement[bool]:
     """What someone's lists of jobs, and the numbers about them, are made of: the ads from the
     job boards, and those they added themselves. The ones that were written for the demo aren't
-    among them, because whoever looks for a job there should find real ones."""
+    among them, because whoever looks for a job there should find real ones. Neither is an open
+    application, which nobody has advertised."""
     from_boards = Job.added_by.is_(None)
-    return from_boards if user_id == DEMO_PERSON else or_(from_boards, Job.added_by == user_id)
+    their_own = and_(Job.added_by == user_id, Job.unasked.is_(None))
+    return from_boards if user_id == DEMO_PERSON else or_(from_boards, their_own)
 
 
 def visible_to(user_id: uuid.UUID) -> ColumnElement[bool]:

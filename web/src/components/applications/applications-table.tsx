@@ -83,6 +83,7 @@ export function ApplicationsTable({ applications, onMove }: { applications: Appl
                   </Link>
                   <p className="text-xs text-fg-muted">
                     {job.company.name}
+                    {job.unasked ? ", open application" : null}
                     {job.made_up ? ", made up for the demo" : null}
                   </p>
                 </th>

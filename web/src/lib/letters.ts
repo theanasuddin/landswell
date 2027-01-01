@@ -72,10 +72,11 @@ export function countOpen({ in_doubt, could_be_plainer, misspelt }: OpenCounts):
 }
 
 /** "2 sentences say more than your profile or the ad, 1 sounds like a machine wrote it, and 1 has a
- * typo." */
-export function openLabel({ in_doubt, could_be_plainer, misspelt }: OpenCounts): string {
+ * typo." An open application has no ad. */
+export function openLabel({ in_doubt, could_be_plainer, misspelt }: OpenCounts, withoutAnAd = false): string {
+  const known = `more than your profile or ${withoutAnAd ? "what's known about them" : "the ad"}`;
   const said = [
-    { count: in_doubt, one: "says more than your profile or the ad", more: "say more than your profile or the ad" },
+    { count: in_doubt, one: `says ${known}`, more: `say ${known}` },
     { count: could_be_plainer, one: "sounds like a machine wrote it", more: "sound like a machine wrote them" },
     { count: misspelt, one: "has a typo", more: "have a typo" },
   ]

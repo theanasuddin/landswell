@@ -1005,6 +1005,8 @@ class JobSummaryOut(BaseModel):
     mine: bool
     # Written for the demo. The employer doesn't exist.
     made_up: bool
+    # An open application: nobody has advertised it, and the title is a kind of work.
+    unasked: bool
     # Null until the ad has been read, about a minute after it's found.
     finnish: FinnishNeed | None
     seniority: Literal["intern", "junior", "mid", "senior", "lead"] | None
@@ -1765,9 +1767,24 @@ class EventOut(BaseModel):
     edited_at: datetime | None
 
 
+class UnaskedOut(BaseModel):
+    role: str
+    # Only when they've given it a title of their own.
+    title: str | None
+    location: str | None
+    # What jobs of this kind ask for, and whose ads say so: this employer's own ones, or the open
+    # jobs of everyone. Null when there are too few to tell.
+    by: Literal["them", "others"] | None
+    ads: int
+    must: list[JobSkillOut]
+    nice: list[JobSkillOut]
+
+
 class ApplicationDetailOut(ApplicationOut):
     # Where to send it: the employer's form, or else the ad.
     apply_url: str | None
+    # For an open application. Null for every other one.
+    unasked: UnaskedOut | None
     # Those that are over too, in the order they're held.
     interviews: list[InterviewOut]
     # The newest first.
@@ -2685,6 +2702,28 @@ def _known_work(role: str) -> str:
 
 
 Work = Annotated[str, AfterValidator(_known_work)]
+
+
+_ONE_LINE = StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
+
+
+class UnaskedIn(BaseModel):
+    """An open application: what someone would like to do, where nobody has advertised."""
+
+    role: Work
+    # What it says on top, when the kind of work says too little: "Data engineer or analyst".
+    title: Annotated[str, _ONE_LINE] | None = None
+    location: Annotated[str, _ONE_LINE] | None = None
+
+
+class UnaskedNewIn(UnaskedIn):
+    company: Annotated[str, _ONE_LINE]
+
+
+class WorkChoicesOut(BaseModel):
+    """The kinds of work an open application can be about, the closest to this person first."""
+
+    kinds: list[KindOfWorkOut]
 
 
 class CvVersionIn(BaseModel):

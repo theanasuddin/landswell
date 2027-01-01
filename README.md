@@ -113,6 +113,10 @@ file. That part only you see.
 Letters, answers and interview questions use the notes, so there's something to say when a form asks "Why us?".
 A sentence about the employer that neither the ad nor a note backs up gets a mark.
 
+Your employer has no ad for the work you'd like? Write an open application. You pick the kind of work, and
+Landswell looks up what jobs like it ask for, so the CV and the letter begin with the right things. The rest goes
+like for any other job.
+
 ### Writes the emails around it
 
 Many ads name somebody for questions, and few people write to them. Landswell tells you when an email helps and
@@ -219,6 +223,7 @@ waits. [The architecture](docs/architecture.md) explains each part, and
 27. [What stands around a letter comes from the person](docs/decisions/0027-what-stands-around-a-letter.md)
 28. [A version of a CV is a list of changes to the profile](docs/decisions/0028-several-versions-of-a-cv.md)
 29. [Other documents are made here, and no model reads them](docs/decisions/0029-other-documents-people-make-here.md)
+30. [An open application stands on a job that the person makes up](docs/decisions/0030-open-applications.md)
 
 </details>
 

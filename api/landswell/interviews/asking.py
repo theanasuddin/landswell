@@ -128,12 +128,15 @@ def questions_for_them(sides: BothSides, focus: Focus | None = None) -> list[Ask
         and (each.name != "to_production" or not _TECH.isdisjoint(roles_in(sides.job.title)))
     ]
     fit.sort(key=lambda each: focus not in each.best_in if focus else False)
-    asked = [*_about_a_gap(sides), *_about_a_note(sides), *(_as_asked(each) for each in fit)]
+    asked = [*_about_a_gap(sides), *_about_a_note(sides), *(_as_asked(each, sides) for each in fit)]
     return [*asked[: MOST - 1], _NEXT]
 
 
-def _as_asked(each: _Open) -> Asked:
-    return Asked("for_them", each.question, about=each.name, why=Line(each.why))
+def _as_asked(each: _Open, sides: BothSides) -> Asked:
+    why = each.why
+    if sides.grounds.unasked:
+        why = why.replace("The ad doesn't say", "Nobody has told you yet")
+    return Asked("for_them", each.question, about=each.name, why=Line(why))
 
 
 _AS_YOU = {

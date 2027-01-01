@@ -79,6 +79,9 @@ New:
 - "What to send" offers to make what's missing, with the headings that a research plan or a teaching portfolio
   usually has. It reminds you to ask the people on your list of references first.
 - Turn an answer to a question into a document of its own.
+- Write an open application to an employer that hasn't advertised the work you'd like. Pick the kind of work, and it
+  goes on your board with a CV, a letter and an email of its own. You see what jobs like it ask for, and whose ads
+  say so.
 - When an ad asks for a motivation letter, the file is called that.
 - Type your skills in the order you want them on a CV, and leave some out.
 - Dates on your CV can be in numbers: "08/2024" instead of "Aug 2024".

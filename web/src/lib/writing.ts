@@ -46,13 +46,15 @@ export function recordedTones(recorded: WrittenTexts["recorded"]): VoiceName[] {
   return ALL_TONES.filter((name) => there.has(name));
 }
 
-/** What to say about the picked tone: why it suits the ad, or which one would. */
-export function toneHint({ suits }: Pick<WrittenTexts, "suits">, picked: VoiceName): string {
+/** What to say about the picked tone: why it suits the ad, or which one would. An open application
+ * has no ad, so it goes by the employer. */
+export function toneHint({ suits }: Pick<WrittenTexts, "suits">, picked: VoiceName, withoutAnAd = false): string {
+  const what = withoutAnAd ? "them" : "this ad";
   // Plain goes with everything, so its reason is all there is to say, and only when it's picked.
   if (suits.tone === "plain") return picked === "plain" ? suits.why : "";
   return picked === suits.tone
-    ? `It suits this ad. ${suits.why}`
-    : `${TONE_NAMES[suits.tone]} would suit this ad. ${suits.why}`;
+    ? `It suits ${what}. ${suits.why}`
+    : `${TONE_NAMES[suits.tone]} would suit ${what}. ${suits.why}`;
 }
 
 /** "in a warm tone", for a draft. */

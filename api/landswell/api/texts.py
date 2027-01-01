@@ -167,7 +167,9 @@ def text_out(
         in_doubt=found.in_doubt,
         could_be_plainer=found.could_be_plainer,
         misspelt=found.misspelt,
-        advice=advice_on(found, letter=text.kind == "letter"),
+        advice=advice_on(
+            found, letter=text.kind == "letter", unasked=sides.job.unasked is not None
+        ),
         steps=[WritingStepOut(**step) for step in text.steps],
         made_by=text.made_by,
         problem=text.problem,  # type: ignore[arg-type]
@@ -182,7 +184,7 @@ def _around(text: ApplicationText, sides: BothSides) -> AroundOut:
     words = WORDINGS[language_of(text.body)]
     return AroundOut(
         **around(text.around).model_dump(),
-        usual_subject=f"{words.application} {sides.job.title}",
+        usual_subject=words.subject(sides.job.title, unasked=sides.job.unasked is not None),
         usual_address=[each for each in (sides.job.company_name, sides.job.location_text) if each],
     )
 

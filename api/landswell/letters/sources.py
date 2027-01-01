@@ -157,7 +157,7 @@ def grounds_of(
     ad = that_fit(selected, MAX_AD)
     stories = stories_of(profile.stories or ())
     told = that_fits(stories, ad)
-    return Grounds(
+    grounds = Grounds(
         ad=ad,
         whole_ad=tuple(_whole_ad(job, found, sections)),
         profile=that_fit([*(told.lines if told else ()), *known], MAX_PROFILE),
@@ -178,13 +178,29 @@ def grounds_of(
         years=person.years,
         company=job.company_name,
     )
+    return _unasked(grounds, job, found) if job.unasked else grounds
+
+
+def _unasked(grounds: Grounds, job: Job, found: JobRequirements) -> Grounds:
+    """The same for an open application. All that's sure is what it's about and who gets it."""
+    about = tuple(_about_job(job, found))
+    return replace(
+        grounds,
+        ad=about,
+        whole_ad=about,
+        wanted=tuple(_asked_for(job, found)),
+        # Nobody has asked for it, so it's nothing to be open about.
+        missing=(),
+        gap=None,
+        unasked=True,
+    )
 
 
 def with_notes(grounds: Grounds, known: Known) -> Grounds:
     """The same with what's known about the employer."""
     return replace(
         grounds,
-        notes=chosen(known, grounds.ad),
+        notes=chosen(known, [*grounds.ad, *grounds.wanted]),
         known=known.backing,
         noted=known.about_them_and_me,
     )

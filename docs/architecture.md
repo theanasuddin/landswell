@@ -368,6 +368,20 @@ saved job nobody touched for ten days, and an employer whose jobs they've turned
 Today and the daily email show the three most pressing. "Not now" puts one off for 3 to 90 days
 (`put_off`). When an email would help, such as a follow-up, it leads straight to it.
 
+### Open applications
+
+Someone can also write to an employer that hasn't advertised the work they'd like
+([decision 30](decisions/0030-open-applications.md)). `applications/unasked.py` makes a job for it, which only
+they see and which has no text. `jobs.unasked` holds the kind of work, and the skills that such jobs ask for. They
+come from the employer's own ads for this kind of work, or else from all open jobs of the kind.
+
+Those skills decide what comes first on the CV and in the letter. They're a guess, so no model that writes a
+letter sees them, and no sentence about the employer may rest on them. What a letter says about the employer comes
+from the notes about them and from the person. `letters/style.py` marks a sentence that speaks of an ad.
+
+`jobs/visible.py` keeps these jobs out of every list, and they have no score. Deleting the application deletes
+the job. The API is in `api/unasked.py`.
+
 ## Cover letters
 
 A letter belongs to an application. `application_texts` has it with its tone, the person's own words

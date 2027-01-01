@@ -194,7 +194,11 @@ class Tailor:
         self._instead: str | None = None
         self._settled = {place_of(change): change for change in settled}
         self._sides, self._grounds = sides, sides.grounds
-        self._asked = Asked(sides.found)
+        if self._grounds.unasked:
+            # A CV makes no claims about the employer, so what jobs like this ask for may count.
+            lines = (*self._grounds.ad, *self._grounds.wanted)
+            self._grounds = replace(self._grounds, ad=lines)
+        self._asked = Asked(sides.found, unasked=self._grounds.unasked)
         self._session, self._settings, self._user_id = session, settings, user_id
         self._routes = routes
         self._rows = _rows(sides, self._settled)
@@ -214,7 +218,9 @@ class Tailor:
         """Fills `changes`. Raises NoModelAvailable when there's nothing from a model. What the
         rules found is there all the same."""
         sides = self._sides
-        await self._steps.begin("read", "Reading the ad and your CV")
+        unasked = self._asked.unasked
+        what = "what jobs like this ask for" if unasked else "the ad"
+        await self._steps.begin("read", f"Reading {what} and your CV")
         self.changes = suggest(
             sides.found,
             sides.person,
@@ -223,8 +229,9 @@ class Tailor:
             self._settled.values(),
             pages=sides.pages,
             most_skills=sides.most_skills,
+            unasked=unasked,
         )
-        await self._steps.done("Read the ad and your CV", self._what_there_is())
+        await self._steps.done(f"Read {what} and your CV", self._what_there_is())
         if not is_english(written_on(sides.profile, sides.parts)):
             await self._steps.begin("draft", "Looking at your wording")
             said = "New lines would come in English, and your CV isn't in it."
@@ -245,9 +252,12 @@ class Tailor:
         asked = [slug for slug, weight in self._asked.weights.items() if weight >= MUST]
         has = sum(slug in self._sides.person.skills for slug in asked)
         said = f"{len(self._grounds.ad)} lines of the ad and {len(self._rows)} of your CV."
+        who = "The ad asks"
+        if self._asked.unasked:
+            said, who = f"{len(self._rows)} lines of your CV.", "Jobs like this often ask"
         if asked:
             skills = "1 skill" if len(asked) == 1 else f"{len(asked)} skills"
-            said += f" The ad asks for {skills}, and you have {has}."
+            said += f" {who} for {skills}, and you have {has}."
         if first := len(self.changes):
             said += f" {first} suggestion{'' if first == 1 else 's'} about what goes first."
         return said
@@ -471,7 +481,7 @@ class Tailor:
             if skills:
                 change = replace(
                     change,
-                    why=f"It names {self._asked.listed(skills)}, which the ad asks for.",
+                    why=f"It names {self._asked.listed(skills)}, which {self._asked.who_asks}.",
                     ad=self._asked.lines(skills) or change.ad,
                 )
             elif words:
@@ -489,12 +499,14 @@ class Tailor:
             kind,
             before=(before,) if before else (),
             after=(after,),
-            why=f"It names {named}, which the ad asks for." if named else None,
+            why=f"It names {named}, which {self._asked.who_asks}." if named else None,
             ad=self._answered(after, ad),
         )
 
     def _answered(self, text: str, named: Sequence[Line]) -> tuple[Line, ...]:
         """The lines of the ad behind a new wording. The model names some, and loses count."""
+        if self._asked.unasked:
+            return ()
         skills = {match.skill.slug for match in find_skills(text)}
         if lines := self._asked.lines(skills):
             return lines

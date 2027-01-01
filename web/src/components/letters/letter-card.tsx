@@ -187,7 +187,7 @@ function Letters({
         description={
           there
             ? "The letter you have stays until the new one is done, and you can switch back after that."
-            : "What you've done, and what it has to do with this job."
+            : `What you've done, and what ${application.unasked ? "you'd like to do there" : "it has to do with this job"}.`
         }
       />
       <div className="space-y-5">

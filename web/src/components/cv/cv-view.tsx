@@ -12,6 +12,7 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { CheckNote } from "@/components/ui/check-note";
 import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
+import { OpenApplication, useWithoutAnAd } from "@/components/unasked/without-an-ad";
 import { useApplication } from "@/lib/api/applications";
 import type { ApplicationDetail, CvForJob } from "@/lib/api/client";
 import { useCv, useCvLength } from "@/lib/api/cvs";
@@ -53,6 +54,7 @@ function TakeIt({ application, cv }: { application: ApplicationDetail; cv: CvFor
 /** What the ad insists on, to add with one press by someone who knows it. */
 function Gaps({ gaps }: { gaps: string[][] }) {
   const titleId = useId();
+  const withoutAnAd = useWithoutAnAd();
   const { add, busy, says } = useAddingSkills();
   return (
     <>
@@ -61,7 +63,7 @@ function Gaps({ gaps }: { gaps: string[][] }) {
           <CardHeader
             id={titleId}
             title="What your profile doesn't show"
-            description="The ad asks for these. Add the ones you could talk about in an interview."
+            description={`${withoutAnAd ? "Jobs like this ask" : "The ad asks"} for these. Add the ones you could talk about in an interview.`}
           />
           <ul className="flex flex-wrap items-center gap-2">
             {gaps.map((names) => (
@@ -116,59 +118,61 @@ export function CvView({ applicationId }: { applicationId: string }) {
   }
 
   return (
-    <article className="space-y-6">
-      <Link
-        href={`/applications/${applicationId}`}
-        className="inline-flex items-center gap-1.5 text-sm text-fg-muted transition-colors hover:text-fg"
-      >
-        <ArrowLeft className="size-4" aria-hidden="true" />
-        Back to the application
-      </Link>
-      {application.data && cv.data && me.data ? (
-        <div data-wide className="space-y-8">
-          {/* React puts this in front of the page's own title, so tabs can be told apart. */}
-          <title>{`CV for ${application.data.job.company.name} | Applications | Landswell`}</title>
-          <header className="space-y-2">
-            <h1 className="text-3xl font-bold tracking-tight text-fg [overflow-wrap:anywhere]">
-              CV for {application.data.job.company.name}
-            </h1>
-            <p className="text-fg-muted">{application.data.job.title}</p>
-          </header>
-          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-            <div className="min-w-0 space-y-6">
-              <StartsFrom applicationId={applicationId} cv={cv.data} />
-              <SuggestionsCard applicationId={applicationId} cv={cv.data} onShowFirst={showFirst} />
-              <CvSheet
-                ref={sheet}
-                of={of}
-                base={startOf(cv.data.start)?.name}
-                cv={cv.data}
-                locked={cv.data.status === "writing"}
-                profile={me.data.profile}
-              />
+    <OpenApplication id={applicationId}>
+      <article className="space-y-6">
+        <Link
+          href={`/applications/${applicationId}`}
+          className="inline-flex items-center gap-1.5 text-sm text-fg-muted transition-colors hover:text-fg"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          Back to the application
+        </Link>
+        {application.data && cv.data && me.data ? (
+          <div data-wide className="space-y-8">
+            {/* React puts this in front of the page's own title, so tabs can be told apart. */}
+            <title>{`CV for ${application.data.job.company.name} | Applications | Landswell`}</title>
+            <header className="space-y-2">
+              <h1 className="text-3xl font-bold tracking-tight text-fg [overflow-wrap:anywhere]">
+                CV for {application.data.job.company.name}
+              </h1>
+              <p className="text-fg-muted">{application.data.job.title}</p>
+            </header>
+            <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+              <div className="min-w-0 space-y-6">
+                <StartsFrom applicationId={applicationId} cv={cv.data} />
+                <SuggestionsCard applicationId={applicationId} cv={cv.data} onShowFirst={showFirst} />
+                <CvSheet
+                  ref={sheet}
+                  of={of}
+                  base={startOf(cv.data.start)?.name}
+                  cv={cv.data}
+                  locked={cv.data.status === "writing"}
+                  profile={me.data.profile}
+                />
+              </div>
+              <aside className="min-w-0 space-y-6 xl:sticky xl:top-8">
+                <TakeIt application={application.data} cv={cv.data} />
+                <KeepAsVersion applicationId={applicationId} cv={cv.data} />
+                <Gaps gaps={cv.data.gaps} />
+              </aside>
             </div>
-            <aside className="min-w-0 space-y-6 xl:sticky xl:top-8">
-              <TakeIt application={application.data} cv={cv.data} />
-              <KeepAsVersion applicationId={applicationId} cv={cv.data} />
-              <Gaps gaps={cv.data.gaps} />
-            </aside>
           </div>
-        </div>
-      ) : error ? (
-        <LoadError
-          error={error}
-          onRetry={() => {
-            for (const query of queries) if (query.error) void query.refetch();
-          }}
-        />
-      ) : (
-        <div className="space-y-4">
-          <Skeleton className="h-9 w-2/3" />
-          <Skeleton className="h-4 w-1/3" />
-          <Skeleton className="h-40 rounded-xl" />
-          <Skeleton className="h-96 rounded-lg" />
-        </div>
-      )}
-    </article>
+        ) : error ? (
+          <LoadError
+            error={error}
+            onRetry={() => {
+              for (const query of queries) if (query.error) void query.refetch();
+            }}
+          />
+        ) : (
+          <div className="space-y-4">
+            <Skeleton className="h-9 w-2/3" />
+            <Skeleton className="h-4 w-1/3" />
+            <Skeleton className="h-40 rounded-xl" />
+            <Skeleton className="h-96 rounded-lg" />
+          </div>
+        )}
+      </article>
+    </OpenApplication>
   );
 }

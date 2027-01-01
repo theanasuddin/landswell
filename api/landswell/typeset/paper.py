@@ -88,6 +88,8 @@ class LetterPaper:
     enclosed: tuple[str, ...] = ()
     # What the employer calls a letter, if that's something else: "motivation letter".
     called: str = ""
+    # Whether nobody has advertised a job.
+    unasked: bool = False
 
     @property
     def words(self) -> Wording:
@@ -95,11 +97,12 @@ class LetterPaper:
 
     @property
     def kind(self) -> str:
-        return self.words.both if self.with_cv else self.called or self.words.letter
+        usual = self.words.unasked if self.unasked else self.words.letter
+        return self.words.both if self.with_cv else self.called or usual
 
     @property
     def subject(self) -> str:
-        return self.headed or f"{self.words.application} {self.job}"
+        return self.headed or self.words.subject(self.job, unasked=self.unasked)
 
     @property
     def to(self) -> tuple[str, ...]:

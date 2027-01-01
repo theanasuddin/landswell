@@ -59,6 +59,8 @@ class Wording:
     of: str
     # "Application for Data Engineer"
     application: str
+    # What people call a letter to an employer that hasn't advertised anything.
+    unasked: str
     # What a file is: a CV, a letter, and a letter with the CV behind it.
     cv: str
     letter: str
@@ -80,6 +82,12 @@ class Wording:
         if is_current:
             return f"{first} \u2013 {self.still}".rstrip() if first else self.now
         return f"{first} \u2013 {last}" if first and last and first != last else last or first
+
+    def subject(self, job: str, *, unasked: bool = False) -> str:
+        """What a letter is about: "Application for Data Engineer"."""
+        if unasked:
+            return f"{self.unasked[0].upper()}{self.unasked[1:]}: {job}"
+        return f"{self.application} {job}"
 
     def _month(self, value: str | None, style: DateStyle | None) -> str:
         year, _, month = (value or "").partition("-")
@@ -183,6 +191,7 @@ WORDINGS: dict[PaperLanguage, Wording] = {
         page="page",
         of=" of ",
         application="Application for",
+        unasked="open application",
         cv="CV",
         letter="cover letter",
         both="application",
@@ -240,6 +249,7 @@ WORDINGS: dict[PaperLanguage, Wording] = {
         page="sivu",
         of="/",
         application="Hakemus:",
+        unasked="avoin hakemus",
         cv="CV",
         letter="hakemuskirje",
         both="hakemus",
@@ -292,6 +302,7 @@ WORDINGS: dict[PaperLanguage, Wording] = {
         page="sida",
         of=" av ",
         application="Ansökan:",
+        unasked="spontanansökan",
         cv="CV",
         letter="personligt brev",
         both="ansökan",
@@ -350,6 +361,7 @@ WORDINGS: dict[PaperLanguage, Wording] = {
         page="Seite",
         of=" von ",
         application="Bewerbung als",
+        unasked="Initiativbewerbung",
         cv="Lebenslauf",
         letter="Anschreiben",
         both="Bewerbung",

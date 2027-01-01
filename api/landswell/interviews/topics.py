@@ -207,7 +207,11 @@ def _gaps(sides: BothSides) -> Iterator[Asked]:
             else f"Have you worked with {either}?",
             about=either,
             then_ask="How would you get going with it?",
-            why=why or Line(f"The ad asks for {either}, and your profile doesn't show it."),
+            why=why
+            or Line(
+                f"{'Jobs like this ask' if grounds.unasked else 'The ad asks'} for {either}, "
+                "and your profile doesn't show it."
+            ),
         )
     years = sides.found.years
     if asked < MOST_GAPS and years and years - grounds.years >= 1:
@@ -640,7 +644,11 @@ def _for_practical(asked: Asked, sides: BothSides) -> Iterator[Point]:
         yield Point("you", "Your notice period", "Count it from the day you'd sign.")
     else:
         where = ", ".join(filter(None, [job.location_text, _mode(job.work_mode)]))
-        yield Point("ad", "What the ad says", where)
+        if sides.grounds.unasked:
+            # The place is the one they put down themselves.
+            yield Point("you", "The place you put down", where or "None yet")
+        else:
+            yield Point("ad", "What the ad says", where)
         yield Point("you", "What works for you", "Days at the office, or when you could move.")
 
 

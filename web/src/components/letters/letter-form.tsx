@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { SingleChoiceChips } from "@/components/ui/choice-chips";
 import { Field, Textarea } from "@/components/ui/field";
 import { Problem } from "@/components/ui/problem";
+import { useWithoutAnAd } from "@/components/unasked/without-an-ad";
 import { countOf, nextDay, timeLabel } from "@/lib/agent";
 import type { ApplicationDetail, LetterInput, LetterLength, VoiceName, WrittenTexts } from "@/lib/api/client";
 import { languageName } from "@/lib/languages";
@@ -48,7 +49,8 @@ export function LetterForm({
   // Until they pick one, it's the tone of the letter that's there, or the usual one.
   const usual = letter?.tone && (letter.tone !== "own" || texts.has_own_tone) ? letter.tone : texts.usual_tone;
   const tone = picked ?? usual;
-  const hint = toneHint(texts, tone);
+  const withoutAnAd = useWithoutAnAd();
+  const hint = toneHint(texts, tone, withoutAnAd);
 
   function write(two: boolean) {
     if (starting || left < (two ? 2 : 1)) return;
@@ -65,12 +67,12 @@ export function LetterForm({
       <LetterWishes wishes={wishes} />
       <Field
         id={`${id}-why`}
-        label="Why this job?"
+        label={withoutAnAd ? "Why them?" : "Why this job?"}
         optional
         hint={
           <>
             A sentence or two in your own words. It&apos;s what makes a letter yours, and the draft builds on it. What
-            holds for any job goes under{" "}
+            holds for any {withoutAnAd ? "employer" : "job"} goes under{" "}
             <Link href="/profile#stories" className="font-medium text-accent-text underline-offset-4 hover:underline">
               More about you
             </Link>
@@ -156,8 +158,8 @@ export function LetterForm({
         {left ? (
           <>
             {language && language !== "en" ? `The ad is in ${languageName(language)}. The draft will be in English. ` : ""}A
-            model writes it from the ad and your profile, without your name or your contact details. Every sentence is
-            checked before you see it. Two drafts begin differently and count as two letters.{" "}
+            model writes it from {withoutAnAd ? "what's known about them" : "the ad"} and your profile, without your name
+            or your contact details. Every sentence is checked before you see it. Two drafts begin differently and count as two letters.{" "}
             <span className="demo:hidden">You have {countOf(left, "letter")} left today.</span>
           </>
         ) : (

@@ -40,6 +40,7 @@ from landswell.api import (
     searches,
     sheets,
     texts,
+    unasked,
     writing,
 )
 from landswell.core.auth import left_meanwhile
@@ -104,6 +105,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(documents.router)
     app.include_router(attachments.router)
     app.include_router(sheets.router)
+    app.include_router(unasked.router)
     app.include_router(adding.router)
     app.include_router(jobs.router)
     app.include_router(companies.router)

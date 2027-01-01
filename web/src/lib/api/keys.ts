@@ -45,6 +45,8 @@ export const applicationsKey = ["applications"] as const;
 /** Under the board's, because whatever changes there can settle one. */
 export const nudgesKey = [...applicationsKey, "nudges"] as const;
 export const applicationPagesKey = ["application"] as const;
+/** What an open application can be about, those the person looks for first. */
+export const kindsOfWorkKey = [...jobsKey, "kinds-of-work"] as const;
 export const applicationKey = (id: string) => [...applicationPagesKey, id] as const;
 /** What's known about single employers. */
 export const employersKey = ["employer"] as const;

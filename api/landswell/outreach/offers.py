@@ -47,10 +47,18 @@ class Offer:
 def offers(now: Situation, people: Sequence[Person], there: Sequence[Earlier]) -> list[Offer]:
     """Those with a reason come first."""
     found = [
-        Offer(purpose, _why(purpose, now, people, there), to_whom(purpose, people))
+        Offer(purpose, _why(purpose, now, people, there), _to_whom(purpose, now, people))
         for purpose in _AT[now.stage]
+        # Whoever got an open application has it from the person already.
+        if not (now.unasked and purpose == "note")
     ]
     return sorted(found, key=lambda each: each.why is None)
+
+
+def _to_whom(purpose: Purpose, now: Situation, people: Sequence[Person]) -> Person | None:
+    """An open application goes to somebody, when there's no address for it."""
+    to = to_whom(purpose, people)
+    return to or (to_whom("question", people) if now.unasked else None)
 
 
 def to_whom(purpose: Purpose, people: Sequence[Person]) -> Person | None:
@@ -100,6 +108,8 @@ def _reasons(
     match purpose:
         case "question" if now.stage == "saved" and asked:
             yield f"The ad names {asked.name} for questions."
+        case "application" if now.unasked:
+            yield "Nobody has advertised this, so there's no form. It goes to a person."
         case "application" if to := to_whom(purpose, people):
             yield f"The ad wants applications sent to {to.email}."
         case "note" if asked and applied is not None and applied <= NOTE_WITHIN and now.applied_on:

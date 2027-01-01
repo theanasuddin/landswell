@@ -19,6 +19,7 @@ import type { Application, ApplicationInput } from "@/lib/api/client";
 import { messageOf } from "@/lib/api/errors";
 import { STAGE_LABELS, STAGES, whereLabel, type Stage } from "@/lib/applications";
 import { cn } from "@/lib/cn";
+import { openApplicationHref } from "@/lib/unasked";
 
 import { ApplicationsTable } from "./applications-table";
 import { Board, type Move } from "./board";
@@ -161,8 +162,11 @@ export function ApplicationsView() {
         title="Applications"
         description="Every job you're working on, from saved to offer."
         action={
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {applications.length ? <ViewSwitch view={view} onChange={(next) => show("view", next)} /> : null}
+            <ButtonLink href={openApplicationHref()} variant="ghost" size="sm" className="max-md:order-last">
+              Open application
+            </ButtonLink>
             <ButtonLink href={addJobHref({ toBoard: true })} variant="secondary" size="sm">
               <Plus aria-hidden="true" />
               Add a job
@@ -191,7 +195,14 @@ export function ApplicationsView() {
             <Link href="/agent" className="font-medium text-accent-text underline-offset-4 hover:underline">
               ask the agent
             </Link>{" "}
-            for a shortlist, or add a job you found somewhere else.
+            for a shortlist, add a job you found somewhere else, or write an{" "}
+            <Link
+              href={openApplicationHref()}
+              className="font-medium text-accent-text underline-offset-4 hover:underline"
+            >
+              open application
+            </Link>{" "}
+            to an employer without a job for you.
           </p>
         </EmptyState>
       ) : (

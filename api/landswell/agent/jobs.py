@@ -6,7 +6,7 @@ columns saves a lot. The person sees the same jobs as cards.
 
 import re
 from collections import Counter
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
@@ -33,7 +33,7 @@ from landswell.jobs.search import (
 from landswell.jobs.visible import listed_for
 from landswell.matching.evidence import Answer, Evidence
 from landswell.matching.person import Person, Places, places_of
-from landswell.matching.related import unmet
+from landswell.matching.related import is_known, unmet
 from landswell.matching.score import POSSIBLE, STRONG, Fit, place_reason
 from landswell.matching.service import AD_COLUMNS, ad_from
 from landswell.matching.words import Strength, limit_label, points_of, strength
@@ -441,6 +441,14 @@ async def read_jobs(session: AsyncSession, viewer: Viewer, ids: Iterable[int]) -
 def describe(row: JobRow, viewer: Viewer, parts: ProfileParts) -> str:
     """What an ad asks for, and what the profile has for it."""
     job, found = row.job, row.found
+    if job.unasked:
+        return "\n".join(
+            [
+                f"#{job.id} {job.title} at {job.company_name}. This is an open application of "
+                "theirs: the employer hasn't advertised a job.",
+                *_asked_elsewhere(job, viewer),
+            ]
+        )
     lines = [
         f"#{job.id} {job.title} at {job.company_name}. {place_label(job)}. {listed_label(job)}"
         + (" It has closed since." if job.closed_at else "")
@@ -476,6 +484,18 @@ def describe(row: JobRow, viewer: Viewer, parts: ProfileParts) -> str:
     if work := work_of(job, DUTIES):
         lines.append("The work: " + "; ".join(_short(text, 120).rstrip(".") for text in work))
     return "\n".join(lines)
+
+
+def _asked_elsewhere(job: Job, viewer: Viewer) -> Iterator[str]:
+    """What jobs like an open application ask for, with what the person has of it."""
+    known, said = catalog().skills, job.unasked or {}
+    named = [slug for slug in [*said["must"], *said["nice"]] if slug in known]
+    if named:
+        whose = "Their own ads for such work" if said["by"] == "them" else "Jobs like it"
+        have = [known[slug].name for slug in named if is_known(slug, viewer.skills)]
+        lack = [known[slug].name for slug in named if not is_known(slug, viewer.skills)]
+        yield f"{whose} ask for: {', '.join([*have, *lack])}."
+        yield f"They know {', '.join(have) or 'none of it'}."
 
 
 def work_of(job: Job, most: int) -> list[str]:

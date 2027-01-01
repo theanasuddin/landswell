@@ -98,6 +98,7 @@ async def embed_ads(
                 Job.closed_at.is_(None),
                 Job.reader_version == READER_VERSION,
                 for_models(),
+                Job.unasked.is_(None),
                 or_(JobVector.job_id.is_(None), JobVector.made_at < JobRequirements.read_at),
             )
             .order_by(Job.listed_at.desc(), Job.id.desc())

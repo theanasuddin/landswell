@@ -5,6 +5,7 @@ import { useId } from "react";
 
 import { Card, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useWithoutAnAd } from "@/components/unasked/without-an-ad";
 import type { ApplicationDetail } from "@/lib/api/client";
 import { useEmployer } from "@/lib/api/employers";
 import { bestNotes, troubleOf } from "@/lib/known-employers";
@@ -16,6 +17,7 @@ const MOST = 3;
 /** Beside an application: the gist of what's known about the employer, and the way to the rest. */
 export function EmployerCard({ company: { key, name } }: { company: ApplicationDetail["job"]["company"] }) {
   const titleId = useId();
+  const withoutAnAd = useWithoutAnAd();
   const { data: known, error } = useEmployer(key);
   if (error) return null;
   if (!known) return <Skeleton className="h-44 rounded-xl" />;
@@ -44,7 +46,7 @@ export function EmployerCard({ company: { key, name } }: { company: ApplicationD
               ? "An agent is reading up on them right now."
               : known.own_words
                 ? "You wrote down what you know about them."
-                : "Nothing is known about them yet, apart from the ad. Letters get better when there is."}
+                : `Nothing is known about them yet${withoutAnAd ? "" : ", apart from the ad"}. Letters get better when there is.`}
           </p>
         )}
         <EmployerLink

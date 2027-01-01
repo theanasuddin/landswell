@@ -125,6 +125,11 @@ class Grounds:
     entries: tuple[Entry, ...] = ()
     years: float = 0.0
     company: str = ""
+    # Nobody has advertised anything when it's an open application. `wanted` is what jobs of this
+    # kind ask for then. It decides which work comes first. No model gets to see it, and it backs
+    # up no sentence, because this employer never said so.
+    unasked: bool = False
+    wanted: tuple[Line, ...] = ()
 
     def with_own_words(self, said: str | None) -> Self:
         """What the person says about this job counts for both sides."""
@@ -739,13 +744,20 @@ def _of_employer(text: str, grounds: Grounds, found: _Found) -> None:
     if (best := _AT_THE_TOP.search(text)) and not any(
         _AT_THE_TOP.search(line.text) for line in theirs
     ):
-        says = (
-            "Neither the ad nor a note about them says" if grounds.known else "The ad doesn't say"
-        )
+        if grounds.unasked:
+            says = "No note about them says" if grounds.known else "Nothing we know of says"
+        elif grounds.known:
+            says = "Neither the ad nor a note about them says"
+        else:
+            says = "The ad doesn't say"
         found.doubts.append(f"{says} this (\u201c{best[0]}\u201d).")
     elif missing := _as_written(unfounded, _miscounted(text, theirs, A_FEW), text):
-        known = "Neither the ad nor a note mentions"
-        says = known if grounds.known else "The ad doesn't mention"
+        if grounds.unasked:
+            says = "No note about them mentions" if grounds.known else "Nothing we know of mentions"
+        elif grounds.known:
+            says = "Neither the ad nor a note mentions"
+        else:
+            says = "The ad doesn't mention"
         found.doubts.append(f"{says} {_list(missing)}.")
     found.ad += basis.lines
 
@@ -785,6 +797,9 @@ def _is_about_both(text: str, side: Side, grounds: Grounds) -> bool:
 
 
 def _nothing_mentions(grounds: Grounds) -> str:
+    if grounds.unasked:
+        notes = "Neither a note about them nor your profile mentions"
+        return notes if grounds.known else "Your profile doesn't mention"
     notes = ", a note about them" if grounds.known else ""
     return f"Neither the ad{notes} nor your profile mentions"
 

@@ -11,6 +11,7 @@ import { ConfirmDialog } from "@/components/ui/dialog";
 import { Problem } from "@/components/ui/problem";
 import { BottomNote, UndoNote } from "@/components/ui/undo-note";
 import { useUndoable } from "@/components/ui/use-undoable";
+import { useWithoutAnAd } from "@/components/unasked/without-an-ad";
 import { countOf } from "@/lib/agent";
 import type { SentenceDecision, WrittenText } from "@/lib/api/client";
 import { messageOf } from "@/lib/api/errors";
@@ -78,6 +79,7 @@ export function TextView({
   children?: ReactNode;
 }) {
   const panelId = useId();
+  const withoutAnAd = useWithoutAnAd();
   const actions = useText(applicationId, text.id);
   const isLetter = text.kind === "letter";
   const isEmail = text.kind === "email";
@@ -221,7 +223,7 @@ export function TextView({
           {toSettle ? (
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
               <p role="status" className="text-sm text-fg">
-                {openLabel(text)}
+                {openLabel(text, withoutAnAd)}
               </p>
               <Button size="sm" variant="secondary" onClick={() => setOpen(nextOpen(sentences))}>
                 {toSettle === 1 ? "Look at it" : "Go through them"}
@@ -230,7 +232,8 @@ export function TextView({
           ) : text.approved_at || text.only_you ? null : text.checked ? (
             <p role="status" className="flex items-start gap-1.5 text-sm text-fg-muted">
               <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
-              Every sentence rests on the ad, your profile or your word. Click one to see on what.
+              Every sentence rests on {withoutAnAd ? "what's known about them" : "the ad"}, your profile or your word.
+              Click one to see on what.
             </p>
           ) : (
             <p role="status" className="text-sm text-fg-muted">
