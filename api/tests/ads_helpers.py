@@ -1,7 +1,7 @@
 """Ads and pages for the tests that read ads from anywhere. The employers and people are made up."""
 
 import json
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from landswell.ads.look import Look, ad_on_page
@@ -29,6 +29,10 @@ the office.</p>
 <p>Send your application by 17 January 2027. Questions? Call Neea Turunen, Engineering Manager, tel.
 +358 40 123 4567.</p>
 """
+# The same for tests that go through the API, which knows what day it is.
+OPEN_UNTIL = date.today() + timedelta(days=24)
+IN_WORDS = f"{OPEN_UNTIL.day} {OPEN_UNTIL:%B} {OPEN_UNTIL.year}"
+OPEN_AD = AD.replace("17 January 2027", IN_WORDS)
 COMPANY = "Kaarnavene Labs"
 TITLE = "Backend Developer"
 
@@ -83,6 +87,14 @@ def data(**more: Any) -> str:
     } | more
     job = {key: value for key, value in job.items() if value is not None}
     return script(job)
+
+
+def open_data(**more: Any) -> str:
+    days = {
+        "datePosted": (OPEN_UNTIL - timedelta(days=36)).isoformat(),
+        "validThrough": f"{OPEN_UNTIL + timedelta(days=14)}T23:59",
+    }
+    return data(**{"description": OPEN_AD, **days, **more})
 
 
 def script(content: object) -> str:

@@ -138,5 +138,6 @@ of the evals now.
   led to the plan, and the three after that to the rules about gaps that aren't in it and about saying
   "you". The first letter recorded for the demo led to those about guesses, months and made-up lives, and
   the second to the one about "ours". I also read the plans for 700 real ads and four made-up people.
-- `POST /internal/check-letter` has the real models write a letter for a made-up person. Run it after
+- `POST /internal/check-letter` has the real models write a letter for a made-up person, or with
+  `application_id` for an application of whoever runs the app. It saves nothing. Run it after
   every change to the prompts or the models (section 10 of `docs/deploy.md`).

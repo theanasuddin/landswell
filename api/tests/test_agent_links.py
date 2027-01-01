@@ -3,7 +3,7 @@
 import json
 import uuid
 from collections.abc import Callable, Iterator
-from datetime import date
+from datetime import timedelta
 from typing import Any
 
 import pytest
@@ -22,7 +22,9 @@ from landswell.core import outside
 from landswell.core.config import Settings
 from landswell.db.models import AgentStep, Application, DailyUsage, Job
 from landswell.db.usage import DAILY_LIMITS
-from tests.ads_helpers import AD, COMPANY, TITLE, URL, data, page
+from tests.ads_helpers import COMPANY, IN_WORDS, OPEN_UNTIL, TITLE, URL, page
+from tests.ads_helpers import OPEN_AD as AD
+from tests.ads_helpers import open_data as data
 from tests.agent_helpers import FERRIES, Opening, calls, desk_of, says, set_up
 from tests.cv_helpers import GROQ, model_reply
 from tests.web_helpers import Site, Sites
@@ -105,7 +107,7 @@ async def test_a_link_becomes_a_job_after_a_yes(desk: Desk) -> None:
         "location": "Tampere, Finland",
         "work_mode": "hybrid",
         "employment_type": "full_time",
-        "closes_on": "2027-01-17",
+        "closes_on": str(OPEN_UNTIL),
         "salary": "€4,500 to €5,800 a month",
         "url": URL,
         "save": False,
@@ -155,7 +157,7 @@ async def test_added_and_saved_with_one_yes(desk: Desk) -> None:
     assert (kept.job_id, kept.stage) == (step.jobs[0], "saved")
     # The year is only there when it's another one.
     [stands] = desk.stands.values()
-    assert stands.startswith("saved today, applications close on 17 January")
+    assert stands.startswith(f"saved today, applications close on {OPEN_UNTIL.day} {OPEN_UNTIL:%B}")
     answer = await check_answer(desk, f"I saved {TITLE} at {COMPANY} for you.", GOAL)
     assert answer.text == f"I saved {TITLE} at {COMPANY} for you."
 
@@ -257,7 +259,7 @@ async def test_a_job_that_is_here_already_needs_no_yes(
         (page("<h1>About us</h1><p>We make software for harbours in Finland.</p>" * 9), "done",
          "Opened jobs.example.fi", "We don't see a job ad on this page of jobs.example.fi.",
          "paste the ad's text"),
-        (page(FACTS + AD, head=data(validThrough="2026-12-01")).replace("17 January 2027", "soon"),
+        (page(FACTS + AD, head=data(validThrough="2026-12-01")).replace(IN_WORDS, "soon"),
          "done", "Opened jobs.example.fi", f"{TITLE} at {COMPANY} isn't open any more.",
          "others like it"),
         (page(f"<h1>{TITLE}</h1>{AD.replace(COMPANY, 'We')}"), "done", "Opened jobs.example.fi",
@@ -378,6 +380,6 @@ async def test_the_day_in_an_ad_is_a_day_again(desk: Desk) -> None:
     step = desk.steps.of_call("c1")
     assert step is not None and step.proposal is not None
     ad = links._ADS.validate_python(json.loads(json.dumps(step.proposal["ad"])))
-    assert (ad.closes_on, ad.published_on) == (date(2027, 1, 17), date(2026, 12, 10))
+    assert (ad.closes_on, ad.published_on) == (OPEN_UNTIL, OPEN_UNTIL - timedelta(days=36))
     assert ad.salary is not None and ad.salary.low == 4_500
     assert ad.contacts[0].name == "Neea Turunen"

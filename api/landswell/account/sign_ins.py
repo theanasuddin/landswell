@@ -22,6 +22,14 @@ async def is_known(session: AsyncSession, user_id: uuid.UUID) -> bool:
     return bool(await session.scalar(known, {"user_id": user_id}))
 
 
+async def has_address(session: AsyncSession, user_id: uuid.UUID, email: str | None) -> bool:
+    """Whether this is the account with that email address."""
+    if not email or not await session.scalar(_THERE):
+        return False
+    theirs = text("select email = lower(:email) from auth.users where id = :user_id")
+    return bool(await session.scalar(theirs, {"user_id": user_id, "email": email}))
+
+
 def deleted() -> ApiError:
     return ApiError(401, "account_deleted", "This account has been deleted.")
 

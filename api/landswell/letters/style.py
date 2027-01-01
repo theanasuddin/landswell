@@ -393,7 +393,10 @@ def says_the_name(company: str) -> Habit:
 
 
 def says_ours(word: str, instead: str) -> Habit:
-    say = f"That's how the ad says it. You're writing to them, so it's \u201c{instead}\u201d."
+    say = (
+        "Only someone who works there says this. "
+        f"You're writing to them, so it's \u201c{instead}\u201d."
+    )
     return Habit(_quoted(word), say)
 
 

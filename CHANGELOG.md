@@ -55,6 +55,8 @@ Better:
 - An ad that says everything in Finnish and then in English counts as one in English. Before, it asked for
   everything twice and seemed to need Finnish.
 - Landswell sees which documents an ad asks for when they stand in a list, and how many pages each may have.
+- A sentence that gets shortened ends where a thought ends, and a letter's question to the employer no
+  longer sounds as if you worked there already.
 - The list of models says when there's no credit in your OpenRouter account yet, so that only the free ones
   answer.
 - Corrections that go in with one press can be undone.

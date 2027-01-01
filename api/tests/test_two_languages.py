@@ -1,5 +1,6 @@
 """Ads that say everything twice: only one of their versions counts."""
 
+from datetime import date
 from typing import Any
 
 import httpx
@@ -10,7 +11,7 @@ from sqlalchemy import select, update
 from landswell.attachments.asked import asked_in
 from landswell.db.models import Job, JobRequirements
 from landswell.jobs.ingest import ingest_board
-from landswell.jobs.reading import read_ads
+from landswell.jobs.reading import facts_in_ad, read_ads
 from landswell.reading.blocks import parse_blocks
 from landswell.reading.one_language import language_of, one_version, title_of
 from landswell.reading.requirements import read_requirements
@@ -105,6 +106,15 @@ def test_nothing_is_asked_for_twice() -> None:
 def test_half_of_the_title_is_enough(title: str, said: str) -> None:
     ad = one_version(FINNISH + ENGLISH + "<p>A researcher works with every engineer.</p>")
     assert title_of(title, ad) == said
+
+
+def test_the_last_day_in_the_words_that_count() -> None:
+    closing, _, _ = facts_in_ad(FINNISH + ENGLISH, date(2027, 1, 1), ["FI"])
+    assert closing and closing.text == "The application deadline is 31 January 2027 at 23:59."
+    # Only one half may have it.
+    without = ENGLISH[: ENGLISH.index("<p>The application deadline")]
+    closing, _, _ = facts_in_ad(FINNISH + without, date(2027, 1, 1), ["FI"])
+    assert closing and closing.on == date(2027, 1, 31)
 
 
 def test_two_jobs_in_one_title() -> None:

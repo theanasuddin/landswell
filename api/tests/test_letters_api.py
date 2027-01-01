@@ -5,14 +5,14 @@ import io
 import json
 import uuid
 import zipfile
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
 from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
 import respx
 from fastapi import FastAPI
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, select, text, update
 
 from landswell.db.models import (
     ApplicationText,
@@ -691,3 +691,43 @@ async def test_checking_a_letter(
     # The made-up person is gone.
     async with app.state.sessionmaker() as session:
         assert await session.scalar(select(func.count()).select_from(Profile)) == 1
+
+
+@pytest.fixture
+async def owner(app: FastAPI, user_id: uuid.UUID, db: None) -> AsyncIterator[None]:
+    """Supabase's own table, with the one who runs the app in it."""
+    async with app.state.engine.begin() as connection:
+        await connection.execute(text("create schema auth"))
+        await connection.execute(text("create table auth.users (id uuid, email text)"))
+        row = {"id": user_id, "email": "owner@landswell.example"}
+        await connection.execute(text("insert into auth.users values (:id, :email)"), row)
+    yield
+    async with app.state.engine.begin() as connection:
+        await connection.execute(text("drop schema auth cascade"))
+
+
+@pytest.mark.usefixtures("owner")
+async def test_trying_a_letter_for_an_application_of_ones_own(
+    letters: Letters, client: httpx.AsyncClient, app: FastAPI, models: respx.Route
+) -> None:
+    async with app.state.sessionmaker() as session:
+        secret = await session.scalar(
+            select(InternalSetting.value).where(InternalSetting.key == "tick_secret")
+        )
+    models.mock(return_value=GOOD_DRAFT)
+
+    async def tried(owner: str) -> httpx.Response:
+        app.state.settings = app.state.settings.model_copy(update={"owner_email": owner})
+        return await client.post(
+            "/internal/check-letter",
+            json={"application_id": letters.application, "length": "short"},
+            headers={"X-Tick-Secret": secret or ""},
+        )
+
+    # Nobody else's, whoever asks.
+    assert (await tried("someone@landswell.example")).status_code == 404
+    found = (await tried("Owner@landswell.example")).json()
+    assert found["body"] == LETTER and found["job"] == "Data Engineer, Acme"
+    async with app.state.sessionmaker() as session:
+        for table in (ApplicationText, DailyUsage):
+            assert await session.scalar(select(func.count()).select_from(table)) == 0

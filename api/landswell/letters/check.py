@@ -1,17 +1,21 @@
 """Do letters and answers come out well with the models as they are today?
 
 POST /internal/check-letter has one written for a made-up person, to a job that's really open,
-and shows what the checks made of the first draft and of the last one.
+and shows what the checks made of the first draft and of the last one. Whoever runs the app can
+also have it written for an application of their own. That changes nothing in their account.
 """
 
 import time
-from collections.abc import Sequence
+import uuid
+from collections.abc import AsyncIterator, Sequence
+from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from sqlalchemy import any_, literal, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from landswell.account.sign_ins import has_address
 from landswell.core.config import Settings
 from landswell.db.models import Application, Job, JobRequirements
 from landswell.demo import DEMO_PERSON
@@ -60,11 +64,40 @@ async def an_ad(sessions: async_sessionmaker[AsyncSession], job_id: int | None) 
         return await session.scalar(ads)
 
 
+@dataclass(frozen=True)
+class _Case:
+    session: AsyncSession
+    application: Application
+    # None for the one who runs the app. Their own letters are told apart that way.
+    made_up: uuid.UUID | None
+
+
+@asynccontextmanager
+async def _case(
+    sessions: async_sessionmaker[AsyncSession],
+    settings: Settings,
+    job_id: int | None,
+    application_id: uuid.UUID | None,
+) -> AsyncIterator[_Case | None]:
+    """Who writes to whom. None when there's nothing like that."""
+    if application_id is not None:
+        async with sessions() as session:
+            own = await session.get(Application, application_id)
+            is_theirs = own and await has_address(session, own.user_id, settings.owner_email)
+            yield _Case(session, own, made_up=None) if own and is_theirs else None
+    elif (job := await an_ad(sessions, job_id)) is None:
+        yield None
+    else:
+        async with made_up_person(sessions) as user_id, sessions() as session:
+            yield _Case(session, Application(user_id=user_id, job_id=job.id), made_up=user_id)
+
+
 async def check_letter(
     sessions: async_sessionmaker[AsyncSession],
     settings: Settings,
     *,
     job_id: int | None = None,
+    application_id: uuid.UUID | None = None,
     length: Length = "usual",
     own_words: str | None = None,
     question: str | None = None,
@@ -80,15 +113,16 @@ async def check_letter(
     only model to write the draft, `effort` how long it thinks, and `system` other instructions
     for a letter. None for the usual ones, and for the newest ad that asks for Python. `samples`
     are texts of the person whose way of writing is "own"."""
-    if (job := await an_ad(sessions, job_id)) is None:
-        return None
-    check = LetterCheck(f"{job.title}, {job.company_name}")
-    async with made_up_person(sessions) as user_id, sessions() as session:
-        application = Application(user_id=user_id, job_id=job.id)
-        sides = await read_both_sides(session, application)
+    async with _case(sessions, settings, job_id, application_id) as case:
+        if case is None:
+            return None
+        session, user_id = case.session, case.made_up
+        sides = await read_both_sides(session, case.application)
+        check = LetterCheck(f"{sides.job.title}, {sides.job.company_name}")
         grounds = sides.grounds.with_own_words(own_words)
         routes: Routes = {**ROUTES, "write_text": only("write_text", model, effort)}
         voice = Writing(samples=tuple(samples)).voice(tone)
+        name = SAMPLE_NAME if user_id else sides.profile.full_name or ""
         writer = Writer(
             session, settings, grounds, user_id=user_id, voice=voice, routes=routes, system=system
         )
@@ -97,7 +131,7 @@ async def check_letter(
             if question:
                 written = await writer.answer(question, max_chars=max_chars)
             else:
-                written = await writer.letter(SAMPLE_NAME, length=length, opens=opens)
+                written = await writer.letter(name, length=length, opens=opens)
         except NoModelAvailable:
             pass
         else:
@@ -116,7 +150,8 @@ async def check_letter(
         check.steps = [
             {key: value for key, value in asdict(step).items() if value} for step in writer.steps
         ]
-        calls = await calls_of(sessions, user_id)
-        check.tokens = sum(call.input_tokens + call.output_tokens for call in calls)
-        check.unanswered = unanswered(calls)
+        if user_id:
+            calls = await calls_of(sessions, user_id)
+            check.tokens = sum(call.input_tokens + call.output_tokens for call in calls)
+            check.unanswered = unanswered(calls)
     return check

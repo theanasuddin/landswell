@@ -4,6 +4,7 @@ They need the secret in internal_settings, and they're left out of the public AP
 """
 
 import hmac
+import uuid
 from dataclasses import asdict
 from typing import Annotated, Any
 
@@ -103,6 +104,7 @@ async def check_the_picks(
 async def check_a_letter(
     request: Request,
     job_id: Annotated[int | None, Body()] = None,
+    application_id: Annotated[uuid.UUID | None, Body()] = None,
     length: Annotated[Length, Body()] = "usual",
     own_words: Annotated[str | None, Body()] = None,
     question: Annotated[str | None, Body()] = None,
@@ -116,12 +118,13 @@ async def check_a_letter(
 ) -> dict[str, Any]:
     """Have a letter written for a made-up person, or an answer to a question in a form, and
     show what the checks make of it. `system` tries other instructions, and `samples` are texts
-    for the tone "own"."""
+    for the tone "own". `application_id` is for whoever runs the app, and only for an application
+    of their own."""
     state = request.app.state
     found = await check_letter(
-        state.sessionmaker, state.settings, job_id=job_id, length=length, own_words=own_words,
-        question=question, max_chars=max_chars, model=model, effort=effort, system=system,
-        tone=tone, opens=opens, samples=samples,
+        state.sessionmaker, state.settings, job_id=job_id, application_id=application_id,
+        length=length, own_words=own_words, question=question, max_chars=max_chars, model=model,
+        effort=effort, system=system, tone=tone, opens=opens, samples=samples,
     )  # fmt: skip
     if found is None:
         raise ApiError(404, "not_found", "There's no ad like that.")

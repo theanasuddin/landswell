@@ -193,7 +193,17 @@ def _complete(ad: FoundAd, facts: Facts, today: date) -> None:
         ad.title = title
     # Many sites tell search engines a day that nobody has set, so the ad's own words go first.
     listed = ad.published_on or today
-    closing = read_closing(blocks, listed) or read_closing(blocks, listed - _LATELY)
+    closing = next(
+        filter(
+            None,
+            (
+                read_closing(lines, day)
+                for day in (listed, listed - _LATELY)
+                for lines in (version.blocks, blocks)
+            ),
+        ),
+        None,
+    )
     if closing:
         ad.closes_on, ad.closing_text = closing.on, closing.text
     elif day := closing_day(said.get("closes_on", ""), listed):
@@ -207,9 +217,10 @@ def _complete(ad: FoundAd, facts: Facts, today: date) -> None:
             employment_type=employment_type_from(ad.title)
             or employment_type_from(said.get("employment_type"))
             or employment_type_in(words),
-            salary=read_salary(blocks, where.countries)
+            salary=read_salary(version.blocks, where.countries)
+            or read_salary(blocks, where.countries)
             or salary_from(said.get("salary", ""), where.countries),
-            contacts=read_people(blocks),
+            contacts=read_people(version.blocks) or read_people(blocks),
             language=version.language,
         )
     )

@@ -783,6 +783,27 @@ def test_ours_in_an_ad_is_yours_in_a_letter(sentence: str, ours: str | None) -> 
     assert (theirs[ours] in said and speaks_as_them(said, ad) is None) if ours else said == sentence
 
 
+@pytest.mark.parametrize(
+    ("asked", "better"),
+    [
+        ("Which of those systems talks to us first?", "Which of those systems talks to you first?"),
+        (
+            "My first question is which of them talks the hardest to ours.",
+            "My first question is which of them talks the hardest to yours.",
+        ),
+        ("I'd first ask which of our pages is slow.", "I'd first ask which of your pages is slow."),
+        # About their own work, and about both of them.
+        ("Do your releases take as long as ours did?", None),
+        ("At Havu our releases took an hour, so I'd ask how long that takes here.", None),
+        ("Could we talk about it in May?", None),
+        ("It took us a month.", None),
+    ],
+)
+def test_nobody_asks_as_one_of_them(asked: str, better: str | None) -> None:
+    assert said_to_them(asked, []) == (better or asked)
+    assert (speaks_as_them(asked, []) is not None) == (better is not None)
+
+
 def test_a_letter_that_says_ours_gets_a_mark() -> None:
     known = grounds()
     ad = (*AD, Line("Connect the banks' own systems to ours", "The work"))
@@ -790,7 +811,7 @@ def test_a_letter_that_says_ours_gets_a_mark() -> None:
     [found] = review(said, replace(known, ad=ad, whole_ad=ad)).sentences
     assert found.doubts == ()
     assert [str(habit) for habit in found.habits] == [
-        "\u201cours\u201d: That's how the ad says it. You're writing to them, so it's "
+        "\u201cours\u201d: Only someone who works there says this. You're writing to them, so it's "
         "\u201cyours\u201d."
     ]
 

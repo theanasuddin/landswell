@@ -160,6 +160,18 @@ _WORD = re.compile(r"[^\W_]+(?:'[^\W_]+)?")
 # As many words in a row, that one included, as an ad and a letter don't share by accident: in
 # what someone would like to do, and in what they say of their own work. Few ads have "ours".
 IN_A_WISH, IN_A_CLAIM, WITH_OURS = 4, 6, 3
+# A question to the reader. One person writes the letter, so "which of them talks to us first?"
+# is asked by someone who works there already.
+_ASKS = re.compile(
+    r"\?\W*$|\bmy (?:\w+ )?questions?\b|\bi(?:'d| would)(?: \w+){0,3} ask\b|\band ask\b",
+    re.IGNORECASE,
+)
+_AS_ONE_OF_THEM = re.compile(r"\b(?:us|ours?)\b", re.IGNORECASE)
+# "Do your deployments take as long as ours?" and "how we did it at Havu" are about their own.
+_OUR_OWN = re.compile(
+    r"\byou(?:rs?)?\b.*\bours?\b|\bours?\b.*\byou(?:rs?)?\b|\b(?:let|tell|show) us\b", re.IGNORECASE
+)
+_AT_A_PLACE = re.compile(r"\b(?:[Aa]t|[Ff]or|[Ww]ith) [A-Z]")
 
 
 def speaks_as_them(
@@ -185,6 +197,9 @@ def _their_ours(sentence: str, ad: Iterable[str], own: Iterable[str]) -> re.Matc
     words = list(_WORD.finditer(plain))
     if _OURS.keys().isdisjoint(word[0].lower() for word in words):
         return None
+    asks = _ASKS.search(plain) and not _OUR_OWN.search(plain) and not _AT_A_PLACE.search(plain)
+    if asks and (found := _AS_ONE_OF_THEM.search(plain)):
+        return found
     stems = [in_stems(word[0]) for word in words]
     theirs, mine = ([f" {in_stems(line)} " for line in lines] for lines in (ad, own))
     would = _WISH.search(plain) is not None

@@ -43,6 +43,8 @@ def test_the_end_goes_first(sentence: str, left: str) -> None:
         # "And they went" isn't a thought, and neither is half of one.
         ("I moved the reports to Power BI, and they went out on time.", "and they went."),
         ("The run stops, and when a number looks wrong, I get a message.", "looks wrong."),
+        ("Your shops run on it, and on a Friday in July all of them are busy.", "in July."),
+        ("Your shops run on it, and on a busy Friday in July they need it.", "a busy Friday."),
     ],
 )
 def test_what_belongs_together_stays_together(sentence: str, never: str) -> None:

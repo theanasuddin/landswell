@@ -22,7 +22,9 @@ from landswell.jobs import employers
 from landswell.jobs.finding import link_in
 from landswell.jobs.reading import read_ads
 from landswell.sources.text import html_to_text
-from tests.ads_helpers import AD, COMPANY, TITLE, URL, data, page
+from tests.ads_helpers import COMPANY, IN_WORDS, OPEN_UNTIL, TITLE, URL, page
+from tests.ads_helpers import OPEN_AD as AD
+from tests.ads_helpers import open_data as data
 from tests.conftest import TokenFactory, auth
 from tests.cv_helpers import CLOUDFLARE, GROQ, model_reply
 from tests.files_helpers import JPEG, PNG, printed, scan_of, web_archive
@@ -131,8 +133,8 @@ async def test_a_job_from_a_link(mira: Person, web: Sites) -> None:
     ad = looked["ad"]
     assert (looked["job"], looked["url"], looked["why"], looked["jobs"]) == (None, URL, None, [])
     assert (ad["title"], ad["company"], ad["location"]) == (TITLE, COMPANY, "Tampere, Finland")
-    assert (ad["work_mode"], ad["closes_on"], ad["closed"]) == ("hybrid", "2027-01-17", False)
-    assert ad["closing_text"] == "Send your application by 17 January 2027."
+    assert (ad["work_mode"], ad["closes_on"], ad["closed"]) == ("hybrid", str(OPEN_UNTIL), False)
+    assert ad["closing_text"] == f"Send your application by {IN_WORDS}."
     assert ad["salary"] == "€4,500 to €5,800 a month"
     assert ad["salary_text"].startswith("The salary is €4,500")
     neea = {
@@ -147,7 +149,7 @@ async def test_a_job_from_a_link(mira: Person, web: Sites) -> None:
     assert job["mine"] and job["url"] == URL
     assert job["company"] == {"id": None, "slug": None, "name": COMPANY, "website": None}
     assert (job["title"], job["countries"], job["cities"]) == (TITLE, ["FI"], ["Tampere"])
-    assert (job["salary"], job["closes_on"]) == ("€4,500 to €5,800 a month", "2027-01-17")
+    assert (job["salary"], job["closes_on"]) == ("€4,500 to €5,800 a month", str(OPEN_UNTIL))
     assert job["closing_text"] == ad["closing_text"] and job["salary_text"] == ad["salary_text"]
     assert job["contacts"] == [neea]
     assert "At least three years" in job["requirements"]["must"][0]["text"]
@@ -256,7 +258,7 @@ async def test_a_list_that_has_the_whole_ads(mira: Person, web: Sites) -> None:
     ad = looked["ad"]
     assert (ad["title"], ad["company"], ad["location"]) == (TITLE, COMPANY, "Tampere, Finland")
     # The other cards on the page say nothing about this job.
-    assert (ad["employment_type"], ad["closes_on"]) == ("full_time", "2027-01-17")
+    assert (ad["employment_type"], ad["closes_on"]) == ("full_time", str(OPEN_UNTIL))
     assert ad["salary"].startswith("€4,500")
     # A list that's gone, or that never had this job, changes nothing.
     for elsewhere in ("https://jobs.example.fi/nothing", URL):

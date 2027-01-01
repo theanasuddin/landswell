@@ -23,7 +23,7 @@ from landswell.jobs.visible import for_models
 from landswell.llm.router import NoModelAvailable, ask
 from landswell.reading.blocks import parse_blocks
 from landswell.reading.closing import Closing, read_closing
-from landswell.reading.one_language import OneLanguage, one_version, title_of
+from landswell.reading.one_language import OneLanguage, in_one_language, one_version, title_of
 from landswell.reading.people import Contact, read_people
 from landswell.reading.requirements import READER_VERSION, read_requirements
 from landswell.reading.salary import Salary, read_salary
@@ -117,7 +117,13 @@ def facts_in_ad(
 ) -> tuple[Closing | None, Salary | None, list[Contact]]:
     """The last day to apply, the pay and the people to ask."""
     blocks = parse_blocks(html)
-    return read_closing(blocks, listed), read_salary(blocks, countries), read_people(blocks)
+    # In the words of the version that counts, when it has them.
+    ours = in_one_language(blocks).blocks
+    return (
+        read_closing(ours, listed) or read_closing(blocks, listed),
+        read_salary(ours, countries) or read_salary(blocks, countries),
+        read_people(ours) or read_people(blocks),
+    )
 
 
 def as_stated(

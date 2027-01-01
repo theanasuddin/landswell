@@ -78,7 +78,11 @@ _LOOKS_BACK = re.compile(
 _LAST_THOUGHT = re.compile(rf"[,;:]\s+(?=(?:{_AND}|{_WHEN}|which|where|who)\s)", re.IGNORECASE)
 _UNFINISHED = re.compile(rf"{_AND}\s+{_WHEN}\s", re.IGNORECASE)
 _LINK = re.compile(rf"(?:{_AND}|{_WHEN}|which|where|who)\s+", re.IGNORECASE)
-_NEEDS_A_VERB = re.compile(rf"(?:{_AND}\s+{_SUBJECT}|{_WHEN}|which|where|who)\s", re.IGNORECASE)
+# "Your harbours run on it, and on a warm Friday" waits for what happens on that Friday.
+_AT_SOME_POINT = r"(?:in|on|at|for|during|by|from|through|over|to|with|under|between)"
+_NEEDS_A_VERB = re.compile(
+    rf"(?:{_AND}\s+(?:{_SUBJECT}|{_AT_SOME_POINT})|{_WHEN}|which|where|who)\s", re.IGNORECASE
+)
 # "The sales" isn't what "the sales and stock reports" are, and "Python, Go" isn't a list.
 _SHARES_A_WORD = re.compile(rf"\b{_THE}\s+\w+$", re.IGNORECASE)
 _TWO_WORDS = re.compile(rf"\s+(?:and|or)\s+(?!{_THE}\s)[\w-]+\s+[\w-]+", re.IGNORECASE)
