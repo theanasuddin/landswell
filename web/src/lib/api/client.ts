@@ -151,6 +151,10 @@ export type Tone = Schemas["ToneOut"];
 export type WritingSample = Schemas["SampleOut"];
 export type Manner = Schemas["MannerOut"];
 export type QuestionInput = Schemas["QuestionIn"];
+/** What an employer's form asks, and the form behind an application's ad. */
+export type EmployerForm = Schemas["FormOut"];
+export type FormField = EmployerForm["fields"][number];
+export type JobForm = Schemas["JobFormOut"];
 /** What stands above an email: what it's for, to whom it goes, and its subject. */
 export type EmailHead = Schemas["EmailHeadOut"];
 export type EmailHeadInput = Schemas["EmailHeadIn"];

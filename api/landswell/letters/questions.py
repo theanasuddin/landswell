@@ -39,7 +39,8 @@ _TOPICS: dict[Topic, tuple[str, ...]] = {
         rf"{_WISHED}{_A_FEW_BETWEEN}{_PAY}\b",
         rf"\b{_PAY}{_A_FEW_BETWEEN}{_WISHED}",
         r"\b(?:like|want|expect|hope) to (?:earn|be paid)\b",
-        r"\bpalkka(?:toi|pyyn|vaati)\w+|\bl\u00f6neanspr\w+|\bgehaltsv\w+",
+        r"\bpalkka(?:toi|pyyn|vaati|odot)\w+|\bl\u00f6ne(?:anspr|\u00f6nske|krav)\w*|"
+        r"\bgehalts\w+|\blohnvorstell\w+",
     ),
     "start": (
         r"\bnotice period|\bstart(?:ing)? date\b|\bearliest\b[^.?]{0,30}\bstart",
@@ -47,17 +48,25 @@ _TOPICS: dict[Topic, tuple[str, ...]] = {
         r"\b(?:start|begin|join|available)",
         r"\bavailab(?:le|ility) (?:to|for) (?:start|begin|join|work)|\byour availability\b",
         r"\birtisanomisai\w+|\bmilloin voi\w+ aloittaa|\baloitus(?:p\u00e4iv|ajan)\w+",
+        r"\bupps\u00e4gningstid\w*|"
+        r"\bn\u00e4r (?:kan|skulle) du\b[^.?]{0,20}\b(?:b\u00f6rja|tilltr\u00e4d\w+)",
+        r"\bk\u00fcndigungsfrist\w*|\beintritts(?:termin|datum)\w*|"
+        r"\bwann (?:k\u00f6nn|kann)\w* (?:du|sie)\b[^.?]{0,40}\b(?:anfangen|beginnen|starten)",
     ),
     "permit": (
         r"\bwork (?:permit|visa|authori[sz]ation)|\bright to work\b|\bresidence permit",
         r"\b(?:authori[sz]ed|eligible|allowed|entitled|permitted) to (?:live and )?work\b",
-        r"\b(?:need|require|have|hold)\b[^.?]{0,40}\bvisa\b",
+        r"\b(?:need|require|have|hold)\b[^.?]{0,40}\bvisa\b(?!(?:,| and| or| ?/| ?&) ?mastercard)",
         r"\bvisa (?:status|sponsorship|support)|\bsponsorship\b",
         r"\b(?:eu|eea)(?:/eea)? citizen|\bcitizenships?\b|\bnationality\b",
-        r"\bty\u00f6lup\w+|\boleskelulup\w+|\bty\u00f6skentelyoikeu\w+",
+        r"\bty\u00f6lup\w+|\boleskelulup\w+|\bty\u00f6skentelyoikeu\w+|\barbetstillst\w+|"
+        r"\barbeitserlaubnis\w*|\baufenthaltstitel\w*|\bstaatsangeh\u00f6rig\w+",
     ),
     "place": (
         r"\brelocat\w+|\bhours (?:a|per) week can you\b",
+        r"\b(?:which|what) (?:country|city|office|locations?)\b[^.?]{0,30}\byou\b[^.?]{0,20}"
+        r"\b(?:work\w*|based|live|living|located)\b",
+        r"\bare you (?:currently |already )?(?:based|located|living|resident) (?:in|near|out)\b",
         r"\b(?:willing|able|open|happy|ready|possible(?: for you)?) to "
         r"(?:move|travel|commute|work (?:from|at|in|on))",
         rf"\b(?:(?:can|could) you|comfortable)\b[^.?]{{0,40}}\b{_OFFICE}",
@@ -77,6 +86,9 @@ _TOPICS: dict[Topic, tuple[str, ...]] = {
         r"\bdriv(?:er'?s|ing) licen[cs]e|\bnon-?compete|\bbackground check",
         r"\byour references\b|\b(?:provide|list|give)\b[^.?]{0,20}\breferences\b",
         r"\bother (?:job )?(?:offers|(?:recruitment |interview |hiring )?processes)\b",
+        r"\b(?:spouse|relatives|family members?)\b",
+        r"\b(?:access(?:ibility)?|special) (?:requirements|needs|adjustments)\b|"
+        r"\b(?:adjustments?|accommodations?) (?:that )?(?:we|you|to|for|during)\b",
     ),
 }
 _ONLY_THEY_KNOW: dict[Topic, re.Pattern[str]] = {

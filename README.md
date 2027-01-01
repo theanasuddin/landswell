@@ -66,6 +66,11 @@ your CV. Rules hold every sentence to the ad and your profile. A skill you don't
 nowhere or "led" where you helped gets a mark, and so does a phrase that sounds like a machine. You
 settle what's marked and approve the text. Your salary request and your start date stay yours to answer.
 
+Landswell reads the whole form when the job board shares it, and anywhere else you paste it. It sorts out
+what takes writing, what you pick there and what only you can answer. Pick your questions, and the answers
+come one after the other, each within its limit of characters. When a form asks for your own words only, no
+model writes a line.
+
 A letter can be plain, warm, confident, formal or lively, or it can sound like you. For that you paste a
 few texts of your own, such as a long email, and see what the app noticed about how you write. Have two
 drafts that begin differently, and take the paragraphs you like from each. When the end of a sentence
@@ -204,6 +209,7 @@ waits. [The architecture](docs/architecture.md) explains each part, and
 23. [An ad that says everything twice is read once, and a letter answers what the ad asks](docs/decisions/0023-one-half-of-an-ad.md)
 24. [An agent reads up on an employer once, and everybody's letters use the notes](docs/decisions/0024-knowing-the-employer.md)
 25. [Landswell writes the emails, and people send them](docs/decisions/0025-emails-the-person-sends.md)
+26. [Rules read an employer's form, and a model answers what's picked](docs/decisions/0026-a-whole-form-at-once.md)
 
 </details>
 

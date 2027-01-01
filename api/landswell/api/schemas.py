@@ -2003,6 +2003,61 @@ class QuestionIn(BaseModel):
     max_chars: Annotated[int | None, Field(ge=20, le=10_000)] = None
 
 
+class QuestionsIn(BaseModel):
+    questions: Annotated[list[QuestionIn], Field(min_length=1, max_length=25)]
+
+
+class FormTextIn(BaseModel):
+    """A form as somebody copied it."""
+
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=30_000)]
+
+
+class FormFieldOut(BaseModel):
+    # All there is to read before answering, at most what a question can have
+    question: str
+    # Who can answer: a model, the person alone, or nobody, because it's picked from a list or
+    # stands on the profile.
+    part: Literal["write", "you", "pick", "details"]
+    kind: Literal["line", "long", "choice"]
+    # None when the form doesn't say.
+    required: bool | None
+    max_chars: int | None
+    options: list[str]
+    # Why only the person can answer
+    why: str | None
+    # What to fill in, from their profile
+    yours: str | None
+    # Whether it's among the application's questions already
+    added: bool
+
+
+class FormOut(BaseModel):
+    """What an employer's form asks."""
+
+    fields: list[FormFieldOut]
+    # Whether it has a place for a CV and a letter, and whether it insists on them
+    cv: Literal["required", "optional"] | None
+    letter: Literal["required", "optional"] | None
+    # Other files: "Portfolio"
+    files: list[str]
+    # Where it says that it wants no text from a machine
+    by_hand: str | None
+
+
+class JobFormOut(BaseModel):
+    """The form behind an application's ad."""
+
+    # The name of the job board that it comes from, when that one lets programs read its forms.
+    board: str | None
+    # None when we couldn't read it, or haven't tried.
+    form: FormOut | None
+    # Why we couldn't
+    problem: str | None
+    url: str | None
+    read_at: datetime | None
+
+
 class AnswerIn(BaseModel):
     """What the person would say, for an answer to build on."""
 

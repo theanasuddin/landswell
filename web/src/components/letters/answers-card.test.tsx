@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { ApplicationDetail, WrittenText, WrittenTexts } from "@/lib/api/client";
+import type { ApplicationDetail, FormField, JobForm, WrittenText, WrittenTexts } from "@/lib/api/client";
 import type { Story } from "@/lib/stories";
 
 import { AnswersCard } from "./answers-card";
@@ -13,6 +13,12 @@ const write = action();
 const actions = {
   edit: action(), decide: action(), correct: action(), sayAgain: action(), goBack: action(), approve: action(), remove: action(),
 };
+const addAll = { ...action(), mutate: vi.fn<(body: unknown, options?: { onSuccess?: (texts: WrittenTexts) => void }) => void>() };
+const answerAll = { mutate: vi.fn<(ids: string[]) => void>() };
+const readForm = { ...action(), mutate: vi.fn<(text: string) => void>(), data: undefined as JobForm["form"] | undefined };
+const stop = vi.fn<(id: string) => void>();
+let found: JobForm | undefined;
+let answering: { ids: string[]; error: Error | null };
 const keep = vi.fn<(story: Story) => Promise<void>>();
 let texts: WrittenTexts;
 const inDemo = vi.fn(() => false);
@@ -20,6 +26,14 @@ vi.mock("@/components/demo/use-in-demo", () => ({ useInDemo: () => inDemo() }));
 vi.mock("@/lib/api/models", () => ({ useModelChoices: () => ({}) }));
 vi.mock("@/lib/api/stories", () => ({
   useAddStory: () => ({ mutateAsync: (story: Story) => keep(story), isPending: false, error: null }),
+}));
+vi.mock("@/lib/api/forms", () => ({
+  useJobForm: (_id: string, enabled: boolean) => ({ data: enabled ? found : undefined }),
+  useReadForm: () => readForm,
+  useAddQuestions: () => addAll,
+  useAnswerAll: () => answerAll,
+  useAnswering: () => answering,
+  stopAnswering: (id: string) => stop(id),
 }));
 vi.mock("@/lib/api/texts", () => ({
   useTexts: () => ({ data: texts }),
@@ -43,7 +57,7 @@ const show = (answers: WrittenText[] = [], changes: Partial<WrittenTexts> = {}, 
     worth_saying: [],
     ...changes,
   };
-  render(<AnswersCard application={{ id: "b", stage } as ApplicationDetail} />);
+  render(<AnswersCard application={{ id: "b", stage, job: { company: { name: "Kuura Oy" } } } as ApplicationDetail} />);
 };
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 const type = (label: string | RegExp, value: string) =>
@@ -52,8 +66,28 @@ const type = (label: string | RegExp, value: string) =>
 /** What was sent last, a moment after the press. */
 const sent = (mutate: typeof write.mutate) => waitFor(() => expect(mutate).toHaveBeenCalled()).then(() => mutate.mock.lastCall![0]);
 
+const field = (asked: string, changes: Partial<FormField> = {}): FormField => ({
+  question: asked, part: "write", kind: "long", required: true, max_chars: null, options: [], why: null, yours: null, added: false, ...changes,
+});
+const fields = [
+  field("Why us?", { max_chars: 600 }),
+  field("What did you make fast?"),
+  field("What would you like to earn?", { part: "you", kind: "line", why: "Only you know what you'd like to earn." }),
+  field("Email", { part: "details", kind: "line", yours: "mira@example.com" }),
+  field("May you work in Finland?", { part: "pick", kind: "choice", options: ["Yes", "No"] }),
+];
+const theirs = (changes: Partial<NonNullable<JobForm["form"]>> = {}): JobForm => ({
+  board: "Greenhouse", url: "https://kuura.example/jobs/1", problem: null, read_at: "2027-01-01T10:00:00Z",
+  form: { fields, cv: "required", letter: "optional", files: [], by_hand: null, ...changes },
+});
+
 beforeEach(() => {
   [add, write, ...Object.values(actions)].forEach(({ mutate }) => mutate.mockReset());
+  [addAll, answerAll, readForm].forEach(({ mutate }) => mutate.mockReset());
+  stop.mockReset();
+  found = undefined;
+  answering = { ids: [], error: null };
+  readForm.data = undefined;
   keep.mockReset();
   keep.mockResolvedValue();
 });
@@ -62,7 +96,7 @@ afterEach(cleanup);
 describe("AnswersCard", () => {
   it("has a question answered as soon as it's there", () => {
     show();
-    type("A question from the form", "  Why us? ");
+    type(/^A question from the form/, "  Why us? ");
     type(/^Room for the answer/, "300");
     press("Answer it");
     expect(add.mutate.mock.lastCall?.[0]).toEqual({ question: "Why us?", max_chars: 300 });
@@ -73,7 +107,7 @@ describe("AnswersCard", () => {
   it("asks no model in the demo, where they type the answer themselves", async () => {
     inDemo.mockReturnValue(true);
     show([question()]);
-    type("A question from the form", "Why us?");
+    type(/^A question from the form/, "Why us?");
     press("Add it");
     add.mutate.mock.lastCall?.[1]?.onSuccess?.(question());
     expect(write.mutate).not.toHaveBeenCalled();
@@ -92,7 +126,7 @@ describe("AnswersCard", () => {
       question({ earlier }),
       question({ body: "Yes." }),
     ]) {
-      type("A question from the form", "Why us?");
+      type(/^A question from the form/, "Why us?");
       press("Answer it");
       add.mutate.mock.lastCall?.[1]?.onSuccess?.(text);
     }
@@ -155,8 +189,131 @@ describe("AnswersCard", () => {
 
   it("doesn't ask for more questions once the application is sent", () => {
     show([], {}, "applied");
-    expect(screen.queryByLabelText("A question from the form")).toBeNull();
+    expect(screen.queryByLabelText(/^A question from the form/)).toBeNull();
     press("Add a question");
-    expect(screen.getByLabelText("A question from the form")).toBeTruthy();
+    expect(screen.getByLabelText(/^A question from the form/)).toBeTruthy();
+  });
+});
+
+describe("a whole form", () => {
+  it("shows what the employer asks, and has the picked questions answered one after the other", () => {
+    found = theirs();
+    show();
+    expect(screen.getByRole("heading", { name: "What Kuura Oy asks" })).toBeTruthy();
+    expect(screen.getByText("It takes a CV and a cover letter (optional).")).toBeTruthy();
+    expect(screen.getByRole<HTMLInputElement>("checkbox", { name: /^What would you like to earn/ }).checked).toBe(false);
+    // Their details are there to copy, and the box for one more question is a press away.
+    expect(screen.getByText("mira@example.com")).toBeTruthy();
+    expect(screen.queryByLabelText(/^A question from the form/)).toBeNull();
+
+    press("Change: What did you make fast?");
+    type("The question", "What did you make faster?");
+    type(/^Room for the answer/, "300");
+    press("Answer 2 questions");
+    expect(addAll.mutate.mock.lastCall?.[0]).toEqual([
+      { question: "Why us?", max_chars: 600 },
+      { question: "What did you make faster?", max_chars: 300 },
+    ]);
+    const answers = [
+      question({ id: "old" }),
+      question({ id: "one" }),
+      question({ id: "two", question: "What did you make faster?", asks: "Which one?" }),
+    ];
+    addAll.mutate.mock.lastCall?.[1]?.onSuccess?.({ ...texts, answers: answers.slice(1) });
+    // The second one waits for what only they can tell.
+    expect(answerAll.mutate).toHaveBeenCalledExactlyOnceWith(["one"]);
+  });
+
+  it("only keeps the questions when they pick those that only they can answer", () => {
+    found = theirs();
+    show();
+    for (const name of [/^Why us/, /^What did you make/, /^What would you like/]) fireEvent.click(screen.getByRole("checkbox", { name }));
+    press("Add 1 question");
+    addAll.mutate.mock.lastCall?.[1]?.onSuccess?.({ ...texts, answers: [question({ question: "What would you like to earn?", only_you: "Only you know." })] });
+    expect(answerAll.mutate).not.toHaveBeenCalled();
+  });
+
+  it("asks no model when the employer wants their own words", () => {
+    found = theirs({ by_hand: "Please write this without AI." });
+    show([question()]);
+    expect(screen.getByText(/“Please write this without AI.” So write these answers yourself/)).toBeTruthy();
+    expect(screen.getByLabelText("Your answer")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Write an answer" })).toBeNull();
+    press("Add 2 questions");
+    addAll.mutate.mock.lastCall?.[1]?.onSuccess?.({ ...texts, answers: [question()] });
+    expect(answerAll.mutate).not.toHaveBeenCalled();
+  });
+
+  it("says how many answers are left when they pick more", () => {
+    found = theirs();
+    show([], { answers_left: 1 });
+    expect(screen.getByText("You have 1 answer left today. The other questions wait here.")).toBeTruthy();
+    press("Answer 2 questions");
+    addAll.mutate.mock.lastCall?.[1]?.onSuccess?.({ ...texts, answers: [question({ id: "one" }), question({ id: "two", question: "What did you make fast?" })] });
+    expect(answerAll.mutate).toHaveBeenCalledExactlyOnceWith(["one"]);
+  });
+
+  it("puts the rest of the form away once they've begun", () => {
+    found = theirs({ fields: [{ ...fields[0], added: true }, ...fields.slice(1)] });
+    show([question()]);
+    expect(screen.getByText("What else Kuura Oy asks (2)")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "What Kuura Oy asks" })).toBeNull();
+  });
+
+  it("says so when a form wants nothing in writing, or can't be read", () => {
+    found = theirs({ fields: fields.slice(3), letter: null });
+    show();
+    expect(screen.getByRole("heading", { name: "Kuura Oy asks for nothing in writing" })).toBeTruthy();
+    cleanup();
+    found = { ...theirs(), form: null, problem: "Greenhouse didn't answer." };
+    show();
+    expect(screen.getByText(/^We couldn't read their form on/)).toBeTruthy();
+    expect(screen.getByLabelText(/^A question from the form/)).toBeTruthy();
+  });
+
+  it("finds the questions in what they paste", () => {
+    show();
+    type(/^A question from the form/, "Why us?\nMax 600 characters\nYour city\nSelect");
+    expect(screen.queryByLabelText(/^Room for the answer/)).toBeNull();
+    press("Find the questions");
+    expect(readForm.mutate).toHaveBeenCalledExactlyOnceWith("Why us?\nMax 600 characters\nYour city\nSelect");
+    expect(add.mutate).not.toHaveBeenCalled();
+    cleanup();
+
+    readForm.data = { fields: [fields[0], fields[4]], cv: null, letter: null, files: [], by_hand: null };
+    show();
+    // What looked like a choice may be a box to write in.
+    press("I can write here");
+    press("Answer 2 questions");
+    expect(addAll.mutate.mock.lastCall?.[0]).toHaveLength(2);
+    press("Back to the text");
+    expect(readForm.reset).toHaveBeenCalled();
+  });
+
+  it("tells them when there's no question in it", () => {
+    readForm.data = { fields: [], cv: null, letter: null, files: [], by_hand: null };
+    show();
+    expect(screen.getByText(/^We found no question in there/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Answer/ })).toBeNull();
+  });
+
+  it("shows how far it is, and stops when they want that", () => {
+    answering = { ids: ["a", "b", "c"], error: null };
+    show([question({ asks: "Which?" }), question({ id: "b", asks: "Which one?" }), question({ id: "c", question: "Why now?" })]);
+    expect(screen.getByText(/^Answering question 2 of 3/)).toBeTruthy();
+    expect(screen.getByText("This one waits for its turn.")).toBeTruthy();
+    // Only the two that have had theirs take words of their own now.
+    expect(screen.getAllByLabelText(/^What would you say/)).toHaveLength(2);
+    press("Stop after this one");
+    expect(stop).toHaveBeenCalledExactlyOnceWith("b");
+    expect(screen.getByText("This one still gets finished.")).toBeTruthy();
+  });
+
+  it("offers to go on with what's left, and says what went wrong", () => {
+    answering = { ids: [], error: new Error("No connection.") };
+    show([question(), question({ id: "b" }), question({ id: "c", only_you: "Only you know." })]);
+    press("Answer the 2 that are left");
+    expect(answerAll.mutate).toHaveBeenCalledExactlyOnceWith(["a", "b"]);
+    expect(screen.getByRole("alert")).toBeTruthy();
   });
 });

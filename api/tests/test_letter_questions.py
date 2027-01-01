@@ -19,6 +19,8 @@ ONLY_THEY: dict[Topic, tuple[str, ...]] = {
         "Salary (EUR/month)",
         "Palkkatoive",
         "Mik\u00e4 on palkkatoiveesi?",
+        "Deine Gehaltsspanne ist...?",
+        "L\u00f6neanspr\u00e5k",
     ),
     "start": (
         "When could you start?",
@@ -28,6 +30,8 @@ ONLY_THEY: dict[Topic, tuple[str, ...]] = {
         "When are you available to start?",
         "Milloin voisit aloittaa?",
         "Irtisanomisaika",
+        "Wie ist deine K\u00fcndigungsfrist, und wann k\u00f6nntest du anfangen?",
+        "N\u00e4r kan du b\u00f6rja?",
     ),
     "permit": (
         "Do you have a valid work permit for Finland?",
@@ -44,6 +48,8 @@ ONLY_THEY: dict[Topic, tuple[str, ...]] = {
         "This is a hybrid role. Does that work for you?",
         "Are you open to travel up to 20% of the time?",
         "How many hours per week can you work?",
+        "Our office is in Oulu. Are you based in Oulu?",
+        "Which country will you be working from?",
     ),
     "source": (
         "How did you hear about this position?",
@@ -58,6 +64,9 @@ ONLY_THEY: dict[Topic, tuple[str, ...]] = {
         "Do you have a disability?",
         "Do you have a driver\u2019s license?",
         "Are you bound by a non-compete agreement?",
+        "Do you have a spouse or any family members working for us?",
+        "Do you have any access requirements you would like us to know of?",
+        "Please tell us if you need any adjustments to the interviews.",
         "Are you currently in other recruitment processes?",
     ),
 }
@@ -70,6 +79,7 @@ A_MODEL_CAN = (
     "Tell us about a time you disagreed with a colleague.",
     "How would you start a project from nothing?",
     "Do you have experience with salary data?",
+    "How many years of experience do you have with card schemes (Visa and Mastercard)?",
     "Describe your experience with high-availability systems.",
     "Do you have experience working in a hybrid cloud environment?",
     "What is your level of Finnish?",

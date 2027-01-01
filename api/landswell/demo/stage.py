@@ -33,6 +33,7 @@ from landswell.db.models import (
     EmployerSource,
     Interview,
     Job,
+    JobForm,
     Profile,
     SavedSearch,
     ScoutedJob,
@@ -44,6 +45,7 @@ from landswell.demo.days import ZONE, moment, soon
 from landswell.demo.interview import put_ready
 from landswell.demo.story import (
     BOARD,
+    FORMS,
     HER_PEOPLE,
     HER_TEXTS,
     HER_WORDS,
@@ -233,6 +235,9 @@ async def _put_up_ads(session: AsyncSession, today: date) -> dict[Ad, int]:
         .where(Job.added_by == DEMO_PERSON, Job.id.not_in(jobs.values()))
         .execution_options(synchronize_session=False)
     )
+    for ad, job_id in jobs.items():
+        if form := FORMS.get(ad.company):
+            await session.merge(JobForm(job_id=job_id, form=form.model_dump(mode="json")))
     # Only open ads get read and scored, so the ones that are gone close after that.
     await read_ads(session, job_ids=list(jobs.values()))
     await refresh_matches(session, DEMO_PERSON)

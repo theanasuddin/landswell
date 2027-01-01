@@ -648,6 +648,23 @@ class JobPosting(Base):
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class JobForm(Base):
+    """What the form behind an ad asks. Everyone who applies fills in the same one."""
+
+    __tablename__ = "job_forms"
+
+    job_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey(f"{SCHEMA}.jobs.id", ondelete="CASCADE"), primary_key=True
+    )
+    # A landswell.forms.shapes.Form, or null when we couldn't read it.
+    form: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    # Why not
+    problem: Mapped[str | None] = mapped_column(Text)
+    read_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
 # Employers: what we've read about them, and what people know themselves
 
 # Where it says so. "link", "file" and "own" are what somebody added for themselves.

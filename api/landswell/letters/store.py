@@ -685,6 +685,24 @@ async def add_question(
     return text
 
 
+async def add_questions(
+    session: AsyncSession, application: Application, asked: Sequence[tuple[str, int | None]]
+) -> None:
+    """All the questions of a form, in its order. `application` has to be locked."""
+    there = set(
+        await session.scalars(
+            select(ApplicationText.id).where(ApplicationText.application_id == application.id)
+        )
+    )
+    now = datetime.now(UTC)
+    for index, (question, max_chars) in enumerate(asked):
+        text = await add_question(session, application, question, max_chars)
+        if text.id not in there:
+            # They all come at the same moment, and lists go by the time.
+            text.created_at = now + timedelta(milliseconds=index)
+    await session.flush()
+
+
 async def save_edit(
     session: AsyncSession, application: Application, text: ApplicationText, body: str
 ) -> None:

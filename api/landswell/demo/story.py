@@ -12,6 +12,7 @@ from pathlib import Path
 from landswell.applications.board import Outcome, Stage
 from landswell.cv.changes import TextKind
 from landswell.employers.notes import Topic as AboutThem
+from landswell.forms.shapes import Field, Form
 from landswell.interviews.planned import Kind
 from landswell.interviews.topics import Topic
 from landswell.jobs.listing import Search
@@ -294,6 +295,40 @@ HER_PEOPLE: dict[str, tuple[Known, ...]] = {
             "iida.koskela@kaarnavene.example",
             "We talked at the meetup in Tampere. She said I could ask her anything about the job.",
         ),
+    ),
+}
+
+# What their forms ask. Mira hasn't answered any of it yet.
+FORMS: dict[str, Form] = {
+    HARBOURS.company: Form(
+        fields=(
+            Field(asked="Full name", required=True),
+            Field(asked="Email", required=True),
+            Field(asked="City", required=False),
+            Field(asked="Current company", required=False),
+            Field(
+                asked="Tell us about something slow that you made fast.",
+                kind="long",
+                required=True,
+                max_chars=600,
+            ),
+            Field(
+                asked="It's a warm Friday in July, and a harbour calls: nobody can book. What do "
+                "you do first?",
+                kind="long",
+                required=True,
+                max_chars=800,
+            ),
+            Field(asked="What are your salary expectations (EUR per month)?", required=True),
+            Field(
+                asked="Are you allowed to work in the EU?",
+                kind="choice",
+                required=True,
+                options=("Yes", "No"),
+            ),
+        ),
+        cv="required",
+        letter="optional",
     ),
 }
 

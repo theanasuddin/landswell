@@ -17,6 +17,8 @@ from landswell.cv import store as cvs
 from landswell.cv.wording import WORDINGS
 from landswell.db.models import Application, Attachment, JobRequirements, Profile
 from landswell.db.models import Job as JobRow
+from landswell.forms import store as forms
+from landswell.forms.shapes import Form
 from landswell.letters.store import letter_of
 from landswell.letters.wishes import left_to_say, wishes_in
 from landswell.reading.language_names import LANGUAGE_NAMES
@@ -74,6 +76,7 @@ async def pack_for(session: AsyncSession, application: Application) -> Pack:
     profile = await session.get_one(Profile, application.user_id)
     choices = await read_choices(session, application.user_id)
     asked = asked_in(job.description_html)
+    form = await forms.kept(session, job.id)
     text = await letter_of(session, application)
     # A letter that's still a draft isn't ready to go anywhere.
     approved = text if text and text.status == "approved" else None
@@ -95,7 +98,7 @@ async def pack_for(session: AsyncSession, application: Application) -> Pack:
     written = letter.written if letter else cv.written
     names = file_names(cv.sender.name, [called(each.paper) for each in told], written)
     parts = (
-        _letter(asked, letter, cv, choices, picked, is_draft=bool(text and text.body)),
+        _letter(asked, form, letter, cv, choices, picked, is_draft=bool(text and text.body)),
         Part(
             CV,
             label=WORDINGS["en"].cv,
@@ -137,6 +140,7 @@ async def pack_for(session: AsyncSession, application: Application) -> Pack:
         notes=(
             *_languages(asked, letter, cv),
             *left_to_say(wishes_in(job.description_html), approved.body if approved else ""),
+            *_more_files(form),
             *warnings(chosen, one_file=bool(asked.one_file)),
         ),
         is_theirs=picked is not None,
@@ -150,8 +154,15 @@ def _named(paper: CvPaper | LetterPaper, choices: Choices) -> str:
     return f"{file_name(paper, choices.design(paper.written).file_names)}.pdf"
 
 
+def _more_files(form: Form | None) -> list[str]:
+    if not form or not form.files:
+        return []
+    return [f"Their form has a place for other files too: {', '.join(form.files)}."]
+
+
 def _letter(
     asked: Asked,
+    form: Form | None,
     letter: LetterPaper | None,
     cv: CvPaper,
     choices: Choices,
@@ -159,12 +170,21 @@ def _letter(
     *,
     is_draft: bool,
 ) -> Part:
-    if letter is None:
-        why = "Approve it, and it comes along." if is_draft else "There's none for this job yet."
+    wanted = form is not None and form.letter == "required"
+    if letter is None and is_draft:
+        why = "Approve it, and it comes along."
+    elif letter is None:
+        why = "Their form asks for one." if wanted else "There's none for this job yet."
     elif asked.no_letter:
         why = "The ad says it can do without one."
+    elif wanted:
+        why = "Their form asks for it."
+    elif form and form.cv and not form.letter:
+        why = "Their form has no place for one. In one PDF with your CV it gets there all the same."
     elif ask := asked.ask_for("letter"):
         why = "The ad says you can add it." if ask.optional else "The ad asks for it."
+    elif form and form.letter:
+        why = "Their form has a place for it, and a good letter helps."
     else:
         why = "The ad doesn't mention one, and a good letter helps."
     suggested = asked.no_letter is None

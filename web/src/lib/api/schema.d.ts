@@ -1909,6 +1909,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/applications/{application_id}/form": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Form
+         * @description What the employer's form asks. Some job boards let programs read their forms, and then it
+         *     can take a few seconds the first time. Otherwise people paste theirs.
+         */
+        get: operations["read_form_applications__application_id__form_get"];
+        put?: never;
+        /**
+         * Read Pasted Form
+         * @description The questions in a form that somebody copied. Nothing is kept until they're added.
+         */
+        post: operations["read_pasted_form_applications__application_id__form_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/applications/{application_id}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Questions
+         * @description The questions of a form, all at once. POST the draft of each one, or PUT your own answer.
+         */
+        post: operations["add_questions_applications__application_id__questions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/applications/{application_id}/contacts": {
         parameters: {
             query?: never;
@@ -4545,6 +4590,57 @@ export interface components {
             /** Not Asked */
             not_asked: number;
         };
+        /** FormFieldOut */
+        FormFieldOut: {
+            /** Question */
+            question: string;
+            /**
+             * Part
+             * @enum {string}
+             */
+            part: "write" | "you" | "pick" | "details";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "line" | "long" | "choice";
+            /** Required */
+            required: boolean | null;
+            /** Max Chars */
+            max_chars: number | null;
+            /** Options */
+            options: string[];
+            /** Why */
+            why: string | null;
+            /** Yours */
+            yours: string | null;
+            /** Added */
+            added: boolean;
+        };
+        /**
+         * FormOut
+         * @description What an employer's form asks.
+         */
+        FormOut: {
+            /** Fields */
+            fields: components["schemas"]["FormFieldOut"][];
+            /** Cv */
+            cv: ("required" | "optional") | null;
+            /** Letter */
+            letter: ("required" | "optional") | null;
+            /** Files */
+            files: string[];
+            /** By Hand */
+            by_hand: string | null;
+        };
+        /**
+         * FormTextIn
+         * @description A form as somebody copied it.
+         */
+        FormTextIn: {
+            /** Text */
+            text: string;
+        };
         /**
          * Found
          * @description How many things of a kind are in the text, and how many there should be.
@@ -4943,6 +5039,21 @@ export interface components {
             company_count: number;
             /** Last Refreshed At */
             last_refreshed_at: string | null;
+        };
+        /**
+         * JobFormOut
+         * @description The form behind an application's ad.
+         */
+        JobFormOut: {
+            /** Board */
+            board: string | null;
+            form: components["schemas"]["FormOut"] | null;
+            /** Problem */
+            problem: string | null;
+            /** Url */
+            url: string | null;
+            /** Read At */
+            read_at: string | null;
         };
         /** JobIn */
         JobIn: {
@@ -6288,6 +6399,11 @@ export interface components {
             question: string;
             /** Max Chars */
             max_chars?: number | null;
+        };
+        /** QuestionsIn */
+        QuestionsIn: {
+            /** Questions */
+            questions: components["schemas"]["QuestionIn"][];
         };
         /** RatingIn */
         RatingIn: {
@@ -14667,6 +14783,197 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TextOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not in the state it's in */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    read_form_applications__application_id__form_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobFormOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    read_pasted_form_applications__application_id__form_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormTextIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    add_questions_applications__application_id__questions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TextsOut"];
                 };
             };
             /** @description Not signed in, or the session has ended */

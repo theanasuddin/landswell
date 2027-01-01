@@ -6,14 +6,33 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import type { ApplicationDetail, WrittenText, WrittenTexts } from "@/lib/api/client";
+import { useAnswering, useJobForm } from "@/lib/api/forms";
 import { useTexts, useWriteAnswer } from "@/lib/api/texts";
+import { canBeWritten } from "@/lib/forms";
 
+import { AnswerAll } from "./answer-all";
 import { AnswerStart } from "./answer-start";
 import { BeingWritten, WritingProblem } from "./being-written";
+import { ByHandNote } from "./form-questions";
 import { QuestionForm } from "./question-form";
+import { TheirForm } from "./their-form";
 import { TextView } from "./text-view";
 
-function Answer({ applicationId, text, texts }: { applicationId: string; text: WrittenText; texts: WrittenTexts }) {
+function Answer({
+  applicationId,
+  text,
+  texts,
+  byHand,
+  waits,
+}: {
+  applicationId: string;
+  text: WrittenText;
+  texts: WrittenTexts;
+  /** Their form wants the person's own words. */
+  byHand: boolean;
+  /** Others get their answers first. */
+  waits: boolean;
+}) {
   const titleId = useId();
   const write = useWriteAnswer(applicationId);
   const [again, setAgain] = useState(false);
@@ -29,6 +48,7 @@ function Answer({ applicationId, text, texts }: { applicationId: string; text: W
       applicationId={applicationId}
       text={text}
       texts={texts}
+      byHand={byHand}
       write={write}
       onStarted={() => setAgain(false)}
       onCancel={text.body ? () => setAgain(false) : undefined}
@@ -52,11 +72,16 @@ function Answer({ applicationId, text, texts }: { applicationId: string; text: W
             applicationId={applicationId}
             text={text}
             title={title}
-            onNew={text.only_you ? undefined : () => setAgain(true)}
+            onNew={text.only_you || byHand ? undefined : () => setAgain(true)}
           />
           {problem}
           {again || text.asks ? <div className="rounded-lg p-4 ring-1 ring-line">{start}</div> : null}
         </>
+      ) : waits ? (
+        <div className="space-y-1">
+          {title}
+          <p className="text-sm text-fg-muted">This one waits for its turn.</p>
+        </div>
       ) : (
         <>
           {title}
@@ -73,28 +98,52 @@ function Answers({ application, texts }: { application: ApplicationDetail; texts
   // Once it's sent, there's rarely another question to answer.
   const sent = application.stage !== "saved";
   const [adding, setAdding] = useState(false);
+  const { data } = useJobForm(application.id, !sent);
+  const found = sent ? undefined : data;
+  const { ids } = useAnswering(application.id);
   const { answers } = texts;
+  // What most people came for is there without typing.
+  const atHand = sent || Boolean(found?.form);
+  const byHand = found?.form?.by_hand;
   return (
     <>
+      {byHand ? (
+        <div className="mb-6">
+          <ByHandNote said={byHand} />
+        </div>
+      ) : (
+        <AnswerAll applicationId={application.id} texts={texts} />
+      )}
       {answers.length ? (
         <ul className="mb-6 divide-y divide-line border-b border-line">
           {answers.map((text) => (
-            <Answer key={text.id} applicationId={application.id} text={text} texts={texts} />
+            <Answer
+              key={text.id}
+              applicationId={application.id}
+              text={text}
+              texts={texts}
+              byHand={Boolean(byHand)}
+              waits={ids.includes(text.id) && canBeWritten(text)}
+            />
           ))}
         </ul>
       ) : null}
-      {sent && !adding ? (
+      {found ? <TheirForm application={application} found={found} texts={texts} /> : null}
+      {atHand && !adding ? (
         <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>
           <Plus aria-hidden="true" />
-          Add a question
+          {sent ? "Add a question" : "Add another question"}
         </Button>
       ) : (
-        <QuestionForm
-          applicationId={application.id}
-          texts={texts}
-          write={write}
-          onCancel={sent ? () => setAdding(false) : undefined}
-        />
+        // Their form can take a moment to get here, and mustn't put away what somebody is typing.
+        <div onFocus={() => setAdding(true)}>
+          <QuestionForm
+            applicationId={application.id}
+            texts={texts}
+            write={write}
+            onCancel={atHand ? () => setAdding(false) : undefined}
+          />
+        </div>
       )}
     </>
   );
@@ -111,7 +160,7 @@ export function AnswersCard({ application }: { application: ApplicationDetail })
       <CardHeader
         id={titleId}
         title="Questions in the form"
-        description="Many forms ask for more than a letter. Paste a question, and copy the answer back once you like it."
+        description="Many forms ask for more than a letter. Bring one question or the whole form, and copy the answers back once you like them."
       />
       <Answers application={application} texts={texts} />
     </Card>

@@ -471,6 +471,24 @@ An answer is written, checked and approved like a letter, in the same table. It 
 - An approved answer is offered again when another employer asks the same. One that names the
   employer it was for isn't.
 
+### Whole forms
+
+`forms/` reads what an employer's form asks, without a model. `GET /applications/{id}/form` brings the
+form behind an ad when its board is Greenhouse, Recruitee or Teamtailor. It's kept with the job
+(`job_forms`) and read again after a week. When a board doesn't answer, it's asked again after three
+hours, and an older form stays. `POST /applications/{id}/form` takes a pasted one and keeps nothing.
+
+Either way `sorting.py` says who can answer: a model, only the person, a choice to pick, or the
+profile. `limits.py` finds how much room there is, in characters or words, in four languages.
+
+`POST /applications/{id}/questions` adds the ones somebody picked. The browser then asks for one answer
+after the other (`useAnswerAll`), because the free models take a few questions a minute. It goes on
+while people look around in the app, skips what they've answered meanwhile, and stops when no model has
+time.
+
+A form that wants only the person's own words gets no answers from a model. Why it works like this is in
+[decision 26](decisions/0026-a-whole-form-at-once.md).
+
 ## Emails to employers
 
 Everything that people write to an employer beside the form is an email on the application. Nothing is sent from

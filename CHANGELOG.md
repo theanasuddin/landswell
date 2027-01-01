@@ -61,6 +61,12 @@ New:
   there's a day to look for an answer.
 - The people at an employer have a place on its page: their role, how to reach them, your note about them and
   when you last wrote.
+- A whole form at once. For ads on Greenhouse, Recruitee and Teamtailor, Landswell shows what the form asks.
+  From anywhere else you paste it. Pick the questions, and the answers come one after the other, each within
+  its limit.
+- Names, links and the like from a form stand there with what your profile says, ready to copy.
+- When a form asks for your own words only, Landswell tells you and leaves the answers to you.
+- "What to send" knows whether the form has a place for a cover letter and for other files.
 - One press puts a skill on your profile where an ad asks for it, and another takes it off again.
 - Your design can take over the headings of the CV you uploaded.
 - Jobs say what they pay and whom to ask, when the ad does.

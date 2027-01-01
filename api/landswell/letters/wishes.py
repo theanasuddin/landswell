@@ -96,6 +96,14 @@ _BY_HAND = re.compile(
     rf"considered)|(?:will be )?(?:rejected|disqualified))|\bby hand\b|\bkäsin\b|\bför hand\b",
     re.I,
 )
+# What forms have people agree to: "I use only my own words", "the use of AI will disqualify you".
+_OWN_WORDS = re.compile(
+    rf"\bonly (?:use )?(?:my|your) own words\b|\bin (?:my|your) own words,? (?:and )?without\b|"
+    rf"\buse of (?:\w+ ){{0,3}}?{_MACHINE}\b[^.;]{{0,160}}\b(?:disqualif\w+|not (?:allowed|"
+    rf"permitted|accepted|tolerated)|prohibited|forbidden|reject\w*)|"
+    rf"\bplagiari\w+\b[^.;]{{0,80}}\b{_MACHINE}\b",
+    re.I,
+)
 # What the employer does with such tools says nothing about the person's text.
 _THEIR_TOOLS = re.compile(
     r"\b(?:we (?:may |might |can |sometimes )?use|our (?:recruit|hiring|team|process)\w*|"
@@ -103,6 +111,16 @@ _THEIR_TOOLS = re.compile(
     r"build\w*|product)\b",
     re.I,
 )
+
+
+def wants_own_words(said: str) -> bool:
+    """Whether a line in a form says that it wants no text from a machine."""
+    if _THEIR_TOOLS.search(said) and not _OWN_WORDS.search(said):
+        return False
+    return bool(
+        _OWN_WORDS.search(said)
+        or (_BY_HAND.search(said) and re.search(rf"\b{_WRITTEN}\b", said, re.I))
+    )
 
 
 @dataclass(frozen=True)

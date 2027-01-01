@@ -133,6 +133,6 @@ def test_nothing_else_would_vanish_with_a_job() -> None:
         if key.column.table.name == "jobs"
     }
     kept_for = {table.__tablename__ for table in cleanup.KEPT_FOR}
-    worked_out = {"job_postings", "job_requirements", "job_vectors", "matches"}
+    worked_out = {"job_forms", "job_postings", "job_requirements", "job_vectors", "matches"}
     # Words about a match and what the scout has looked at are of no use without the ad.
     assert pointing - kept_for == worked_out | {"match_explanations", "scouted_jobs"}

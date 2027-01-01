@@ -39,7 +39,7 @@ export function OpenMail({
   const { data: me } = useMe();
   const kept = useClientValue(remembered, null);
   const [picked, setPicked] = useState<MailApp | null>(null);
-  // On a phone that's the app they've picked for mail there, and Gmail's page would only show the inbox.
+  // On a phone that's the app they've picked for mail there. Gmail's page for writing is made for computers.
   const onPhone = useClientValue(() => window.matchMedia?.("(pointer: coarse)").matches ?? false, false);
   const app = picked ?? kept ?? (onPhone ? "program" : likelyMail(me?.email));
   const nameOf = (which: MailApp) =>

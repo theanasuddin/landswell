@@ -34,6 +34,7 @@ export function AnswerStart({
   applicationId,
   text,
   texts,
+  byHand,
   write,
   onStarted,
   onCancel,
@@ -41,6 +42,8 @@ export function AnswerStart({
   applicationId: string;
   text: WrittenText;
   texts: WrittenTexts;
+  /** The employer wants no words from a model. */
+  byHand: boolean;
   write: WriteAnswer;
   onStarted?: () => void;
   /** Go back to the answer that's there. */
@@ -52,7 +55,7 @@ export function AnswerStart({
   const { only_you: onlyYou, asks, story, earlier, max_chars: room } = text;
   // The demo asks no models, but the checks look at an answer that a visitor types.
   const inDemo = useInDemo();
-  const canDraft = !onlyYou && !inDemo && texts.can_write && texts.answers_left > 0;
+  const canDraft = !onlyYou && !byHand && !inDemo && texts.can_write && texts.answers_left > 0;
   // What they tell here may answer the same question elsewhere.
   const [keep, setKeep] = useState(false);
   const addStory = useAddStory();
