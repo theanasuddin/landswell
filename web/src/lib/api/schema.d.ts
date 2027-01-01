@@ -2666,6 +2666,8 @@ export interface components {
             line: string;
             /** Optional */
             optional: boolean;
+            /** Most Pages */
+            most_pages: number | null;
             /** Is There */
             is_there: boolean;
         };
@@ -3210,6 +3212,8 @@ export interface components {
             free_left: number | null;
             /** Free A Day */
             free_a_day: number | null;
+            /** Has Paid */
+            has_paid: boolean;
         };
         /**
          * CvChangeOut
@@ -4613,6 +4617,8 @@ export interface components {
             department: string | null;
             /** Description Html */
             description_html: string;
+            /** Also In */
+            also_in: string[];
             /** Url */
             url: string | null;
             /** Apply Url */
@@ -4826,11 +4832,8 @@ export interface components {
         LetterIn: {
             /** Own Words */
             own_words?: string | null;
-            /**
-             * Short
-             * @default false
-             */
-            short: boolean;
+            /** Length */
+            length?: ("short" | "usual" | "page") | null;
             /** Tone */
             tone?: ("plain" | "warm" | "confident" | "formal" | "lively" | "own") | null;
             /**
@@ -6472,8 +6475,11 @@ export interface components {
             earlier: components["schemas"]["EarlierAnswerOut"] | null;
             /** Own Words */
             own_words: string | null;
-            /** Short */
-            short: boolean;
+            /**
+             * Length
+             * @enum {string}
+             */
+            length: "short" | "usual" | "page";
             /** Tone */
             tone: ("plain" | "warm" | "confident" | "formal" | "lively" | "own") | null;
             /** Opens */
@@ -6532,6 +6538,7 @@ export interface components {
             answers: components["schemas"]["TextOut"][];
             /** Can Write */
             can_write: boolean;
+            wishes: components["schemas"]["WishesOut"];
             suits: components["schemas"]["SuitsOut"];
             /**
              * Usual Tone
@@ -6706,6 +6713,27 @@ export interface components {
         WhyNoAd: components["schemas"]["WhyNot"] | ("not_an_address" | "not_public" | "no_such_site" | "not_allowed" | "refused" | "gone" | "unavailable" | "too_slow" | "too_long" | "in_circles") | ("by_hand" | "unreadable" | "busy");
         /** @enum {string} */
         WhyNot: "empty" | "wall" | "closed" | "list" | "other" | "too_short" | "too_long";
+        /**
+         * WishesOut
+         * @description What the ad wants to read in an application, in its own sentences.
+         */
+        WishesOut: {
+            /** Say */
+            say: string[];
+            /** Pay */
+            pay: string | null;
+            /** Start */
+            start: string | null;
+            /** By Hand */
+            by_hand: string | null;
+            /** Most Pages */
+            most_pages: number | null;
+            /**
+             * Length
+             * @enum {string}
+             */
+            length: "short" | "usual" | "page";
+        };
         /**
          * WorkOut
          * @description A kind of work that a model does for someone, and which one.

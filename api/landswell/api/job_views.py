@@ -42,6 +42,7 @@ from landswell.matching.words import (
 )
 from landswell.profile import store
 from landswell.reading.language_names import LANGUAGE_NAMES
+from landswell.reading.one_language import one_version
 from landswell.reading.salary import Salary
 from landswell.reading.skills import catalog
 
@@ -145,6 +146,7 @@ async def job_out(session: AsyncSession, job_id: int, user_id: uuid.UUID) -> Job
         **_summary(row, viewer, fit),
         department=job.department,
         description_html=job.description_html,
+        also_in=list(one_version(job.description_html).also_in),
         url=job.url or None,
         apply_url=job.apply_url,
         published_at=job.published_at,

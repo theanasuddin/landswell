@@ -33,14 +33,14 @@ vi.mock("@/lib/api/undo", () => ({ useAddSkills: action, useUndoOnProfile: actio
 
 const LETTER: WrittenText = {
   id: "a", kind: "letter", question: null, max_chars: null, only_you: null, asks: null, story: null, earlier: null,
-  own_words: null, short: false, status: "draft", body: "The letter.",
+  own_words: null, length: "usual", status: "draft", body: "The letter.",
   lines: [{ kind: "text", gap: false, sentences: [{ text: "The letter.", doubts: [], vouched: false, skills: [], habits: [], typos: [], kept: false, ad: [], profile: [] }] }],
   words: 2, chars: 11, checked: true, language: "en", in_doubt: 0, could_be_plainer: 0, misspelt: 0, advice: [], steps: [], made_by: "gpt-oss-120b on Cloudflare",
   problem: null, retry_at: null, before: null, tone: null, opens: null, approved_at: null, updated_at: "2026-12-22T10:00:00Z",
 };
 
 /** What a press asks for when nobody has said anything. */
-const LIKE_THE_AD = { own_words: null, short: false, tone: "formal", opens: "them" };
+const LIKE_THE_AD = { own_words: null, length: "usual", tone: "formal", opens: "them" };
 
 const job = { language: "en", company: { name: "Tulva" } };
 const card = () => <LetterCard application={{ id: "b", stage: "saved", job } as ApplicationDetail} />;
@@ -49,7 +49,8 @@ function setTexts(changes: Partial<WrittenText> | null, more: Partial<WrittenTex
   texts = {
     letter: changes && { ...LETTER, ...changes }, better_writer: true, answers: [], can_write: true,
     letters_left: 7, letters_a_day: 8, answers_left: 12, answers_a_day: 12,
-    suits: { tone: "formal", why: "A public employer reads it." }, usual_tone: "formal", has_own_tone: false, ...more,
+    suits: { tone: "formal", why: "A public employer reads it." }, usual_tone: "formal", has_own_tone: false,
+    wishes: { say: [], pay: null, start: null, by_hand: null, most_pages: null, length: "usual" }, ...more,
   };
 }
 function show(changes: Partial<WrittenText> = {}) {
@@ -144,6 +145,44 @@ describe("The tone of a letter", () => {
   });
 });
 
+describe("What the ad wants to read", () => {
+  const wishes: WrittenTexts["wishes"] = {
+    say: ["A letter (maximum two pages) describing your research.", "Explain what you would bring."],
+    pay: "Add your salary request.", start: null, by_hand: null, most_pages: 2, length: "page",
+  };
+
+  it("stands over the form, and makes it a full page", () => {
+    setTexts(null, { wishes });
+    render(card());
+    expect(screen.getAllByRole("listitem").map((line) => line.textContent)).toEqual(wishes.say.map((line) => `“${line}”`));
+    expect(screen.getByText(/^The ad also asks what you'd like to earn\. That's yours to answer/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Write a draft" }));
+    expect(write).toHaveBeenLastCalledWith({ ...LIKE_THE_AD, length: "page", two: false }, expect.anything());
+    fireEvent.click(screen.getByRole("radio", { name: "Two short paragraphs" }));
+    fireEvent.click(screen.getByRole("button", { name: "Write a draft" }));
+    expect(write).toHaveBeenLastCalledWith({ ...LIKE_THE_AD, length: "short", two: false }, expect.anything());
+  });
+
+  it("isn't there when the ad only asks for a letter", () => {
+    setTexts(null);
+    render(card());
+    expect(screen.queryByText("What the ad wants to read")).toBeNull();
+    expect((screen.getByRole("radio", { name: "Three quarters of a page" }) as HTMLInputElement).checked).toBe(true);
+  });
+
+  it("can be read next to the letter", () => {
+    setTexts({}, { wishes });
+    render(card());
+    expect(screen.getByText("What the ad wants to read").closest("details")?.textContent).toContain(wishes.say[1]);
+  });
+
+  it("can be that no machine writes it", () => {
+    setTexts(null, { wishes: { ...wishes, say: [], pay: null, by_hand: "Please don't use AI." } });
+    render(card());
+    expect(screen.getByText(/^The ad says: “Please don't use AI\.” So write this one yourself\./)).toBeTruthy();
+  });
+});
+
 describe("Two drafts to choose from", () => {
   const two = () => screen.getByRole<HTMLButtonElement>("button", { name: "Write two to choose from" });
 
@@ -178,7 +217,7 @@ describe("Two drafts to choose from", () => {
     fireEvent.click(await screen.findByRole("menuitem", { name: "Write one that begins differently" }));
     // They've said why this job, so that's another way to begin.
     expect(write).toHaveBeenLastCalledWith(
-      { own_words: "I pay with it.", short: false, tone: "warm", opens: "reason", two: false },
+      { own_words: "I pay with it.", length: "usual", tone: "warm", opens: "reason", two: false },
       expect.anything(),
     );
   });
@@ -209,7 +248,7 @@ describe("LetterCard in the demo", () => {
     setTexts({ made_by: null }, { better_writer: false, recorded });
     const { rerender } = render(card());
     fireEvent.click(watch()!);
-    expect(write).toHaveBeenCalledWith({ ...LIKE_THE_AD, two: false }, expect.anything());
+    expect(write).toHaveBeenCalledWith({ ...LIKE_THE_AD, length: null, two: false }, expect.anything());
     expect(screen.queryByRole("button", { name: "Pick a tone" })).toBeNull();
     setTexts({ status: "writing" }, { recorded });
     rerender(card());
@@ -235,7 +274,7 @@ describe("LetterCard in the demo", () => {
     const names = screen.getAllByRole("radio").map((radio) => radio.closest("label")!.textContent);
     expect(names).toEqual(["Like you", "Plain"]);
     fireEvent.click(screen.getByRole("button", { name: "Watch two to choose from" }));
-    const asked = { own_words: null, short: false, opens: "them" };
+    const asked = { own_words: null, length: null, opens: "them" };
     expect(write).toHaveBeenLastCalledWith({ ...asked, tone: "own", two: true }, expect.anything());
     fireEvent.click(screen.getByRole("radio", { name: "Plain" }));
     expect(screen.queryByRole("button", { name: "Watch two to choose from" })).toBeNull();

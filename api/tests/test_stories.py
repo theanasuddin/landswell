@@ -232,7 +232,7 @@ def test_the_plan_with_a_story() -> None:
     # What they've said about this very job is the better reason, and a short letter has no room.
     grounds = told(OUR_TILL)
     with_a_reason = plan_for(grounds.with_own_words("I pay with your terminal every day."))
-    short = plan_for(grounds, short=True)
+    short = plan_for(grounds, "short")
     assert with_a_reason and with_a_reason.story is None and short and short.story is None
 
 

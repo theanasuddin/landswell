@@ -22,6 +22,8 @@ SENDER = "Landswell"
 # The only thing that can go wrong for one person alone.
 REFUSED_ADDRESS = "The mail server refused the address."
 SECONDS = 20.0
+# Nobody's email is at fault for that, so what didn't go out goes out once it's put right.
+REFUSED_US = "The mail server didn't accept the name and password."
 # On the way, some programs put a ">" before a line that starts like this, and Python is one.
 _FROM = re.compile("^From ", re.MULTILINE)
 # A stand-in on the same computer needs no password and no encryption.
@@ -102,9 +104,7 @@ def _send(settings: Settings, message: EmailMessage) -> None:
             reason[1] if reason else "without a reason",
             _looks_wrong(settings),
         )
-        raise NotSent(
-            "The mail server didn't accept the name and password.", for_good=exc.smtp_code >= 500
-        ) from exc
+        raise NotSent(REFUSED_US, for_good=exc.smtp_code >= 500) from exc
     except smtplib.SMTPRecipientsRefused as exc:
         codes = [code for code, _ in exc.recipients.values()]
         raise NotSent(REFUSED_ADDRESS, for_good=min(codes, default=500) >= 500) from exc

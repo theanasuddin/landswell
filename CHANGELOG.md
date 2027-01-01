@@ -40,6 +40,10 @@ New:
   missing. All of it comes in one PDF, in a ZIP file or file by file.
 - "More about you" on your profile: what you're proud of, a mistake and what came of it, what others say about
   you. It helps with questions on forms and in interviews, and a letter uses it when it has to do with the job.
+- A letter answers what the ad wants to read in it. You see those sentences before you write one, and next
+  to it afterwards. For an ad that asks for a lot, such as one for a research job, a letter can fill a page.
+- When an ad asks what you'd like to earn or when you could start, Landswell reminds you before you send. It
+  leaves the answer to you. It also tells you when an ad wants no text from a machine.
 - For an interview in person there's a list of what to take along, and one PDF with all of it to print.
 - One press puts a skill on your profile where an ad asks for it, and another takes it off again.
 - Your design can take over the headings of the CV you uploaded.
@@ -48,6 +52,11 @@ New:
 
 Better:
 
+- An ad that says everything in Finnish and then in English counts as one in English. Before, it asked for
+  everything twice and seemed to need Finnish.
+- Landswell sees which documents an ad asks for when they stand in a list, and how many pages each may have.
+- The list of models says when there's no credit in your OpenRouter account yet, so that only the free ones
+  answer.
 - Corrections that go in with one press can be undone.
 - The agent says what else an ad asks for besides a letter and a CV, and whether you have it.
 - Documents and your board say how many answers you've written for a job.

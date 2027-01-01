@@ -19,8 +19,9 @@ from landswell.ads.look import MAX_TEXT, MIN_TEXT
 from landswell.ads.tidy import tidy_html
 from landswell.db.models import Job
 from landswell.jobs.reading import as_stated, facts_in_ad, read_ads
+from landswell.reading.one_language import one_version
 from landswell.sources.locations import place
-from landswell.sources.text import fold, guess_language, html_to_text
+from landswell.sources.text import fold, html_to_text
 from landswell.sources.urls import canonical_url
 
 
@@ -71,7 +72,7 @@ def as_a_job(ad: FoundAd, url: str | None = None) -> dict[str, Any]:
         **_facts(ad, url, description, datetime.now(UTC).date()),
         "description_html": description,
         "description_text": text,
-        "language": guess_language(text),
+        "language": one_version(description).language,
         "published_at": published,
     }
 

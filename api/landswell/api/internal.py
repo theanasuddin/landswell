@@ -15,6 +15,7 @@ from landswell.core.errors import ApiError
 from landswell.cv.check import check_cv
 from landswell.db.models import InternalSetting
 from landswell.letters.check import check_letter
+from landswell.letters.plan import Length
 from landswell.llm.check import check_models
 from landswell.scout.check import check_picks
 from landswell.tasks.tick import run_tick
@@ -102,7 +103,7 @@ async def check_the_picks(
 async def check_a_letter(
     request: Request,
     job_id: Annotated[int | None, Body()] = None,
-    short: Annotated[bool, Body()] = False,
+    length: Annotated[Length, Body()] = "usual",
     own_words: Annotated[str | None, Body()] = None,
     question: Annotated[str | None, Body()] = None,
     max_chars: Annotated[int | None, Body()] = None,
@@ -118,7 +119,7 @@ async def check_a_letter(
     for the tone "own"."""
     state = request.app.state
     found = await check_letter(
-        state.sessionmaker, state.settings, job_id=job_id, short=short, own_words=own_words,
+        state.sessionmaker, state.settings, job_id=job_id, length=length, own_words=own_words,
         question=question, max_chars=max_chars, model=model, effort=effort, system=system,
         tone=tone, opens=opens, samples=samples,
     )  # fmt: skip

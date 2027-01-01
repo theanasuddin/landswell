@@ -1,5 +1,6 @@
 import type { AttachmentKind, Pack, PackInput, PackPart, Wanted } from "@/lib/api/client";
 import { joined } from "@/lib/attachments";
+import { inPages } from "@/lib/design";
 import { languageName } from "@/lib/languages";
 
 /** What goes out with an application: the letter, the CV and some documents. */
@@ -30,7 +31,11 @@ export const nameOf = (what: Wanted) => NAMES[what];
 /** What the ad says about documents. */
 export function askedFor({ asked, no_letter, one_file, written }: Pack): string {
   const names = (optional: boolean) =>
-    joined(asked.filter((ask) => ask.optional === optional).map(({ what }) => NAMES[what]));
+    joined(
+      asked
+        .filter((ask) => ask.optional === optional)
+        .map(({ what, most_pages: most }) => `${NAMES[what]}${most ? ` of ${inPages(most)} at most` : ""}`),
+    );
   const must = names(false);
   const may = names(true);
   const how = joined([

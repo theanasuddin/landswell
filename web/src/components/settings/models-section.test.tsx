@@ -107,6 +107,15 @@ describe("Someone's own account", () => {
     expect(account().textContent).not.toContain("Nothing goes through it yet");
   });
 
+  it("says when only free models can answer", () => {
+    answer.data = choicesWith({ agent: SONNET }, {});
+    credit.data = { used_this_month: 0, left: null, free_left: null, free_a_day: null, has_paid: false };
+    render(<ModelsSection inDemo={false} />);
+    expect(account().textContent).toContain("There's no credit in it yet, so only its free models answer.");
+    const link = within(account()).getByRole("link", { name: "Add some at OpenRouter (opens in a new tab)" });
+    expect(link.getAttribute("href")).toBe("https://openrouter.ai/settings/credits");
+  });
+
   it("says when nothing goes through it yet", () => {
     answer.data = choicesWith({}, {});
     render(<ModelsSection inDemo={false} />);

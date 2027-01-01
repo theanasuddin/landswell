@@ -10,14 +10,12 @@ import { SingleChoiceChips } from "@/components/ui/choice-chips";
 import { Field, Textarea } from "@/components/ui/field";
 import { Problem } from "@/components/ui/problem";
 import { countOf, nextDay, timeLabel } from "@/lib/agent";
-import type { LetterInput, VoiceName, WrittenTexts } from "@/lib/api/client";
+import type { LetterInput, LetterLength, VoiceName, WrittenTexts } from "@/lib/api/client";
 import { languageName } from "@/lib/languages";
+import { lengthToStart, LENGTHS } from "@/lib/letters";
 import { toneHint, tonesFor } from "@/lib/writing";
 
-const LENGTHS = [
-  { value: "full" as const, label: "Three quarters of a page" },
-  { value: "short" as const, label: "Two short paragraphs" },
-];
+import { LetterWishes } from "./letter-wishes";
 
 /** What a letter should build on, and a button to have it written. */
 export function LetterForm({
@@ -40,9 +38,9 @@ export function LetterForm({
   onCancel?: () => void;
 }) {
   const id = useId();
-  const { letter, letters_left: left, letters_a_day: aDay } = texts;
+  const { letter, wishes, letters_left: left, letters_a_day: aDay } = texts;
   const [ownWords, setOwnWords] = useState(letter?.own_words ?? "");
-  const [length, setLength] = useState<"full" | "short">(letter?.short ? "short" : "full");
+  const [length, setLength] = useState<LetterLength>(() => lengthToStart(wishes, letter));
   const [picked, setPicked] = useState<VoiceName | null>(null);
   // Until they pick one, it's the tone of the letter that's there, or the usual one.
   const usual = letter?.tone && (letter.tone !== "own" || texts.has_own_tone) ? letter.tone : texts.usual_tone;
@@ -51,7 +49,7 @@ export function LetterForm({
 
   function write(two: boolean) {
     if (starting || left < (two ? 2 : 1)) return;
-    onWrite({ own_words: ownWords.trim() || null, short: length === "short", tone, opens: "them", two });
+    onWrite({ own_words: ownWords.trim() || null, length, tone, opens: "them", two });
   }
 
   function submit(event: FormEvent) {
@@ -61,6 +59,7 @@ export function LetterForm({
 
   return (
     <form onSubmit={submit} className="space-y-5">
+      <LetterWishes wishes={wishes} />
       <Field
         id={`${id}-why`}
         label="Why this job?"
@@ -86,13 +85,20 @@ export function LetterForm({
           className="min-h-20! field-sizing-content"
         />
       </Field>
-      <SingleChoiceChips
-        name={`${id}-length`}
-        legend="How long?"
-        options={LENGTHS}
-        value={length}
-        onChange={(value) => setLength(value ?? "full")}
-      />
+      <div className="space-y-2">
+        <SingleChoiceChips
+          name={`${id}-length`}
+          legend="How long?"
+          options={LENGTHS}
+          value={length}
+          onChange={(value) => setLength(value ?? wishes.length)}
+        />
+        {wishes.length === "page" ? (
+          <p className="text-xs leading-relaxed text-fg-muted">
+            The ad wants to read a lot, and a full page has room for it.
+          </p>
+        ) : null}
+      </div>
       <div className="space-y-2">
         <SingleChoiceChips
           name={`${id}-tone`}

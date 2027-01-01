@@ -7,6 +7,7 @@ employment law" give nothing, because the name describes something else.
 
 import itertools
 import re
+from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Literal
 
@@ -240,8 +241,11 @@ class _Group:
     end: int
 
 
-def read_languages(sections: list[Section], ad_language: str | None) -> list[LanguageNeed]:
-    """The languages an ad asks for, firmest first."""
+def read_languages(
+    sections: list[Section], ad_language: str | None, also_in: Collection[str] = ()
+) -> list[LanguageNeed]:
+    """The languages an ad asks for, firmest first. One that says everything twice, in Finnish and
+    in Swedish, is for people who know either."""
     found: list[LanguageNeed] = []
     for section in sections:
         for block in section.blocks:
@@ -250,7 +254,7 @@ def read_languages(sections: list[Section], ad_language: str | None) -> list[Lan
     needs = _merge(found)
     named = {code for need in needs for code in need.codes}
     if ad_language and ad_language != "en" and ad_language not in named:
-        needs.append(LanguageNeed((ad_language,), "implied", ""))
+        needs.append(LanguageNeed((ad_language, *also_in), "implied", ""))
     return needs
 
 

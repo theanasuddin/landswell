@@ -21,7 +21,7 @@ const sentence = (text: string, work: string[] = [], changes: Partial<CheckedSen
 });
 const version = (paragraphs: CheckedSentence[], changes: Partial<WrittenText> = {}): WrittenText => ({
   id: "a", kind: "letter", question: null, max_chars: null, only_you: null, asks: null, story: null, earlier: null,
-  own_words: null, short: false, status: "draft", body: "The letter.",
+  own_words: null, length: "usual", status: "draft", body: "The letter.",
   lines: [
     { kind: "greeting", gap: false, sentences: [sentence("Dear team,")] },
     ...paragraphs.map((each) => ({ kind: "text" as const, gap: true, sentences: [each] })),

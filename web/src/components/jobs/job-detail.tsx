@@ -16,7 +16,9 @@ import { useDeleteJob } from "@/lib/api/adding";
 import type { Job } from "@/lib/api/client";
 import { messageOf } from "@/lib/api/errors";
 import { useJob, useSaveJob } from "@/lib/api/queries";
+import { joined } from "@/lib/attachments";
 import { allPlacesLabel, minutesAgoLabel, openSince, placeLabel, postedPhrase } from "@/lib/jobs";
+import { languageName } from "@/lib/languages";
 
 import { JobBackLink, useJobBack } from "./back-link";
 import { ContactsCard } from "./contacts-card";
@@ -174,6 +176,12 @@ export function JobDetail({ id }: { id: number }) {
               <h2 id={adTitle} className="mb-4 text-lg font-semibold leading-tight text-fg">
                 The ad
               </h2>
+              {job.also_in.length && job.language ? (
+                <p className="-mt-2 mb-4 text-sm leading-relaxed text-fg-muted">
+                  It says the same in {joined([job.language, ...job.also_in].map(languageName))}. Landswell goes by the
+                  part in {languageName(job.language)}.
+                </p>
+              ) : null}
               <div lang={job.language ?? undefined}>
                 <JobAd html={job.description_html} />
               </div>

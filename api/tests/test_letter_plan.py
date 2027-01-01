@@ -178,7 +178,7 @@ def test_a_gap_they_have_told_about_isnt_told_twice() -> None:
 
 def test_a_short_letter_has_a_short_plan() -> None:
     there = asking(REPORTS, SHOP, gap=Gap(("Go",), "I haven't worked with Go yet."))
-    whole, short = plan_for(there), plan_for(there, short=True)
+    whole, short = plan_for(there), plan_for(there, "short")
     assert whole and short and (short.opens, short.closest) == (whole.opens, whole.closest)
     assert (len(whole.more), len(short.more)) == (2, 1)
     assert whole.gap and short.gap is None

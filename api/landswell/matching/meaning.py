@@ -30,7 +30,7 @@ from landswell.jobs.visible import for_models
 from landswell.llm.providers import Embedder
 from landswell.llm.router import EMBEDDERS, make_vectors
 from landswell.profile.store import ProfileParts, read_parts
-from landswell.reading.blocks import parse_blocks, split_sections
+from landswell.reading.one_language import sections_of
 from landswell.reading.requirements import READER_VERSION
 
 log = logging.getLogger(__name__)
@@ -47,7 +47,7 @@ _SPACES = re.compile(r"\s+")
 def about_ad(description_html: str, description_text: str) -> str:
     """What the job is and what it asks for, without the parts about the company and its
     benefits, which read the same in every ad of an employer."""
-    sections = split_sections(parse_blocks(description_html))
+    sections = sections_of(description_html)
     kept = [
         " ".join([section.heading, *(block.text for block in section.blocks)])
         for section in sections

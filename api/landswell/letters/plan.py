@@ -10,8 +10,9 @@ import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from functools import cached_property
-from typing import Any
+from typing import Any, Literal
 
+from landswell.letters import ideas
 from landswell.letters.claims import CONFESSES, Entry, Gap, Grounds
 from landswell.letters.stories import Story
 from landswell.letters.text import as_people_say
@@ -46,8 +47,13 @@ _FADES = ((A_YEAR, 1.0), (3, 0.9), (6, 0.75), (math.inf, 0.5))
 HEAD_START = 6
 # Work with no skill we know in it, or with nothing told about it.
 SAYS_LITTLE = 0.3
-# How many lines tell of the first piece of work, and of the others.
-CLOSEST, MORE = 2, 2
+# Two short paragraphs, four paragraphs, or a page.
+Length = Literal["short", "usual", "page"]
+# How many lines tell of the first piece of work, and how many of the others.
+CLOSEST: Mapping[Length, int] = {"short": 2, "usual": 2, "page": 3}
+MORE: Mapping[Length, int] = {"short": 1, "usual": 2, "page": 4}
+# What the ad wants to read about counts as much as a skill that it must have.
+WISHED_FOR = 3.0
 MAX_IN_BOTH = 2
 MAX_MISSING = 2
 
@@ -98,6 +104,8 @@ class Plan:
     gap: Gap | None
     # What they've told about themselves that has to do with the ad.
     story: Story | None = None
+    # What the ad wants to read in the letter, in its own sentences.
+    asked: tuple[str, ...] = ()
 
     def __str__(self) -> str:
         """The way a model gets it."""
@@ -112,6 +120,8 @@ class Plan:
             parts.append(f"TOLD: {said} ({self.story.label})")
         if self.gap:
             parts.append(f"GAP: {self.gap.said}")
+        if self.asked:
+            parts.append(f"ASKED: {' '.join(self.asked)}")
         return "\n".join(parts)
 
     @property
@@ -128,6 +138,8 @@ class Plan:
             said += f". It's open about {missing}, which your profile doesn't show"
         if self.story:
             said += f". It uses your own words about {self.story.yours}"
+        if self.asked:
+            said += ". The ad says what it wants to read, so it goes by that"
         return f"{said}."
 
     def has_no_such_gap(self, sentence: str, own: Sequence[Line] = ()) -> bool:
@@ -141,22 +153,24 @@ class Plan:
         return not same_words and not skills_in(sentence, frozenset(meant)) & meant
 
 
-def plan_for(grounds: Grounds, *, short: bool = False) -> Plan | None:
+def plan_for(grounds: Grounds, length: Length = "usual") -> Plan | None:
     """None when there's no work to choose from. A short letter has no room for a gap."""
-    chooser = Chooser(grounds)
+    chooser, short = Chooser(grounds), length == "short"
     if (opens := chooser.closest_entry()) is None:
         return None
-    closest = chooser.lines_about(opens)
+    closest = chooser.lines_about(opens, CLOSEST[length])
     shown = chooser.asked_in(closest)
     # What they've said about this very job is a better reason, and a short letter has no room.
     story = next(iter(grounds.told), None) if not grounds.own and not short else None
+    more = MORE[length] - (1 if story else 0)
     return Plan(
         opens=opens,
         closest=closest,
         in_both=tuple(_names(shown)[:MAX_IN_BOTH]),
-        more=tuple(chooser.others(closest, covered=set(shown)))[: 1 if short or story else MORE],
+        more=tuple(chooser.others(closest, covered=set(shown), most=more)),
         gap=None if short or _have_told(grounds) else grounds.gap,
         story=story,
+        asked=grounds.wishes,
     )
 
 
@@ -176,6 +190,10 @@ class Chooser:
     def __init__(self, grounds: Grounds) -> None:
         self._grounds = grounds
         self._entries = [entry for entry in grounds.entries if entry.lines]
+
+    @cached_property
+    def _wished_for(self) -> str:
+        return " ".join(self._grounds.wishes)
 
     @cached_property
     def wanted(self) -> dict[str, float]:
@@ -198,6 +216,10 @@ class Chooser:
             self.wanted.get(slug, 0) * part for slug, part in skills.items() if slug not in covered
         )
 
+    def _answers(self, text: str) -> frozenset[int]:
+        """What a text says of the things that the ad wants to read about, such as research."""
+        return ideas.which(self._wished_for, text, ideas.WISHES)
+
     def closest_entry(self) -> Entry | None:
         """What they do now, or the work that shows much more of what the ad asks for. Nobody
         opens with something that they keep off their CV."""
@@ -208,6 +230,7 @@ class Chooser:
             for line in entry.lines:
                 total += self._worth(line.text, shown)
                 shown |= skills_in(line.text)
+            total += WISHED_FOR * len(self._answers(" ".join(line.text for line in entry.lines)))
             says = shown and any(line.text != entry.title for line in entry.lines)
             share = worth_of(entry) * (1 if says else SAYS_LITTLE)
             if says and entry.kind == "experience" and entry.ended <= A_YEAR:
@@ -217,18 +240,22 @@ class Chooser:
         on_cv = [entry for entry in self._entries if entry.on_cv]
         return max(on_cv or self._entries, key=worth, default=None)
 
-    def lines_about(self, entry: Entry) -> tuple[Line, ...]:
+    def lines_about(self, entry: Entry, most: int = 2) -> tuple[Line, ...]:
         """What the work was, and what came of it."""
         lines = [line for line in entry.lines if line.text != entry.title] or list(entry.lines)
+
+        def worth(line: Line) -> float:
+            return self._worth(line.text) + WISHED_FOR * len(self._answers(line.text))
+
         # The line on top says what the work is, so it starts, unless another shows more.
-        first = max(lines, key=lambda line: self._worth(line.text) + (line is lines[0]))
+        first = max(lines, key=lambda line: worth(line) + (line is lines[0]))
         rest = [line for line in lines if line is not first]
         if result_in(first.text) < 2:
             # The best result comes with it, even when it names none of the skills.
-            rest.sort(key=lambda line: (-result_in(line.text), -self._worth(line.text)))
+            rest.sort(key=lambda line: (-result_in(line.text), -worth(line)))
         else:
-            rest.sort(key=lambda line: -self._worth(line.text))
-        return (first, *rest[: CLOSEST - 1])
+            rest.sort(key=lambda line: -worth(line))
+        return (first, *rest[: most - 1])
 
     def asked_in(self, lines: Iterable[Line]) -> list[str]:
         """The skills that these lines name and the ad asks for."""
@@ -240,7 +267,7 @@ class Chooser:
         ]
         return sorted(wanted, key=lambda slug: (-self.wanted[slug], slug))
 
-    def others(self, told: Sequence[Line], covered: set[str]) -> Iterable[Told]:
+    def others(self, told: Sequence[Line], covered: set[str], most: int = 2) -> Iterable[Told]:
         """What else they've done: first what adds something the ad asks for, then what shows it
         again somewhere else, and then what has a number in it."""
         left = [
@@ -250,17 +277,21 @@ class Chooser:
             if line not in told and (line.text != entry.title or len(entry.lines) == 1)
         ]
 
+        answered = self._answers(" ".join(line.text for line in told))
+
         def worth(each: Told) -> tuple[float, float]:
             text, share = each.line.text, worth_of(each.entry)
-            if new := self._worth(text, covered):
+            new = self._worth(text, covered)
+            if new := new + WISHED_FOR * len(self._answers(text) - answered):
                 return new * share, 0
             known = 1 if skills_in(text) and each.entry.on_cv else SAYS_LITTLE
             return 0, (1 + self._worth(text) + result_in(text)) * share * known
 
-        for _ in range(min(MORE, len(left))):
+        for _ in range(min(most, len(left))):
             best = max(left, key=worth)
             left.remove(best)
             covered |= skills_in(best.line.text)
+            answered |= self._answers(best.line.text)
             yield best
 
 

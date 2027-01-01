@@ -25,7 +25,7 @@ from landswell.demo.visitors import clear_out
 from landswell.documents.service import READ_CV, read_in_background
 from landswell.emails.closing import CLOSING_NOTE, put_closing, queue_closing
 from landswell.emails.interview import INTERVIEW_NOTE, put_interviews, queue_interviews
-from landswell.emails.outbox import SEND_EMAIL, prune_emails, send_stored
+from landswell.emails.outbox import SEND_EMAIL, prune_emails, send_again, send_stored
 from landswell.emails.owner import OWNER_REPORT, put_report, queue_report
 from landswell.emails.week import WEEK_NOTE, put_week, queue_weeks
 from landswell.emails.welcome import put_welcomes
@@ -205,6 +205,7 @@ async def run_tick(
             summary.alerts = await queue_alerts(session)
             summary.notes = await queue_closing(session) + await queue_interviews(session)
             summary.notes += await queue_weeks(session) + await put_welcomes(session, settings)
+            summary.notes += await send_again(session)
             if settings.owner_email:
                 await queue_report(session)
         await own.queue_keeping_up(session)

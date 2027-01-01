@@ -472,7 +472,7 @@ async def test_what_the_demo_does_not_do(visit: Visit) -> None:
         ("POST", "/ratings", {}),
         ("POST", "/emails/try", {}),
         ("POST", "/messages", {"message": "Hello", "page": "/today"}),
-        ("POST", f"{application}/letter", {"short": False}),
+        ("POST", f"{application}/letter", {"length": "usual"}),
         ("POST", f"{application}/cv", {}),
         ("POST", f"{text}/draft", {}),
         ("POST", f"{text}/sentences/again", {"sentence": IN_DOUBT}),

@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from landswell.db.models import Company, Job, JobPosting
 from landswell.jobs import ingest
 from landswell.jobs.ingest import ingest_board
+from landswell.reading.one_language import OneLanguage
 from tests.jobs_helpers import AD, add_company, posting
 
 pytestmark = [pytest.mark.db, pytest.mark.usefixtures("db")]
@@ -276,7 +277,7 @@ async def test_a_new_normalizer_version_rewrites_jobs_on_the_next_read(
     company = await add_company(session, "solita")
     board = [posting("1", language="se", description_html=ENGLISH_AD)]
     # How an older release stored it: the board's code, unchecked.
-    monkeypatch.setattr(ingest, "guess_language", lambda text: None)
+    monkeypatch.setattr(ingest, "one_version", lambda html: OneLanguage([], None))
     monkeypatch.setattr(ingest, "normalize_language", lambda code: code)
     await ingest_board(session, company, board, now=NOW)
     await session.commit()

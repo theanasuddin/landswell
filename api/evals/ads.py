@@ -59,7 +59,7 @@ class Ad:
 
     @cached_property
     def found(self) -> Mapping[str, frozenset[str]]:
-        return answers(read_ad(self.job))
+        return answers(read_ad(self.job, self.job.language))
 
     def wrong(self) -> list[str]:
         return [field for field in FIELDS if self.found[field] != self.expected[field]]

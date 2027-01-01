@@ -40,7 +40,7 @@ export function LetterInDemo({
 
   /** Nobody in the demo has said anything about the job, and a recording couldn't mind it. */
   const watch = (two: boolean) => () =>
-    onWatch({ own_words: null, short: false, tone, opens: openings[0] ?? "them", two });
+    onWatch({ own_words: null, length: null, tone, opens: openings[0] ?? "them", two });
 
   return (
     <div className="space-y-5">

@@ -129,6 +129,9 @@ export type LetterStanding = Schemas["LetterStandingOut"];
 export type WrittenText = Schemas["TextOut"];
 export type WrittenTexts = Schemas["TextsOut"];
 export type CheckedSentence = Schemas["CheckedSentenceOut"];
+/** What the ad wants to read in an application, in its own sentences. */
+export type AdWishes = WrittenTexts["wishes"];
+export type LetterLength = WrittenText["length"];
 export type WritingStep = Schemas["WritingStepOut"];
 export type SourceLine = Schemas["SourceLineOut"];
 export type LetterInput = Schemas["LetterIn"];

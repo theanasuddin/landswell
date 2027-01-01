@@ -104,6 +104,8 @@ class Grounds:
     # with this ad, or with a question.
     stories: tuple[Story, ...] = ()
     told: tuple[Story, ...] = ()
+    # What the ad wants to read in a letter.
+    wishes: tuple[str, ...] = ()
     # Lines of the ad that ask for something the profile doesn't show, and the one thing that
     # a letter should be open about.
     missing: tuple[Line, ...] = ()

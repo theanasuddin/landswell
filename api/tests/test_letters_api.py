@@ -86,7 +86,7 @@ async def test_watching_a_letter_being_written(
     assert (before["letters_left"], before["letters_a_day"]) == (8, 8)
 
     states = await letters.states(
-        own_words="Ferries got me to school. Call me at +358 40 123 4567.", short=True
+        own_words="Ferries got me to school. Call me at +358 40 123 4567.", length="short"
     )
 
     first, last = states[0], states[-1]
@@ -99,7 +99,7 @@ async def test_watching_a_letter_being_written(
         "Read the ad and your profile", "Chose what goes in", "Wrote a first draft",
         "Checked 4 sentences",
     ]  # fmt: skip
-    assert (last["made_by"], last["short"]) == ("qwen3.8-27b on Groq", True)
+    assert (last["made_by"], last["length"]) == ("qwen3.8-27b on Groq", "short")
     assert [line["kind"] for line in last["lines"]] == [
         "greeting", "text", "text", "closing", "closing",
     ]  # fmt: skip
@@ -292,7 +292,7 @@ async def test_a_new_draft_and_back_again(letters: Letters, models: respx.Route)
 
     other = draft([SECOND, FIRST], [LAST, THIRD])
     models.mock(return_value=other)
-    states = await letters.states(short=True)
+    states = await letters.states(length="short")
     # The old one stays until the new one is done.
     assert states[0]["body"] == LETTER and states[0]["status"] == "writing"
     new = states[-1]
@@ -307,6 +307,31 @@ async def test_a_new_draft_and_back_again(letters: Letters, models: respx.Route)
     assert (back["body"], back["status"]) == (LETTER, "approved")
     assert back["own_words"] == "I grew up next to a ferry line."
     assert (await letters.done("POST", path))["body"] == new["body"]
+
+
+async def test_a_letter_that_answers_the_ad(
+    letters: Letters, app: FastAPI, models: respx.Route
+) -> None:
+    wants = "Attach a letter (max two pages) in which you describe your pipelines and your methods."
+    async with app.state.sessionmaker() as session:
+        html = f"<p>{wants} Tell us when you could start.</p>"
+        await session.execute(update(Job).values(description_html=html))
+        await session.commit()
+    wishes = (await letters.texts())["wishes"]
+    assert (wishes["say"], wishes["most_pages"], wishes["length"]) == ([wants], 2, "page")
+    assert wishes["start"] == "Tell us when you could start." and wishes["pay"] is None
+
+    # Nobody said how long, so it goes by the ad.
+    models.mock(return_value=GOOD_DRAFT)
+    letter = (await letters.states(tone="plain"))[-1]
+    assert letter["length"] == "page"
+    system, question = (
+        each["content"] for each in json.loads(models.calls[0].request.content)["messages"]
+    )
+    assert "300 to 400 words" in system and f"ASKED: {wants}" in question
+    # What they choose counts more, and the next draft keeps to it.
+    assert (await letters.states(length="usual"))[-1]["length"] == "usual"
+    assert (await letters.done("GET", f"/texts/{letter['id']}/previous"))["length"] == "page"
 
 
 async def test_a_letter_in_another_tone(letters: Letters, models: respx.Route) -> None:
@@ -338,7 +363,7 @@ OTHER = draft([SECOND, FIRST], [THIRD, LAST])
 
 async def test_two_drafts_to_choose_from(letters: Letters, models: respx.Route) -> None:
     models.mock(side_effect=[GOOD_DRAFT, OTHER])
-    states = await letters.states(short=True, two=True, own_words="Ferries got me to school.")
+    states = await letters.states(length="short", two=True, own_words="Ferries got me to school.")
     now = states[-1]
     assert (now["status"], now["opens"], now["tone"]) == ("draft", "reason", "plain")
     assert f"{SECOND} {FIRST}" in now["body"] and now["own_words"] == "Ferries got me to school."
@@ -496,7 +521,7 @@ async def test_a_letter_whose_server_went_away(
     assert await letters.standing() == "writing"
     path = f"/texts/{letter['id']}"
     assert code(await letters.ask("PUT", path, body="Hello.")) == (409, "still_writing")
-    begin = await letters.ask("POST", f"/applications/{letters.application}/letter", short=True)
+    begin = await letters.ask("POST", f"/applications/{letters.application}/letter", length="short")
     assert code(begin) == (409, "still_writing")
 
     async with app.state.sessionmaker() as session:
@@ -566,7 +591,7 @@ async def test_a_letter_needs_something_to_write_about(
         await session.commit()
     assert (await letters.texts())["can_write"] is False
     path = f"/applications/{letters.application}/letter"
-    assert code(await letters.ask("POST", path, short=True)) == (409, "empty_profile")
+    assert code(await letters.ask("POST", path, length="short")) == (409, "empty_profile")
     assert not models.called
 
 
@@ -579,7 +604,7 @@ async def test_only_so_many_letters_a_day(
             session.add(DailyUsage(user_id=user_id, action=action, day=today, used=used))
         await session.commit()
     path = f"/applications/{letters.application}/letter"
-    refused = await letters.ask("POST", path, short=True)
+    refused = await letters.ask("POST", path, length="short")
     assert code(refused) == (429, "daily_limit")
     assert "today's 8 letters" in refused.json()["error"]["message"]
     assert (await letters.texts())["letter"] is None
@@ -591,7 +616,7 @@ async def test_only_so_many_letters_a_day(
 async def test_two_clicks_write_one_letter(letters: Letters, models: respx.Route) -> None:
     models.mock(return_value=GOOD_DRAFT)
     path = f"/applications/{letters.application}/letter"
-    answers = await asyncio.gather(*(letters.ask("POST", path, short=True) for _ in range(2)))
+    answers = await asyncio.gather(*(letters.ask("POST", path, length="short") for _ in range(2)))
     assert sorted(answer.status_code for answer in answers) == [200, 409]
 
 
@@ -610,7 +635,7 @@ async def test_other_peoples_letters(
     stranger = Letters(client, auth(make_token(user_id=uuid.uuid4())))
     for method, path, body in (
         ("GET", f"/applications/{letters.application}/texts", {}),
-        ("POST", f"/applications/{letters.application}/letter", {"short": True}),
+        ("POST", f"/applications/{letters.application}/letter", {"length": "short"}),
         ("PUT", f"/applications/{letters.application}/letter", {"body": "Mine."}),
         ("PUT", f"/texts/{letter['id']}", {"body": "Mine."}),
         ("DELETE", f"/texts/{letter['id']}", {}),

@@ -187,11 +187,16 @@ address (`links.yml`). It opens the page the way the app does, prints what it fo
 Rules in `api/landswell/reading/` read every ad after it's stored. They split it into
 sections by its headings, sort the lines into must-haves and nice-to-haves, find skills
 from a list of some 1,200, and work out which languages, years of experience and permits the
-employer wants. Which skill does instead of which is in `matching/related.py` (decision 17). Each finding keeps the line it came from. What a job pays and whom to ask
-about it comes from the same rules (`salary.py`, `people.py`). The result lives in
+employer wants. Which skill does instead of which is in `matching/related.py` (decision 17). Each
+finding keeps the line it came from. What a job pays and whom to ask about it comes from the same rules (`salary.py`, `people.py`). The result lives in
 `job_requirements`, and `READER_VERSION` marks which rules read an ad: raising it makes the
 scheduler read them all again. `NORMALIZER_VERSION` in `jobs/ingest.py` does the same for how
 titles, places and ad texts are cleaned, the next time each board is read.
+
+An ad that says everything in two languages is read once. `one_language.py` keeps its English version,
+or the first one where there's no English (decision 23), and `jobs.language` is the language of that
+part. `applying.py` finds the sentences about applying, lists under "Please attach" and "Tell us"
+included. What documents an ad asks for and what it wants to read in a letter both start from those.
 
 CI measures how often these rules are right, on ads whose answers are written by hand. The numbers
 are in `docs/evals.md`, and so are those about the checks for letters.
@@ -377,8 +382,11 @@ Writing goes like this (`letters/write.py`):
    sections with a heading of their own, which only our checks go by (decision 14).
 2. `plan.py` settles what goes in: the work it opens with, what that work and the ad have in common,
    what else they've done, and the one gap to be open about, if there is one. Only rules, no model.
-3. A model writes four paragraphs of plain text from this plan, or two when the person wants a short
-   letter. The instructions show it two plans of other people and the letters that came of them, in the
+   When the ad says what it wants to read (`wishes.py`), that's in the plan as `ASKED`, and work that has
+   to do with it comes first. Questions about the pay and the first day never get there. The page shows
+   them to the person instead.
+3. A model writes four paragraphs of plain text from this plan, two when the person wants a short
+   letter, and five or six when the ad asks for a lot or allows two pages. The instructions show it two plans of other people and the letters that came of them, in the
    tone that the person picked. For their own tone they also say how the person writes.
 4. `review.py` looks up every sentence and finds the lines it rests on. Two checks go over it.
    `claims.py` holds what it says about the person to the profile, and what it says about the employer
@@ -528,7 +536,7 @@ flowchart LR
 | `recognise.py`, `words.py`, `dates.py` | what a document is, what it's about, who it's from and when it was written |
 | `reader.py` | asks a small model when the rules can't tell |
 | `facts.py`, `levels.py` | what it could add to the profile, and what a yes does |
-| `asked.py` | which documents an ad asks for, and whether it wants all of it in one file |
+| `asked.py` | which documents an ad asks for, how many pages they may have, and whether it wants all of it in one file |
 | `advice.py` | what goes out, in which order, what's missing and where to get it |
 | `pack.py` | the files for one application, with the letter and the CV |
 | `service.py` | taking one in, covering, reading it again, deleting |
@@ -708,6 +716,8 @@ An email is stored in `emails` before it's sent, under a key such as `daily:<per
 gets one twice. A task of its own hands it to the mail server and tries again when that's down. After
 twelve hours it's old news and stays here. `send.py` tells a refused address, a refused password and a
 server out of reach apart, and Settings shows people why nothing came.
+A welcome or a message that our own wrong password held up goes out as soon as the server has taken another
+email, for two weeks at most.
 
 People choose the hour and the score in Settings, and each kind that comes back has a switch there. The
 link that stops an email carries a token of their own and opens a page with a button. Gmail and others

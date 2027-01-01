@@ -6,7 +6,7 @@ import { aPack, aPart } from "./attachments.fixture";
 import { askedFor, linesOf, pickedIn, samePicks, suggestedIn, toggled } from "./packs";
 
 const ask = (what: Pack["asked"][number]["what"], optional = false, line = `Send ${what}.`) => ({
-  what, line, optional, is_there: true,
+  what, line, optional, most_pages: null, is_there: true,
 });
 
 describe("what the ad says about documents", () => {
@@ -17,6 +17,10 @@ describe("what the ad says about documents", () => {
     );
     expect(askedFor(aPack({ asked: [ask("cv")], written: "en", one_file: "All in one PDF, please." }))).toBe(
       "The ad asks for a CV, in English and in one file.",
+    );
+    const held = { ...ask("letter"), most_pages: 2 };
+    expect(askedFor(aPack({ asked: [{ ...ask("cv"), most_pages: 1 }, held] }))).toBe(
+      "The ad asks for a CV of one page at most and a cover letter of two pages at most.",
     );
     expect(askedFor(aPack({ no_letter: "No cover letter needed." }))).toBe("The ad can do without a cover letter.");
     expect(askedFor(aPack({ written: "fi", written_line: "Hakemus suomeksi." }))).toBe(

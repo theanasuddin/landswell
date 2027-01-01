@@ -23,6 +23,7 @@ from landswell.jobs.visible import for_models
 from landswell.llm.router import NoModelAvailable, ask
 from landswell.reading.blocks import parse_blocks
 from landswell.reading.closing import Closing, read_closing
+from landswell.reading.one_language import OneLanguage, one_version, title_of
 from landswell.reading.people import Contact, read_people
 from landswell.reading.requirements import READER_VERSION, read_requirements
 from landswell.reading.salary import Salary, read_salary
@@ -64,15 +65,19 @@ async def read_ads(
             select(JobRequirements).where(JobRequirements.job_id.in_(ids))
         )
     }
-    rows = [read_ad(job) for job in jobs]
+    versions = {job.id: _one_version(job) for job in jobs}
+    languages = {job.id: versions[job.id].language or job.language for job in jobs}
+    rows = [read_ad(job, languages[job.id]) for job in jobs]
     foreign: list[Job] = []
     for job, row in zip(jobs, rows, strict=True):
         before = earlier.get(job.id)
+        known = languages[job.id] in (None, "en")
         same = before is not None and before.english is not None and before.source == row["source"]
+        same = same and not known
         row["english"] = before.english if same and before else None
         row["english_by"] = before.english_by if same and before else None
         row["english_at"] = before.english_at if same and before else None
-        if job.language not in (None, "en") and not same:
+        if not known and not same:
             foreign.append(job)
     upsert = insert(JobRequirements).values(rows)
     await session.execute(
@@ -87,6 +92,21 @@ async def read_ads(
         .values(reader_version=READER_VERSION)
         .execution_options(synchronize_session=False)
     )
+    for job in jobs:
+        right: dict[str, Any] = {}
+        if languages[job.id] != job.language:
+            right["language"] = languages[job.id]
+        # An ad that someone added before we knew about those. They may write what they like by now.
+        title = title_of(job.title, versions[job.id])
+        if job.added_by and job.reader_version and title != job.title:
+            right["title"] = title
+        if right:
+            await session.execute(
+                update(Job)
+                .where(Job.id == job.id)
+                .values(right)
+                .execution_options(synchronize_session=False)
+            )
     sources = {row["job_id"]: row["source"] for row in rows}
     await _queue_english(session, foreign, sources)
     return len(jobs)
@@ -111,16 +131,25 @@ def as_stated(
     }
 
 
-def read_ad(job: Job) -> dict[str, Any]:
+def _one_version(job: Job) -> OneLanguage:
+    """What counts of the ad. Older rows may have the wrong language."""
     try:
-        found = read_requirements(job.title, job.description_html, job.language, job.company_name)
+        return one_version(job.description_html)
+    except Exception:
+        log.exception("Could not tell the language of job %s", job.id)
+        return OneLanguage([], job.language)
+
+
+def read_ad(job: Job, language: str | None) -> dict[str, Any]:
+    try:
+        found = read_requirements(job.title, job.description_html, language, job.company_name)
         closing, salary, contacts = facts_in_ad(
             job.description_html, job.listed_at.date(), job.countries
         )
     except Exception:
         # One odd ad shouldn't stop the others. It counts as read, with nothing found.
         log.exception("Could not read the ad of job %s", job.id)
-        found = read_requirements(job.title, "", job.language)
+        found = read_requirements(job.title, "", language)
         closing, salary, contacts = None, None, []
     facts = as_stated(closing.on if closing else None, salary, contacts) | (job.stated or {})
     closes_on = date.fromisoformat(facts["closes_on"]) if facts["closes_on"] else None

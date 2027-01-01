@@ -184,6 +184,7 @@ waits. [The architecture](docs/architecture.md) explains each part, and
 20. [People can pick a model, and pay for a strong one themselves](docs/decisions/0020-people-pick-a-model.md)
 21. [Only what a job needs goes along, and scans are read on our own server](docs/decisions/0021-documents-that-go-along.md)
 22. [People tell what a CV leaves out, and rules choose when it helps](docs/decisions/0022-stories.md)
+23. [An ad that says everything twice is read once, and a letter answers what the ad asks](docs/decisions/0023-one-half-of-an-ad.md)
 
 </details>
 

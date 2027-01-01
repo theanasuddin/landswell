@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { CheckedSentence, WrittenText } from "@/lib/api/client";
 
-import { charsLabel, checkedSentences, countChars, countWords, isOpen, nextOpen, openLabel, placedLines } from "./letters";
+import { charsLabel, checkedSentences, countChars, countWords, isOpen, nextOpen, leftToThem, lengthToStart, openLabel, placedLines } from "./letters";
 
 function sentence(text: string, changes: Partial<CheckedSentence> = {}): CheckedSentence {
   return { text, doubts: [], vouched: false, skills: [], habits: [], typos: [], kept: false, ad: [], profile: [], ...changes };
@@ -56,6 +56,25 @@ describe("the lines of a letter", () => {
   it("counts only the sentences that were checked", () => {
     expect(checkedSentences({ lines: LINES })).toEqual([fine, doubt, habit]);
     expect(placedLines({ lines: LINES }).map(({ first }) => first)).toEqual([0, 0, 2, 3]);
+  });
+});
+
+describe("what the ad says about a letter", () => {
+  it("decides how long it gets, unless somebody did", () => {
+    expect(lengthToStart({ length: "usual" }, null)).toBe("usual");
+    expect(lengthToStart({ length: "page" }, null)).toBe("page");
+    expect(lengthToStart({ length: "page" }, { length: "usual" })).toBe("page");
+    expect(lengthToStart({ length: "page" }, { length: "short" })).toBe("short");
+    expect(lengthToStart({ length: "usual" }, { length: "page" })).toBe("page");
+  });
+
+  it("leaves some of it to the person", () => {
+    const wishes = { say: [], pay: null, start: null };
+    expect(leftToThem(wishes)).toBeNull();
+    expect(leftToThem({ ...wishes, start: "When can you start?" })).toMatch(/^The ad asks when you could start\. /);
+    expect(leftToThem({ say: ["Why us?"], pay: "Your salary wish?", start: "When can you start?" })).toBe(
+      "The ad also asks what you'd like to earn and when you could start. That's yours to answer, so a draft leaves it out.",
+    );
   });
 });
 

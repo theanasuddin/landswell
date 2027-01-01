@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from landswell.core.config import Settings
 from landswell.core.steps import Step
 from landswell.db.models import ModelCall
-from landswell.letters.plan import plan_for
+from landswell.letters.plan import Length, plan_for
 from landswell.letters.write import Writer
 from landswell.llm.router import NoModelAvailable
 from tests.cv_helpers import CLOUDFLARE, GROQ, model_reply
@@ -65,9 +65,9 @@ def fixes(**texts: str) -> httpx.Response:
 
 
 async def write(
-    session: AsyncSession, settings: Settings, *, short: bool = False
+    session: AsyncSession, settings: Settings, *, length: Length = "usual"
 ) -> tuple[str, list[Step]]:
-    written = await Writer(session, settings, grounds()).letter("Mira Lind", short=short)
+    written = await Writer(session, settings, grounds()).letter("Mira Lind", length=length)
     return written.body, written.steps
 
 
@@ -338,7 +338,7 @@ async def test_a_short_letter_is_when_it_is_asked_for(
 ) -> None:
     groq = respx.post(GROQ).mock(side_effect=[draft([FIRST, SECOND], [OFFER])])
 
-    body, _ = await write(session, settings, short=True)
+    body, _ = await write(session, settings, length="short")
 
     assert body.count("\n\n") == 3
     assert (

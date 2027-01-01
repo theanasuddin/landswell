@@ -15,7 +15,7 @@ import type { ModelAccount, ModelChoices, WorkKind } from "@/lib/api/client";
 import { messageOf } from "@/lib/api/errors";
 import { useCredit, useDisconnectAccount, useModelChoices, usePickModel } from "@/lib/api/models";
 import { momentPhrase } from "@/lib/applications";
-import { aboutPick, dollars, KINDS, nameOf, onlyPick, WORK } from "@/lib/models";
+import { aboutPick, creditPage, dollars, KINDS, nameOf, onlyPick, WORK } from "@/lib/models";
 
 const linkClasses = "font-medium text-accent-text underline-offset-4 hover:underline";
 
@@ -143,7 +143,7 @@ function Remedy({ account, connectAt }: { account: ModelAccount; connectAt: stri
     return connectAt ? <ConnectButton connectAt={connectAt}>Connect it again</ConnectButton> : null;
   }
   const place = {
-    no_credit: { href: new URL("/settings/credits", page).toString(), label: "Add credit at OpenRouter" },
+    no_credit: { href: creditPage(page), label: "Add credit at OpenRouter" },
     limit: { href: page, label: "Change the limit at OpenRouter" },
   }[trouble as string];
   if (!place) return null;
@@ -183,6 +183,13 @@ function Connected({ account, choices }: { account: ModelAccount; choices: Model
           <CheckNote className="text-sm!">{account.said}</CheckNote>
           <Remedy account={account} connectAt={choices.connect_at} />
         </div>
+      ) : credit?.has_paid === false ? (
+        <p className="text-sm leading-relaxed text-fg">
+          There&apos;s no credit in it yet, so only its free models answer.{" "}
+          <a href={creditPage(account.page)} target="_blank" rel="noopener noreferrer" className={linkClasses}>
+            Add some at OpenRouter <span className="sr-only">(opens in a new tab)</span>
+          </a>
+        </p>
       ) : unused ? (
         <p className="text-sm leading-relaxed text-fg">
           Nothing goes through it yet. Press Change beside the work that you want a stronger model for.

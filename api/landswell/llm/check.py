@@ -282,7 +282,7 @@ async def _check_letter(client: httpx.AsyncClient, settings: Settings, model: Mo
         result.status = "not set up"
         return result
     started = time.monotonic()
-    shape = letter_shape(opens="them", short=True, gap=True, may_confess=False)
+    shape = letter_shape(opens="them", length="short", gap=True, may_confess=False)
     try:
         reply = await complete(
             client,

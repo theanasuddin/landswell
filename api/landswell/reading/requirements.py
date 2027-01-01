@@ -15,7 +15,6 @@ from landswell.reading.blocks import (
     Block,
     Section,
     SectionKind,
-    parse_blocks,
     split_sections,
 )
 from landswell.reading.degrees import DegreeNeed, read_degree
@@ -25,11 +24,12 @@ from landswell.reading.languages import (
     finnish_need,
     read_languages,
 )
+from landswell.reading.one_language import one_version
 from landswell.reading.roles import roles_in
 from landswell.reading.skills import find_skills, slugify
 
 # Raise this when the rules change, so every ad is read again.
-READER_VERSION = 10
+READER_VERSION = 11
 
 MAX_MUST = 16
 MAX_NICE = 10
@@ -365,7 +365,10 @@ _HELPS = re.compile(
 def read_requirements(
     title: str, description_html: str, language: str | None, company: str = ""
 ) -> Requirements:
-    sections = split_sections(parse_blocks(description_html))
+    ad = one_version(description_html)
+    if ad.also_in:
+        language = ad.language
+    sections = split_sections(ad.blocks)
     must: list[Line] = []
     nice: list[Line] = []
     for section, following in itertools.zip_longest(sections, sections[1:]):
@@ -379,7 +382,7 @@ def read_requirements(
             parts = _optional_parts(text)
             line = _line(text, language, parts)
             (nice if _HELPS.search(text) or _is_all(parts) else must).append(line)
-    languages = read_languages(sections, language)
+    languages = read_languages(sections, language, ad.also_in)
     asked = [[line.text for line in lines] for lines in (must, nice)]
     return Requirements(
         must=tuple(_distinct(must)[:MAX_MUST]),

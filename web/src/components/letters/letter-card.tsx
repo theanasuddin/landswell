@@ -20,6 +20,7 @@ import { BeingWritten, BetterWriter, Recording, WritingProblem } from "./being-w
 import { Exports } from "./exports";
 import { LetterForm } from "./letter-form";
 import { LetterInDemo } from "./letter-in-demo";
+import { WishesToCheck } from "./letter-wishes";
 import { TextEditor } from "./text-editor";
 import { TextView } from "./text-view";
 
@@ -28,8 +29,8 @@ type Mode = "letter" | "new" | "own";
 const linkClasses = "font-medium text-accent-text underline-offset-4 hover:underline";
 
 /** What to ask for when the next draft should be like this letter. */
-function like({ own_words, short, tone, opens }: WrittenText): LetterInput {
-  return { own_words, short, tone, opens: opens ?? "them", two: false };
+function like({ own_words, length, tone, opens }: WrittenText): LetterInput {
+  return { own_words, length, tone, opens: opens ?? "them", two: false };
 }
 
 function Letters({
@@ -156,6 +157,7 @@ function Letters({
         >
           <Exports applicationId={application.id} letter={there} />
         </TextView>
+        <WishesToCheck wishes={texts.wishes} />
         {problem}
         <Problem error={write.error} />
         {texts.better_writer && !there.approved_at && !there.problem ? (
@@ -166,7 +168,7 @@ function Letters({
           <Recording
             pending={write.isPending}
             onWatch={() =>
-              start({ own_words: null, short: false, tone: texts.usual_tone, opens: "them", two: false })
+              start({ own_words: null, length: null, tone: texts.usual_tone, opens: "them", two: false })
             }
             onPickTone={recordedTones(recordedHere).length > 1 ? startNew : undefined}
           />
@@ -183,7 +185,7 @@ function Letters({
         description={
           there
             ? "The letter you have stays until the new one is done, and you can switch back after that."
-            : "Four short paragraphs about what you've done, and what it has to do with this job."
+            : "What you've done, and what it has to do with this job."
         }
       />
       <div className="space-y-5">

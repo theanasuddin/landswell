@@ -224,13 +224,13 @@ async def test_a_visitor_watches_it_being_written(
     }
 
     # What they'd say about the job can't change a recording.
-    states = await mira.states(short=True, own_words="I've sailed since I was six.")
+    states = await mira.states(length="short", own_words="I've sailed since I was six.")
     assert states[0]["status"] == "writing" and "I've led a team of five" in states[0]["body"]
     assert any(step["status"] == "working" for state in states for step in state["steps"])
     done = states[-1]
     assert (done["body"], done["status"]) == (WHOLE, "draft")
-    assert (done["made_by"], done["own_words"], done["short"]) == (
-        "qwen3.8-27b on Groq", None, False,
+    assert (done["made_by"], done["own_words"], done["length"]) == (
+        "qwen3.8-27b on Groq", None, "usual",
     )  # fmt: skip
     assert [step["title"] for step in done["steps"]] == WATCHED
     assert done["in_doubt"] == done["could_be_plainer"] == 0
@@ -292,19 +292,19 @@ async def test_the_checks_go_by_what_the_profile_says_now(
     await record_it(app)
     mira = await visit(client)
     await mira.done("PUT", "/profile/items/experience", items=[])
-    letter_now = (await mira.states(short=False))[-1]
+    letter_now = (await mira.states(length="usual"))[-1]
     assert letter_now["body"] == WHOLE and letter_now["in_doubt"] > 2
 
 
 async def test_there_is_one_letter_to_watch(app: FastAPI, client: httpx.AsyncClient) -> None:
     mira = await visit(client)
     assert (await mira.texts())["recorded"] is None
-    refused = await mira.ask("POST", f"/applications/{mira.application}/letter", short=False)
+    refused = await mira.ask("POST", f"/applications/{mira.application}/letter", length="usual")
     assert code(refused) == (403, "demo")
 
     await record_it(app)
     other = await applied_to(mira, WIND.company)
-    refused = await mira.ask("POST", f"/applications/{other}/letter", short=False)
+    refused = await mira.ask("POST", f"/applications/{other}/letter", length="usual")
     assert code(refused) == (403, "demo") and FOR in refused.json()["error"]["message"]
     # The page for the other job says where to find it.
     there = await mira.done("GET", f"/applications/{other}/texts")

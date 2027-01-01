@@ -22,6 +22,7 @@ from landswell.ads.terms import employment_type_in, work_mode_in
 from landswell.ads.tidy import Piece, is_endless, parse_html, pieces_of, pieces_to_html
 from landswell.reading.blocks import parse_blocks
 from landswell.reading.closing import closing_day, read_closing
+from landswell.reading.one_language import in_one_language, title_of
 from landswell.reading.people import read_people
 from landswell.reading.salary import read_salary, salary_from
 from landswell.sources.locations import place
@@ -29,7 +30,6 @@ from landswell.sources.text import (
     employment_type_from,
     even_out,
     fold,
-    guess_language,
     html_to_text,
     in_plain_letters,
     work_mode_from,
@@ -187,9 +187,10 @@ def _complete(ad: FoundAd, facts: Facts, today: date) -> None:
     """Fill in from the words what nothing else has said."""
     words, said = html_to_text(ad.html), facts.said
     ad.fill_from(FoundAd(title=facts.title, company=facts.company, location=facts.location))
-    if ad.title:
-        ad.title = clean_title(ad.title, ad.company)
     blocks = parse_blocks(ad.html)
+    version = in_one_language(blocks)
+    if ad.title and (title := clean_title(title_of(ad.title, version), ad.company)):
+        ad.title = title
     # Many sites tell search engines a day that nobody has set, so the ad's own words go first.
     listed = ad.published_on or today
     closing = read_closing(blocks, listed) or read_closing(blocks, listed - _LATELY)
@@ -209,7 +210,7 @@ def _complete(ad: FoundAd, facts: Facts, today: date) -> None:
             salary=read_salary(blocks, where.countries)
             or salary_from(said.get("salary", ""), where.countries),
             contacts=read_people(blocks),
-            language=guess_language(words),
+            language=version.language,
         )
     )
 

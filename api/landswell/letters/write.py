@@ -27,7 +27,7 @@ from landswell.letters.instructions import (
     for_an_answer_aloud,
     letter_shape,
 )
-from landswell.letters.plan import Plan, plan_for
+from landswell.letters.plan import Length, Plan, plan_for
 from landswell.letters.questions import to_tell_first
 from landswell.letters.review import RestsOn, Review, Sentence, is_another, review
 from landswell.letters.shorter import shorter
@@ -62,7 +62,7 @@ MAX_FIX_OUTPUT, MIN_FIX_OUTPUT = 1_600, 300
 # How often the sentences with a problem go back.
 ROUNDS = 2
 # A draft with fewer words isn't a letter, and another model gets a try.
-TOO_SHORT, TOO_SHORT_WHEN_SHORT = 90, 45
+TOO_SHORT: Mapping[Length, int] = {"short": 45, "usual": 90, "page": 180}
 # An answer in a form, when the form doesn't say how long it can be, and at most.
 ANSWER_WORDS, MOST_ANSWER_WORDS, FEWEST_ANSWER_WORDS = 100, 160, 10
 # Spaces and commas included. It leaves some room, because models can't count.
@@ -165,19 +165,19 @@ class Writer:
         return self._steps.so_far
 
     async def letter(
-        self, name: str | None, *, short: bool = False, opens: Opening = "them"
+        self, name: str | None, *, length: Length = "usual", opens: Opening = "them"
     ) -> Written:
         """Raises NoModelAvailable when there's no draft. After that, there's always a letter."""
         self._opens = opens = self._can_open(opens)
         await self._steps.begin("read", "Reading the ad and your profile")
         await self._steps.done("Read the ad and your profile", self._what_there_is())
-        plan = self._plan = plan_for(self.grounds, short=short)
+        plan = self._plan = plan_for(self.grounds, length)
         if plan:
             await self._steps.begin("plan", "Choosing what goes in")
             await self._steps.done("Chose what goes in", plan.in_words)
         await self._steps.begin("draft", "Writing a first draft")
         try:
-            paragraphs, made_by = await self._draft(plan, short=short, opens=opens)
+            paragraphs, made_by = await self._draft(plan, length=length, opens=opens)
         except NoModelAvailable:
             await self._steps.failed("No first draft", "Every model is busy right now.")
             raise
@@ -292,21 +292,22 @@ class Writer:
         """A letter can't begin with a reason that nobody gave."""
         return "work" if opens == "reason" and not self.grounds.own else opens
 
-    def _instructions(self, plan: Plan | None, *, short: bool, opens: Opening) -> str:
+    def _instructions(self, plan: Plan | None, *, length: Length, opens: Opening) -> str:
         shape = letter_shape(
             opens=opens,
-            short=short,
+            length=length,
             gap=plan is None or plan.gap is not None,
             may_confess=bool(self.grounds.own),
             told=plan is not None and plan.story is not None,
+            asked=plan is not None and bool(plan.asked),
         )
         return (self._system or for_a_letter(self._voice, opens)).replace("{shape}", shape)
 
-    async def who_would_write(self, *, short: bool, opens: Opening = "them") -> Model | None:
+    async def who_would_write(self, *, length: Length, opens: Opening = "them") -> Model | None:
         """The model that a letter would come from right now."""
-        plan = plan_for(self.grounds, short=short)
+        plan = plan_for(self.grounds, length)
         opens = self._can_open(opens)
-        prompt = self._instructions(plan, short=short, opens=opens) + self._sources(plan)
+        prompt = self._instructions(plan, length=length, opens=opens) + self._sources(plan)
         return await first_free(
             self._session,
             self._settings,
@@ -318,18 +319,18 @@ class Writer:
         )
 
     async def _draft(
-        self, plan: Plan | None, *, short: bool, opens: Opening
+        self, plan: Plan | None, *, length: Length, opens: Opening
     ) -> tuple[_Paragraphs, str]:
         models = self._writers
         best: tuple[_Paragraphs, str] | None = None
-        enough = TOO_SHORT_WHEN_SHORT if short else TOO_SHORT
+        enough = TOO_SHORT[length]
         while models:
             try:
                 answer = await ask_for_text(
                     self._session,
                     self._settings,
                     "write_text",
-                    system=self._instructions(plan, short=short, opens=opens),
+                    system=self._instructions(plan, length=length, opens=opens),
                     user=self._sources(plan),
                     max_output=MAX_OUTPUT,
                     min_output=MIN_OUTPUT,

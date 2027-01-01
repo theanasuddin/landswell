@@ -111,7 +111,7 @@ describe("what to send", () => {
   it("says where the ad asks for it, and that it wants one file", async () => {
     const line = "Send your CV and references as one PDF.";
     await show({
-      asked: [{ what: "cv", line, optional: false, is_there: true }], one_file: line, missing: [REFERENCE],
+      asked: [{ what: "cv", line, optional: false, most_pages: null, is_there: true }], one_file: line, missing: [REFERENCE],
     });
     expect(screen.getByText("The ad asks for a CV, in one file.")).toBeTruthy();
     expect(screen.getByText(line)).toBeTruthy();

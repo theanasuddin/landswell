@@ -5,14 +5,14 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Literal, cast
 
-from sqlalchemy import delete, or_, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from landswell.core.config import Settings
 from landswell.db.models import Email, Preferences, Profile
 from landswell.emails.page import Page, as_html, as_plain
-from landswell.emails.send import REFUSED_ADDRESS, NotSent, as_message, send
+from landswell.emails.send import REFUSED_ADDRESS, REFUSED_US, NotSent, as_message, send
 from landswell.tasks.errors import TaskError
 from landswell.tasks.queue import enqueue
 
@@ -32,6 +32,9 @@ SWITCHES: dict[Kind, str] = {
 PRIORITY = 8
 # This morning's jobs are no news in the evening.
 GOOD_FOR = timedelta(hours=12)
+# These are as good a few days later.
+KEEP_WELL = ("welcome", "message")
+WORTH_IT = timedelta(days=14)
 KEEP = timedelta(days=30)
 
 
@@ -76,7 +79,7 @@ async def send_stored(session: AsyncSession, settings: Settings, email_id: uuid.
         await session.delete(email)
         await session.commit()
         return
-    if email.kind != "message" and email.created_at < datetime.now(UTC) - GOOD_FOR:
+    if email.kind not in KEEP_WELL and email.created_at < datetime.now(UTC) - GOOD_FOR:
         email.status, email.error = "failed", "By the time we could send it, it was old news."
         await session.commit()
         return
@@ -155,6 +158,33 @@ async def why_stuck(session: AsyncSession, now: datetime) -> str | None:
         .limit(1)
     )
     return last.error if last else None
+
+
+async def send_again(session: AsyncSession, now: datetime | None = None) -> int:
+    """Queue what a wrong password of ours held up, once the mail server has taken another email
+    since. The caller commits."""
+    now = now or datetime.now(UTC)
+    accepted = await session.scalar(select(func.max(Email.sent_at)))
+    if accepted is None:
+        return 0
+    held_up = await session.scalars(
+        select(Email).where(
+            Email.status == "failed",
+            Email.error == REFUSED_US,
+            Email.kind.in_(KEEP_WELL),
+            Email.created_at.between(now - WORTH_IT, accepted),
+        )
+    )
+    count = 0
+    for email in held_up.all():
+        # Once for each time that the server has changed its mind, or this would never end.
+        key = f"{SEND_EMAIL}:{email.id}:{accepted.isoformat()}"
+        if await enqueue(
+            session, SEND_EMAIL, {"email_id": str(email.id)}, idempotency_key=key, priority=PRIORITY
+        ):
+            email.status = "ready"
+            count += 1
+    return count
 
 
 async def prune_emails(session: AsyncSession, now: datetime | None = None) -> int:

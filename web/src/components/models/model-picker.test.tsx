@@ -7,8 +7,9 @@ import { choicesWith, OFFER, SONNET } from "@/lib/models.fixture";
 
 import { ModelButton, ModelChoice } from "./model-button";
 
-const { pick, offered, inDemo } = vi.hoisted(() => ({
+const { pick, credit, offered, inDemo } = vi.hoisted(() => ({
   pick: { mutate: vi.fn(), isPending: false, error: null as Error | null, variables: undefined as unknown },
+  credit: { data: undefined as object | undefined },
   offered: { data: undefined as unknown, isPending: false, isLoading: false, error: null as Error | null, refetch: vi.fn() },
   inDemo: vi.fn(() => false),
 }));
@@ -17,6 +18,7 @@ vi.mock("@/components/demo/use-in-demo", () => ({ useInDemo: inDemo }));
 vi.mock("@/lib/api/models", () => ({
   useModelChoices: () => ({ data: choices }),
   useOfferedModels: () => offered,
+  useCredit: (enabled: boolean) => ({ data: enabled ? credit.data : undefined }),
   usePickModel: () => pick,
 }));
 vi.mock("./connect-button", () => ({
@@ -31,6 +33,7 @@ beforeEach(() => {
   pick.mutate.mockReset();
   Object.assign(offered, { data: OFFER satisfies Offer, isPending: false, error: null });
   choices = choicesWith();
+  credit.data = undefined;
   inDemo.mockReturnValue(false);
 });
 afterEach(cleanup);
@@ -55,6 +58,16 @@ describe("The list of models", () => {
       "GLM 5.3 Best free one Z.ai, free",
       "Model 0 Some Maker, about 2 cents for a letter Strength 50",
     ]);
+  });
+
+  it("says when there's no credit to pay one with", () => {
+    credit.data = { has_paid: false };
+    choices = choicesWith({}, {});
+    const dialog = open();
+    expect(dialog.getByText(/^There's no credit in your account there yet, so only the free ones answer\./)).toBeTruthy();
+    expect(dialog.getByRole("link", { name: "Add some (opens in a new tab)" }).getAttribute("href")).toBe(
+      "https://openrouter.ai/settings/credits",
+    );
   });
 
   it("shows a few of them at first, and all when they want to", async () => {

@@ -31,6 +31,7 @@ from landswell.api.schemas import (
     TextsOut,
     TypoOut,
     VersionOut,
+    WishesOut,
     WritingStepOut,
 )
 from landswell.applications import board
@@ -124,7 +125,7 @@ def _out(
         story=_new_story(text, sides),
         earlier=EarlierAnswerOut.model_validate(earlier) if earlier else None,
         own_words=text.own_words,
-        short=text.short,
+        length=store.as_length(text.length),
         tone=text.tone,  # type: ignore[arg-type]
         opens=text.opens,  # type: ignore[arg-type]
         status=text.status,  # type: ignore[arg-type]
@@ -196,6 +197,7 @@ async def read_texts(
             if text.question
         ],
         can_write=bool(sides.grounds.entries),
+        wishes=WishesOut.model_validate(sides.wishes),
         suits=SuitsOut.model_validate(sides.suits),
         usual_tone=sides.voice().name,
         has_own_tone=sides.writing.manner is not None,
@@ -259,7 +261,7 @@ async def _begun(
                 session,
                 application,
                 own_words=body.own_words,
-                short=body.short,
+                length=body.length,
                 tone=body.tone,
                 opens=first,
             )

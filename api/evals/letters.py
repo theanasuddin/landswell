@@ -98,7 +98,9 @@ def _grounds(person: str, ad: str) -> Grounds:
     job = read_ad_file(ADS / f"{ad}.toml").job
     profile, parts, preferences = _read_person(PEOPLE / f"{person}.toml")
     described = describe_person(profile, parts, preferences, TODAY)
-    return grounds_of(job, JobRequirements(**read_ad(job)), described, profile, parts, TODAY)
+    return grounds_of(
+        job, JobRequirements(**read_ad(job, job.language)), described, profile, parts, TODAY
+    )
 
 
 def _read_person(path: Path) -> tuple[Profile, ProfileParts, Preferences]:

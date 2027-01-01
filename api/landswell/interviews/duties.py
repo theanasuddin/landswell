@@ -13,7 +13,8 @@ from landswell.letters.sources import BothSides
 from landswell.letters.text import sentences_of
 from landswell.llm.grounding import Line
 from landswell.matching.explain import shortened
-from landswell.reading.blocks import parse_blocks, split_sections, states_a_fact
+from landswell.reading.blocks import states_a_fact
+from landswell.reading.one_language import sections_of
 from landswell.sources.text import fold
 
 THE_WORK = "The work"
@@ -60,7 +61,7 @@ def duties_in(sides: BothSides) -> list[Line]:
     english = (sides.found.english or {}).get("lines", {})
     blocks = [
         (block.kind, english.get(block.text, block.text).strip("*\u2022- "))
-        for section in split_sections(parse_blocks(sides.job.description_html))
+        for section in sections_of(sides.job.description_html)
         if section.kind == "duties"
         for block in section.blocks
         if not states_a_fact(block.text)

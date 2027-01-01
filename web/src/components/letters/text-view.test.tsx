@@ -45,7 +45,7 @@ const RECIEVED = sentence("It recieved orders.", {
 function letter(sentences: CheckedSentence[], changes: Partial<WrittenText> = {}): WrittenText {
   return {
     id: "a", kind: "letter", question: null, max_chars: null, only_you: null, asks: null, story: null, earlier: null,
-    own_words: null, short: false, status: "draft", body: "The letter.",
+    own_words: null, length: "usual", status: "draft", body: "The letter.",
     lines: [{ kind: "text", gap: false, sentences }], words: 9, chars: 11, checked: true, language: "en",
     in_doubt: sentences.filter(({ doubts, vouched }) => doubts.length && !vouched).length,
     could_be_plainer: sentences.filter(({ habits, kept }) => habits.length && !kept).length,

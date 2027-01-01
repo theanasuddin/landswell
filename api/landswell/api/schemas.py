@@ -40,6 +40,7 @@ from landswell.interviews.topics import Topic as QuestionTopic
 from landswell.jobs.finding import WhyNoAd
 from landswell.jobs.listing import JobSort, Places, Search
 from landswell.jobs.search import EmploymentType, Verdict, WorkMode
+from landswell.letters.plan import Length as LetterLength
 from landswell.letters.store import Decision, Problem
 from landswell.letters.text import LineKind
 from landswell.llm.catalog import Kind as ModelWork
@@ -338,6 +339,8 @@ class CreditOut(BaseModel):
     left: float | None
     free_left: int | None
     free_a_day: int | None
+    # Whether there was ever any credit in the account. Without it, only free models answer.
+    has_paid: bool
 
 
 class OfferedModelOut(BaseModel):
@@ -732,6 +735,8 @@ class AskOut(BaseModel):
     what: Wanted
     line: str
     optional: bool
+    # How long it may be, when the ad says so
+    most_pages: int | None
     is_there: bool
 
 
@@ -1027,6 +1032,8 @@ class ExplanationOut(BaseModel):
 class JobOut(JobSummaryOut):
     department: str | None
     description_html: str
+    # The languages that the ad says the same in again. Only the version in `language` counts.
+    also_in: list[str]
     url: str | None
     apply_url: str | None
     published_at: datetime | None
@@ -1794,7 +1801,7 @@ class TextOut(BaseModel):
     earlier: EarlierAnswerOut | None
     # What the person said about this job for it to build on.
     own_words: str | None
-    short: bool
+    length: LetterLength
     # How it's meant to sound and what a letter begins with: what they do, the closest work, or
     # why the person wants this job. Neither is known for a text that no model wrote.
     tone: VoiceName | None
@@ -1852,6 +1859,22 @@ class SuitsOut(BaseModel):
     why: str
 
 
+class WishesOut(BaseModel):
+    """What the ad wants to read in an application, in its own sentences."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    say: list[str]
+    # What only the person can answer: what they'd like to earn, and when they could start.
+    pay: str | None
+    start: str | None
+    # It wants no text from a machine.
+    by_hand: str | None
+    most_pages: int | None
+    # How long a letter goes with that
+    length: LetterLength
+
+
 class TextsOut(BaseModel):
     letter: TextOut | None
     # The draft is from a model that only stood in, and one that writes better has time now.
@@ -1860,6 +1883,7 @@ class TextsOut(BaseModel):
     answers: list[TextOut]
     # False while there's no work on the profile to write about.
     can_write: bool
+    wishes: WishesOut
     suits: SuitsOut
     # What a new text gets when they pick no other, and whether there's enough of their own to
     # write like them.
@@ -1874,7 +1898,8 @@ class TextsOut(BaseModel):
 
 class LetterIn(BaseModel):
     own_words: Text2000 = None
-    short: bool = False
+    # Without one it's as long as the ad wants it.
+    length: LetterLength | None = None
     # Without one it's their usual tone.
     tone: VoiceName | None = None
     opens: Opening = "them"

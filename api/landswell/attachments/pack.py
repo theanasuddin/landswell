@@ -18,6 +18,7 @@ from landswell.cv.wording import WORDINGS
 from landswell.db.models import Application, Attachment, JobRequirements, Profile
 from landswell.db.models import Job as JobRow
 from landswell.letters.store import letter_of
+from landswell.letters.wishes import left_to_say, wishes_in
 from landswell.reading.language_names import LANGUAGE_NAMES
 from landswell.typeset.design import Choices
 from landswell.typeset.paper import CvPaper, LetterPaper, file_name
@@ -72,7 +73,7 @@ async def pack_for(session: AsyncSession, application: Application) -> Pack:
     needs = await session.get(JobRequirements, application.job_id)
     profile = await session.get_one(Profile, application.user_id)
     choices = await read_choices(session, application.user_id)
-    asked = asked_in(job.description_text)
+    asked = asked_in(job.description_html)
     text = await letter_of(session, application)
     # A letter that's still a draft isn't ready to go anywhere.
     approved = text if text and text.status == "approved" else None
@@ -133,7 +134,11 @@ async def pack_for(session: AsyncSession, application: Application) -> Pack:
                 headings=[own["heading"] for own in profile.own_sections],
             )
         ),
-        notes=(*_languages(asked, letter, cv), *warnings(chosen, one_file=bool(asked.one_file))),
+        notes=(
+            *_languages(asked, letter, cv),
+            *left_to_say(wishes_in(job.description_html), approved.body if approved else ""),
+            *warnings(chosen, one_file=bool(asked.one_file)),
+        ),
         is_theirs=picked is not None,
         name=file_name(both, choices.design(written).file_names),
         letter=letter,

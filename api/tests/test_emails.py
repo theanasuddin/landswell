@@ -29,7 +29,7 @@ from landswell.db.models import (
     ScoutedJob,
     Task,
 )
-from landswell.emails.outbox import GOOD_FOR, prune_emails
+from landswell.emails.outbox import GOOD_FOR, prune_emails, send_again
 from landswell.emails.page import (
     Buttons,
     Item,
@@ -45,7 +45,7 @@ from landswell.emails.page import (
     as_html,
     as_plain,
 )
-from landswell.emails.send import NotSent, as_message, send
+from landswell.emails.send import REFUSED_US, NotSent, as_message, send
 from landswell.scout.round import make_round
 from landswell.tasks.tick import TickSummary, run_tick
 from tests.agent_helpers import FERRIES, PIPELINES, SAUNAS, Opening, set_up
@@ -631,6 +631,49 @@ async def test_when_it_does_not_go_out(
     await tick(app, ours)
     assert await the_email(app) is None
     assert len(mail.got) == 1
+
+
+@pytest.mark.db
+async def test_a_second_try_after_a_wrong_password(
+    app: FastAPI, settings: Settings, mail: MailServer, user_id: uuid.UUID, ids: dict[Opening, int]
+) -> None:
+    ours = mail.settings(settings)
+    now = datetime.now(UTC)
+
+    def held_up(kind: str, days: int, error: str = REFUSED_US) -> Email:
+        return Email(
+            user_id=user_id, kind=kind, key=f"{kind} {days}", subject=f"{kind} {days}",
+            html="<p>Hello</p>", plain="Hello", status="failed", error=error,
+            created_at=now - timedelta(days=days),
+        )  # fmt: skip
+
+    async def standings() -> dict[str, str]:
+        async with app.state.sessionmaker() as session:
+            return {each.subject: each.status for each in await session.scalars(select(Email))}
+
+    async with app.state.sessionmaker() as session:
+        session.add_all([
+            held_up("welcome", 3), held_up("welcome", 20), held_up("daily", 3),
+            held_up("message", 2, "The mail server refused the address."),
+        ])  # fmt: skip
+        await session.commit()
+        # Nothing has gone out since, so the password may well still be wrong.
+        assert await send_again(session, now) == 0
+        session.add(held_up("owner", 0))
+        await session.execute(
+            update(Email).where(Email.kind == "owner").values(status="sent", sent_at=now)
+        )
+        await session.commit()
+        assert await send_again(session, now) == 1
+        await session.commit()
+        assert await send_again(session, now) == 0
+    await tick(app, ours)
+    # This week's jobs are old news, a message of 20 days ago too, and an address stays wrong.
+    assert await standings() == {
+        "welcome 3": "sent", "welcome 20": "failed", "daily 3": "failed",
+        "message 2": "failed", "owner 0": "sent",
+    }  # fmt: skip
+    assert [each["Subject"] for each in mail.got] == ["welcome 3"]
 
 
 @pytest.mark.db

@@ -28,6 +28,7 @@ from landswell.db.models import Application, ApplicationCv, ApplicationText
 from landswell.jobs.search import JobRow
 from landswell.letters import store as letters
 from landswell.letters.sources import read_both_sides
+from landswell.letters.wishes import left_to_say
 from landswell.llm.plain import tidy_line
 from landswell.reading.language_names import LANGUAGE_NAMES
 from landswell.voice.voice import VoiceName
@@ -84,7 +85,11 @@ async def draft_letter(
             async with desk.sessions() as session:
                 application = await on_their_board(session, desk, job_id)
                 text_id = await letters.begin_letter(
-                    session, application, own_words=own_words or None, short=short, tone=tone
+                    session,
+                    application,
+                    own_words=own_words or None,
+                    tone=tone,
+                    length="short" if short else None,
                 )
         except tuple(_NOT_NOW) as exc:
             return _gave_up(step, _NOT_NOW[type(exc)])
@@ -194,7 +199,8 @@ def _in_a_line(part: Mapping[str, Any]) -> str:
 async def _about_letter(desk: Desk, row: JobRow, text_id: uuid.UUID) -> str:
     async with desk.sessions() as session:
         text, application = await letters.find(session, desk.user_id, text_id)
-        found = letters.look_over(text, await read_both_sides(session, application))
+        sides = await read_both_sides(session, application)
+        found = letters.look_over(text, sides)
         along = await _goes_along(session, application)
     paragraphs = [
         " ".join(sentence.text for sentence in line.sentences)
@@ -207,7 +213,10 @@ async def _about_letter(desk: Desk, row: JobRow, text_id: uuid.UUID) -> str:
     if row.job.language and row.job.language != "en":
         name = LANGUAGE_NAMES.get(row.job.language, "another language")  # type: ignore[call-overload]
         said.append(f"The ad is in {name}, and the letter in English.")
-    return "\n".join([*said, *along])
+    wishes = sides.wishes
+    if wishes.by_hand:
+        said.append(f"The ad says: \u201c{wishes.by_hand}\u201d Tell them so before they send it.")
+    return "\n".join([*said, *left_to_say(wishes, text.body), *along])
 
 
 # What an ad can want besides those two. Few do.

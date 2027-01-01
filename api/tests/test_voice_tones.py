@@ -94,7 +94,7 @@ def test_the_instructions_have_the_tone_and_the_opening() -> None:
 
 def test_each_opening_has_its_own_first_paragraph() -> None:
     shapes = {
-        opens: letter_shape(opens=opens, short=False, gap=True, may_confess=False)
+        opens: letter_shape(opens=opens, length="usual", gap=True, may_confess=False)
         for opens in OPENINGS
     }
     firsts = {shape.split("\n2. ")[0] for shape in shapes.values()}

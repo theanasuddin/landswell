@@ -24,6 +24,7 @@ from landswell.core.live import Live, Tell
 from landswell.core.steps import Step, TellSteps
 from landswell.db.models import Application, ApplicationText, Job
 from landswell.db.usage import Action, give_back, use_one
+from landswell.letters.plan import Length
 from landswell.letters.questions import ALIKE, alike, only_they_know
 from landswell.letters.review import RestsOn, Review, review, unchecked
 from landswell.letters.sources import BothSides, read_both_sides
@@ -49,10 +50,16 @@ Decision = Literal["vouch", "keep", "reopen", "remove"]
 Problem = Literal["models_busy", "models_missing", "broke_off"]
 # What belongs to one version of a text, next to when it was approved.
 _VERSION = (
-    "body", "vouched", "kept", "rests_on", "steps", "made_by", "own_words", "short", "tone",
+    "body", "vouched", "kept", "rests_on", "steps", "made_by", "own_words", "length", "tone",
     "opens",
 )  # fmt: skip
 _SIDES = ("ad", "profile")
+
+
+def as_length(said: str | None) -> Length:
+    return said if said in ("short", "page") else "usual"
+
+
 # Forms with more questions than this are rare, and worth a second thought.
 MAX_QUESTIONS = 25
 _WRITES: dict[str, Action] = {"letter": "write_letter", "answer": "write_answer"}
@@ -169,7 +176,7 @@ async def better_writer(
     writer = Writer(
         session, settings, grounds, user_id=user_id, voice=voice_of(letter, sides), routes=routes
     )
-    free = await writer.who_would_write(short=letter.short)
+    free = await writer.who_would_write(length=as_length(letter.length))
     return free is not None and writers.index(free.short_name) < writers.index(wrote)
 
 
@@ -286,18 +293,19 @@ async def begin_letter(
     application: Application,
     *,
     own_words: str | None = None,
-    short: bool = False,
+    length: Length | None = None,
     tone: VoiceName | None = None,
     opens: Opening = "them",
     counts_as: Action = "write_letter",
 ) -> uuid.UUID:
     """Get a letter ready to be written. One that's there stays until the new one is done.
-    Without a `tone` it gets the one the person usually wants. `application` has to be locked.
+    Without a `tone` it gets the one the person usually wants, and without a `length` the one that
+    goes with the ad. `application` has to be locked.
     Commits."""
     await _end_quiet_ones(session, application)
     letter = await letter_of(session, application) or _new_text(application, "letter")
     return await _begin(
-        session, application, letter, own_words=own_words, short=short, tone=tone, opens=opens,
+        session, application, letter, own_words=own_words, length=length, tone=tone, opens=opens,
         counts_as=counts_as,
     )  # fmt: skip
 
@@ -321,7 +329,7 @@ async def _begin(
     text: ApplicationText,
     *,
     own_words: str | None,
-    short: bool = False,
+    length: Length | None = None,
     tone: VoiceName | None = None,
     opens: Opening | None = None,
     counts_as: Action,
@@ -335,7 +343,7 @@ async def _begin(
         raise LimitReached(counts_as)
     if text.body:
         text.previous = _version(text) | {"before": text.previous}
-    text.own_words, text.short = own_words, short
+    text.own_words, text.length = own_words, length or sides.wishes.length
     text.tone, text.opens = sides.voice(tone).name, opens
     text.status, text.steps = "writing", []
     text.problem = text.retry_at = text.asks = None
@@ -383,7 +391,8 @@ def write(
         if text.question:
             return await writer.answer(text.question, max_chars=text.max_chars)
         opens: Opening = text.opens or "them"  # type: ignore[assignment]
-        return await writer.letter(sides.profile.full_name, short=text.short, opens=opens)
+        length = as_length(text.length)
+        return await writer.letter(sides.profile.full_name, length=length, opens=opens)
 
     return written_by(ask_a_model, sessions, text_id, then=then)
 
@@ -426,8 +435,8 @@ async def _begin_another(
             tone: VoiceName | None = text.tone  # type: ignore[assignment]
             begins = _HOW_IT_BEGINS[text.opens or "them"]
             await begin_letter(
-                session, application, own_words=text.own_words, short=text.short, tone=tone,
-                opens=opens, counts_as=counts_as,
+                session, application, own_words=text.own_words, length=as_length(text.length),
+                tone=tone, opens=opens, counts_as=counts_as,
             )  # fmt: skip
         except (LimitReached, StillWriting, board.NoSuchApplication):
             return None
@@ -561,6 +570,9 @@ def _restore(text: ApplicationText, version: dict[str, Any]) -> None:
     # Those from before there were tones have none.
     for name in _VERSION:
         setattr(text, name, version.get(name))
+    if "length" not in version:
+        # The same goes for those from when a letter was short or not.
+        text.length = "short" if version.get("short") else "usual"
     approved = version["approved_at"]
     text.status = "approved" if approved else "draft"
     text.approved_at = datetime.fromisoformat(approved) if approved else None

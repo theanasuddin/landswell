@@ -13,8 +13,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useClientValue } from "@/components/ui/use-client-value";
 import { useOnLeave } from "@/components/ui/use-on-leave";
 import type { ModelChoices, Offer, OfferedModel, WorkKind } from "@/lib/api/client";
-import { useOfferedModels, usePickModel } from "@/lib/api/models";
-import { AUTOMATIC, fits, ourPickFor, priceOf, usually, WORK } from "@/lib/models";
+import { useCredit, useOfferedModels, usePickModel } from "@/lib/api/models";
+import { AUTOMATIC, creditPage, fits, ourPickFor, priceOf, usually, WORK } from "@/lib/models";
 
 import { ConnectButton } from "./connect-button";
 
@@ -71,7 +71,7 @@ function Row({
       <span className="min-w-0 flex-1 space-y-0.5">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-fg [overflow-wrap:anywhere]">
           {title} {chosen ? <span className="sr-only">(your choice)</span> : null}{" "}
-          {mark ? <Chip className="font-normal">{mark}</Chip> : null}
+          {mark ? <Chip className="font-normal text-fg!">{mark}</Chip> : null}
         </span>{" "}
         <span className="block text-xs leading-relaxed text-fg-muted">{about}</span>
       </span>{" "}
@@ -132,6 +132,7 @@ function List({
   const canConnect = choices.connect_at !== null;
   const connected = choices.account !== null && choices.account.trouble !== "disconnected";
 
+  const { data: credit } = useCredit(connected);
   const isPicked = (model: OfferedModel) => picked?.own === true && picked.name === model.name;
   // Whoever types a name looks among all of them.
   const shown = everything || typed.trim() ? inOrder : inOrder.filter((model, at) => at < AT_FIRST || isPicked(model));
@@ -259,6 +260,14 @@ function List({
             </div>
           ) : canConnect ? (
             <div className="space-y-2 text-xs leading-relaxed text-fg-muted">
+              {connected && credit?.has_paid === false ? (
+                <p className="text-fg">
+                  There&apos;s no credit in your account there yet, so only the free ones answer.{" "}
+                  <a href={creditPage(choices.account!.page)} target="_blank" rel="noopener noreferrer" className={linkClasses}>
+                    Add some <span className="sr-only">(opens in a new tab)</span>
+                  </a>
+                </p>
+              ) : null}
               <p>
                 The numbers say how strong a model is in{" "}
                 <a href={TESTS} target="_blank" rel="noopener noreferrer" className={linkClasses}>

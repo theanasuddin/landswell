@@ -5,7 +5,7 @@ want or be about, and how people talk about it.
 """
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 
 Pair = tuple[re.Pattern[str], re.Pattern[str]]
 
@@ -118,6 +118,31 @@ REASONS = _pairs(
         r"become a (?:\w+ )?(?:lead|manager)",
     ),
 )
+# What an ad may want to read in a letter.
+WISHES = _pairs(
+    (
+        r"research|scientific|academic|tutkimu|tietee|forsk|vetenskap|forschung|wissenschaft",
+        r"research|thesis|publi(?:cation|shed)|(?:conference|journal|workshop) paper|scientific|"
+        r"experiments?\b|dataset|universit|laborator|dissertation",
+    ),
+    (
+        r"teach|pedagog|supervis\w+ (?:of )?(?:students|theses)|opetu|undervis|lehr",
+        r"taught|teach|tutor|lectur|course|exercise (?:session|group)|supervis|mentor",
+    ),
+    (
+        r"(?:challenges?|problems?) (?:\w+ ){0,4}(?:solved|faced|overc[ao]me)|hardest|"
+        r"(?:solved?|tackled?|overcame) (?:\w+ ){0,3}(?:problem|challenge)|proud|achievement|"
+        r"impact|ratkais|haaste|löst|utmaning|herausforderung",
+        r"\d ?%|\bfrom [\d.,]+ ?\w* to [\d.,]+|\b(?:halv|doubl|tripl)\w+|\btimes (?:as|faster)|"
+        r"solved|fixed|found out why|cut\b|reduced",
+    ),
+    (r"lead|leadership|johta|esihen|ledar|führung", r"\bled\b|lead|headed|managed|in charge"),
+    (
+        r"open[- ]source|avoin(?:ta)? (?:lähde)?koodi|öppen källkod",
+        r"open[- ]source|maintain|contribut|pull requests?",
+    ),
+    (r"customers?|clients?|asiakka|kund", r"customers?|clients?|users|asiakka|kund"),
+)
 # What an employer is about, and what someone may have to do with it.
 FIELDS = _pairs(
     (
@@ -206,6 +231,13 @@ OF_THEIR_FIELD = 2
 def in_other_words(ad: str, mine: str, ideas: Iterable[Pair]) -> int:
     """How many things both lines are about."""
     return sum(1 for theirs, ours in ideas if theirs.search(ad) and ours.search(mine))
+
+
+def which(ad: str, mine: str, ideas: Sequence[Pair]) -> frozenset[int]:
+    """The things that both lines are about, by their place in the list."""
+    return frozenset(
+        at for at, (theirs, ours) in enumerate(ideas) if theirs.search(ad) and ours.search(mine)
+    )
 
 
 def fields_of(ad: Iterable[str]) -> list[Pair]:

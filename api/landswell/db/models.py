@@ -975,7 +975,8 @@ class ApplicationText(Base):
     max_chars: Mapped[int | None] = mapped_column(Integer)
     # What the person said about this job, for the text to build on.
     own_words: Mapped[str | None] = mapped_column(Text)
-    short: Mapped[bool] = _no()
+    # "short", "usual" or "page"
+    length: Mapped[str] = mapped_column(Text, server_default=text("'usual'"), nullable=False)
     # How a model was to write it: a `landswell.voice.voice.VoiceName`, and for a letter a
     # `landswell.voice.tones.Opening`.
     tone: Mapped[str | None] = mapped_column(Text)

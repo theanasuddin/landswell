@@ -38,7 +38,7 @@ from landswell.matching.score import POSSIBLE, STRONG, Fit, place_reason
 from landswell.matching.service import AD_COLUMNS, ad_from
 from landswell.matching.words import Strength, limit_label, points_of, strength
 from landswell.profile.store import ProfileParts
-from landswell.reading.blocks import parse_blocks, split_sections
+from landswell.reading.one_language import sections_of
 from landswell.reading.roles import KINDS, ROLES, roles_in
 from landswell.reading.skills import LINES_OF_WORK, catalog, find_skills
 from landswell.sources.locations import country_name
@@ -482,7 +482,7 @@ def work_of(job: Job, most: int) -> list[str]:
     """What someone in this job does, in the ad's own lines."""
     blocks = [
         block
-        for section in split_sections(parse_blocks(job.description_html))
+        for section in sections_of(job.description_html)
         if section.kind == "duties"
         for block in section.blocks
         if len(block.text) > 25 and not _ABOUT_THEM.search(block.text)

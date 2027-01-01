@@ -30,7 +30,7 @@ vi.mock("@/lib/api/texts", () => ({
 
 const question = (changes: Partial<WrittenText> = {}): WrittenText => ({
   id: "a", kind: "answer", question: "Why us?", max_chars: null, only_you: null, asks: null, story: null, earlier: null,
-  own_words: null, short: false, status: "draft", body: "", lines: [], words: 0, chars: 0, checked: true, language: "en", in_doubt: 0,
+  own_words: null, length: "usual", status: "draft", body: "", lines: [], words: 0, chars: 0, checked: true, language: "en", in_doubt: 0,
   could_be_plainer: 0, misspelt: 0, advice: [], steps: [], made_by: null, problem: null, retry_at: null, before: null, tone: null, opens: null,
   approved_at: null, updated_at: "2026-12-22T10:00:00Z", ...changes,
 });
@@ -39,6 +39,7 @@ const show = (answers: WrittenText[] = [], changes: Partial<WrittenTexts> = {}, 
   texts = {
     letter: null, better_writer: false, answers, can_write: true, letters_left: 8, letters_a_day: 8, answers_left: 12, answers_a_day: 12,
     suits: { tone: "plain", why: "It suits most ads." }, usual_tone: "plain", has_own_tone: false,
+    wishes: { say: [], pay: null, start: null, by_hand: null, most_pages: null, length: "usual" },
     ...changes,
   };
   render(<AnswersCard application={{ id: "b", stage } as ApplicationDetail} />);

@@ -14,6 +14,7 @@ import respx
 from fastapi import FastAPI
 from sqlalchemy import select, update
 
+from landswell.attachments import asked as asking
 from landswell.attachments.advice import (
     Job,
     Said,
@@ -22,7 +23,7 @@ from landswell.attachments.advice import (
     to_take_along,
     warnings,
 )
-from landswell.attachments.asked import Asked, asked_in
+from landswell.attachments.asked import Asked
 from landswell.attachments.pages import look_through
 from landswell.db.models import Attachment, JobRequirements, Profile
 from landswell.db.models import Job as JobRow
@@ -35,6 +36,11 @@ from tests.letter_helpers import Letters, code
 from tests.storage_helpers import Bucket
 
 FINNISH, GERMAN = Job(["FI"], "en"), Job(["DE"], "de")
+
+
+def asked_in(ad: str) -> Asked:
+    """`ad` has a paragraph on each line."""
+    return asking.asked_in("".join(f"<p>{line}</p>" for line in ad.split("\n")))
 
 
 def _asked(ad: str) -> list[str]:
@@ -312,7 +318,8 @@ async def desk(
 
 async def _ad(app: FastAPI, text: str, **requirements: Any) -> None:
     async with app.state.sessionmaker() as session:
-        await session.execute(update(JobRow).values(description_text=text))
+        html = "".join(f"<p>{line}</p>" for line in text.split("\n"))
+        await session.execute(update(JobRow).values(description_html=html))
         if requirements:
             await session.execute(update(JobRequirements).values(**requirements))
         await session.commit()

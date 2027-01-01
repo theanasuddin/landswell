@@ -2,16 +2,19 @@
 
 Of 1,403 ads that we looked at, nearly all want a CV and nothing else by name. The words for the
 rest have other meanings there: a product portfolio, clear recommendations, a certification that
-comes with the job. So a word only counts where the sentence is about applying.
+comes with the job. So a word only counts where the sentence is about applying, or stands in a list
+of what to attach.
 """
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Literal, get_args
 
 from landswell.cv.wording import PaperLanguage
-from landswell.letters.text import sentences_of
+from landswell.reading.applying import LETTER, sentences_in
+from landswell.reading.one_language import one_version
 
 Wanted = Literal[
     "cv", "letter", "work_sample", "transcript", "diploma", "work_certificate", "certificate",
@@ -21,10 +24,7 @@ Wanted = Literal[
 _WORDS: dict[Wanted, str] = {
     "cv": r"cv(?:[:\u2019']?(?:s[ie]|n|t|si))?|r[eé]sum[eé]|curriculum vitae|ansioluettelo\w*|"
     r"meritförteckning|lebenslauf\w*",
-    "letter": r"cover(?:ing)? letters?|motivation(?:al)? letters?|letters? of motivation|"
-    r"hakemuskirj\w+|saatekirj\w+|vapaamuotoi\w+ hakemu\w+|motivaatiokirj\w+|personligt brev|"
-    r"personliga brev|följebrev|motivationsbrev|(?:motivations|bewerbungs)?anschreiben|"
-    r"motivationsschreiben",
+    "letter": LETTER,
     "work_sample": r"portfolios?|portfoliota?si|portfolion|(?:work|writing|code|design) samples?|"
     r"(?:samples?|examples?) of (?:your |previous |past |earlier )*(?:work|code|writing|projects)|"
     r"työnäyt\w+|arbetsprov\w*|arbeitsprobe\w*",
@@ -45,21 +45,6 @@ _WORDS: dict[Wanted, str] = {
 _NOUNS = {
     what: re.compile(rf"(?<![\w-])(?:{words})(?![\w-])", re.I) for what, words in _WORDS.items()
 }
-# A sentence about applying: what to send, attach or upload.
-_APPLYING = re.compile(
-    r"\b(?:attach|enclos(?:e|ing)|submit(?:ting)?|send(?:ing)?|upload(?:ing)?|"
-    r"(?:to|you) apply|apply (?:with|by|now|today|via|through|here|using)|applying|"
-    r"include (?:a |an |your |the |links? |copies )|provide (?:a |an |your |us )|"
-    r"share (?:a |your )|add (?:an? |your |the )|you (?:can|may|could) (?:also )?(?:add|include)|"
-    r"(?:your|the|an?) (?:job )?application|application (?:documents?|materials?|package)|"
-    r"required documents|"
-    r"liitä\w*|liitt?(?:eeksi|eenä|eet|ää|äen|ämällä)|lähetä\w*|lähettämällä|toimita\w*|jätä|"
-    r"hakemu\w+|hakiess\w+|"
-    r"bifoga\w*|skicka\w*|ansök\w*|"
-    r"beifüg\w*|beizufügen|füge\w*|sende\w*|schick\w*|bewirb|bewerb\w+|hochladen|"
-    r"unterlagen|einreich\w*)\b",
-    re.I,
-)
 # The same words in another sense, for all that they stand in such a sentence.
 _ANOTHER_SENSE = re.compile(
     r"\b(?:product|project|patent|ip|customer|client|application|service|property|brand|"
@@ -81,18 +66,18 @@ _OPTIONAL = re.compile(
     r"\b(?:optional(?:ly)?|if (?:you have|you like|available|applicable|any|relevant)|bonus|"
     r"(?:is|as) a plus|feel free|voluntary|nice to have|"
     r"you (?:can|may|could) (?:also|add|attach|include)|"
-    r"halutessasi|mielellään|voit (?:myös|halutessasi)|valinnai\w+|gärna|om du (?:har|vill)|"
+    r"and/or|ja/tai|mahdollinen|mahdollise\w*|halutessasi|mielellään|"
+    r"voit (?:myös|halutessasi)|valinnai\w+|gärna|om du (?:har|vill)|"
     r"valfri\w*|gerne|optional|falls vorhanden|wenn du (?:magst|möchtest|hast))\b",
     re.I,
 )
-_LETTER = _WORDS["letter"]
 _NO_LETTER = re.compile(
     rf"\b(?:no|without an?|instead of an?|skip the|forget the|don['\u2019]t need an?|"
     rf"do not need an?|(?:not|don['\u2019]t) (?:require|ask for|want|read) (?:an? )?|"
     rf"no need (?:for|to (?:write|send|attach)) an?|ei (?:tarvita|vaadita)|"
     rf"emme (?:tarvitse|kaipaa)|ilman|inget|ingen|utan|kein|ohne)\s"
-    rf"(?:formal |separate |erillis\w+ )?(?:{_LETTER})|"
-    rf"(?:{_LETTER})\s(?:is |are |ist |är )?(?:not (?:required|needed|necessary|mandatory)|"
+    rf"(?:formal |separate |erillis\w+ )?(?:{LETTER})|"
+    rf"(?:{LETTER})\s(?:is |are |ist |är )?(?:not (?:required|needed|necessary|mandatory)|"
     r"unnecessary|optional|ei (?:tarvita|ole)|behövs inte|nicht (?:nötig|erforderlich|notwendig))",
     re.I,
 )
@@ -116,6 +101,25 @@ _IN: dict[PaperLanguage, re.Pattern[str]] = {
     code: re.compile(rf"\b{_PAPERS}\b[^.!?]{{0,60}}\b(?:{words})\b", re.I)
     for code, words in _LANGUAGES
 }
+_NUMBERS: Mapping[str, int] = {
+    "one": 1, "a": 1, "single": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+    "yhden": 1, "yksi": 1, "kahden": 2, "kaksi": 2, "kolmen": 3, "kolme": 3, "neljän": 4,
+    "viiden": 5, "en": 1, "ett": 1, "två": 2, "tre": 3, "fyra": 4, "fem": 5,
+    "ein": 1, "eine": 1, "einer": 1, "zwei": 2, "drei": 3, "vier": 4, "fünf": 5,
+}  # fmt: skip
+_COUNT = rf"(\d{{1,2}}|{'|'.join(_NUMBERS)})"
+# "Maximum two pages", "a two-page letter", "enintään kahden sivun", "högst en sida".
+_PAGES = re.compile(
+    rf"\b(?:max(?:imum|\.)?(?: of| length)?|at most|up to|no (?:more|longer) than|"
+    rf"not (?:more|longer|exceeding)(?: than)?|not exceed|limited to|within|"
+    rf"enintään|korkeintaan|maksimissaan|maksimipituus|högst|maximalt|max|inte mer än|"
+    rf"höchstens|maximal|nicht (?:mehr|länger) als)\s*:?\s*{_COUNT}[\s-]+(?:a4[\s-]+)?"
+    rf"(?:pages?|sivu\w*|liuska\w*|sid(?:a|or)|seiten?)\b|"
+    rf"\b{_COUNT}[\s-]+(?:a4[\s-]+)?(?:pages?|sivu\w*|sid(?:a|or)|seiten?)"
+    rf"(?:\s*\(?(?:max(?:imum|\.)?|at most|tops)\b|[\s-]+(?:long |pituinen |mittainen )?"
+    rf"(?:{LETTER}|cv|r[eé]sum[eé])\b)",
+    re.I,
+)
 _LONGEST = 300
 
 
@@ -125,6 +129,8 @@ class Ask:
     # The sentence that asks
     line: str
     optional: bool
+    # How long it may be, when it says so
+    most_pages: int | None = None
 
 
 @dataclass(frozen=True)
@@ -143,35 +149,34 @@ class Asked:
 
 
 @lru_cache(maxsize=512)
-def asked_in(ad: str) -> Asked:
-    """`ad` is its plain text, line by line."""
+def asked_in(html: str) -> Asked:
+    """What an ad asks for. One that says everything twice asks for it once."""
     asks: dict[Wanted, Ask] = {}
     no_letter: str | None = None
     one_file: str | None = None
     written: PaperLanguage | None = None
     written_line: str | None = None
-    for line in ad.split("\n"):
-        for sentence in sentences_of(line.strip()):
-            applying = _APPLYING.search(sentence)
-            if no_letter is None and _NO_LETTER.search(sentence):
-                no_letter = _short(sentence)
-            if not applying:
-                if _PORTFOLIO_THAT.search(sentence):
-                    asks.setdefault("work_sample", _ask("work_sample", sentence))
-                continue
-            for what in get_args(Wanted):
-                if what not in asks and _asks_for(what, sentence):
-                    asks[what] = _ask(what, sentence)
-            if one_file is None and _ONE_FILE.search(sentence):
-                one_file = _short(sentence)
-            if written is None:
-                named: list[PaperLanguage] = [
-                    code for code, words in _IN.items() if words.search(sentence)
-                ]
-                # "In Finnish or English" leaves it to them.
-                if len(named) == 1:
-                    written = named[0]
-                    written_line = _short(sentence)
+    for said in sentences_in(one_version(html).blocks):
+        sentence = said.text
+        if no_letter is None and _NO_LETTER.search(sentence):
+            no_letter = _short(sentence)
+        if not said.about_applying:
+            if _PORTFOLIO_THAT.search(sentence):
+                asks.setdefault("work_sample", _ask("work_sample", sentence))
+            continue
+        for what in get_args(Wanted):
+            if what not in asks and _asks_for(what, sentence):
+                asks[what] = _ask(what, sentence)
+        if one_file is None and _ONE_FILE.search(sentence):
+            one_file = _short(sentence)
+        if written is None:
+            named: list[PaperLanguage] = [
+                code for code, words in _IN.items() if words.search(sentence)
+            ]
+            # "In Finnish or English" leaves it to them.
+            if len(named) == 1:
+                written = named[0]
+                written_line = _short(sentence)
     if no_letter:
         asks.pop("letter", None)
     return Asked(tuple(asks.values()), no_letter, one_file, written, written_line)
@@ -185,7 +190,34 @@ def _asks_for(what: Wanted, sentence: str) -> bool:
 def _ask(what: Wanted, sentence: str) -> Ask:
     # "Send us your CV and, if you like, a few words about yourself": nobody can do without a CV.
     optional = what != "cv" and _OPTIONAL.search(sentence) is not None
-    return Ask(what, _short(sentence), optional)
+    return Ask(what, _short(sentence), optional, _pages_for(what, sentence))
+
+
+def _pages_for(what: Wanted, sentence: str) -> int | None:
+    """ "A CV (at most two pages) and a cover letter of one page": each has its own."""
+    limits = [
+        (match.span(), _NUMBERS.get(said, 0) or int(said))
+        for match in _PAGES.finditer(sentence)
+        if (said := next(filter(None, match.groups())).lower()) in _NUMBERS or said.isdigit()
+    ]
+    nouns = {
+        other: [match.span() for match in words.finditer(sentence)]
+        for other, words in _NOUNS.items()
+        if other in ("cv", "letter") or other == what
+    }
+
+    def apart(one: tuple[int, int], other: tuple[int, int]) -> int:
+        return max(one[0] - other[1], other[0] - one[1], 0)
+
+    for where, pages in limits:
+        near = {
+            other: min(apart(where, noun) for noun in spans)
+            for other, spans in nouns.items()
+            if spans
+        }
+        if near and min(near, key=lambda other: near[other]) == what:
+            return pages if 0 < pages <= 10 else None
+    return None
 
 
 def _short(sentence: str) -> str:

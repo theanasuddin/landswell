@@ -91,6 +91,9 @@ export function dollars(amount: number): string {
   return `$${amount.toFixed(2)}`;
 }
 
+/** Where people put credit in their account. */
+export const creditPage = (atOpenRouter: string) => new URL("/settings/credits", atOpenRouter).toString();
+
 /** Whether a model has all the words someone types, wherever they stand in its name. */
 export function fits(words: string, texts: string[]): boolean {
   const all = texts.join(" ").toLowerCase();

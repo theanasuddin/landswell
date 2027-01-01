@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from landswell.core.config import Settings
 from landswell.db.models import Application, Job, JobRequirements
 from landswell.demo import DEMO_PERSON
+from landswell.letters.plan import Length
 from landswell.letters.review import review
 from landswell.letters.sources import read_both_sides
 from landswell.letters.write import Writer, problems_of
@@ -64,7 +65,7 @@ async def check_letter(
     settings: Settings,
     *,
     job_id: int | None = None,
-    short: bool = False,
+    length: Length = "usual",
     own_words: str | None = None,
     question: str | None = None,
     max_chars: int | None = None,
@@ -96,7 +97,7 @@ async def check_letter(
             if question:
                 written = await writer.answer(question, max_chars=max_chars)
             else:
-                written = await writer.letter(SAMPLE_NAME, short=short, opens=opens)
+                written = await writer.letter(SAMPLE_NAME, length=length, opens=opens)
         except NoModelAvailable:
             pass
         else:

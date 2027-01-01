@@ -28,12 +28,14 @@ from landswell.letters.claims import Entry, Grounds
 from landswell.letters.plan import gap_in
 from landswell.letters.stories import stories_of, that_fits
 from landswell.letters.text import names_of
+from landswell.letters.wishes import Wishes, wishes_in
 from landswell.llm.grounding import Line
 from landswell.matching.evidence import Evidence
 from landswell.matching.explain import duties_of, in_english, profile_lines, that_fit, time_of
 from landswell.matching.person import Person, describe_person, months_of
 from landswell.profile.store import ProfileParts, read_parts
-from landswell.reading.blocks import Section, parse_blocks, split_sections
+from landswell.reading.blocks import Section
+from landswell.reading.one_language import one_version, sections_of
 from landswell.sources.text import fold
 from landswell.voice.spelling import Spelling, spelling_of
 from landswell.voice.store import read_writing
@@ -83,10 +85,20 @@ class BothSides:
         return grounds_of(self.job, self.found, self.person, self.profile, self.parts)
 
     @cached_property
+    def wishes(self) -> Wishes:
+        return wishes_in(self.job.description_html)
+
+    @cached_property
     def suits(self) -> Suggestion:
         """The tone that goes with the ad."""
         job = self.job
-        return suggested(job.title, job.company_name, job.description_text, job.language)
+        return suggested(job.title, job.company_name, self.words_of_the_ad, job.language)
+
+    @cached_property
+    def words_of_the_ad(self) -> str:
+        """Once, when it says everything in two languages."""
+        ad = one_version(self.job.description_html)
+        return ad.text if ad.also_in else self.job.description_text
 
     def voice(self, name: VoiceName | None = None) -> Voice:
         """A tone the way this person wants it. Without a name, it's what a new text gets."""
@@ -94,7 +106,7 @@ class BothSides:
 
     def _spelling(self) -> Spelling | None:
         """The ad's, because a letter that goes to Boston doesn't need two spellings."""
-        return spelling_of(self.job.description_text)
+        return spelling_of(self.words_of_the_ad)
 
 
 async def read_both_sides(session: AsyncSession, application: Application) -> BothSides:
@@ -121,7 +133,7 @@ def grounds_of(
     parts: ProfileParts,
     today: date | None = None,
 ) -> Grounds:
-    sections = split_sections(parse_blocks(job.description_html))
+    sections = sections_of(job.description_html)
     selected = [*_about_job(job, found), *_about_employer(sections), *_asked_for(job, found)]
     known = [*_about_person(profile), *profile_lines(person, parts)]
     evidence = Evidence(person, parts)
@@ -140,6 +152,7 @@ def grounds_of(
         ),
         stories=stories,
         told=(told,) if told else (),
+        wishes=wishes_in(job.description_html).say,
         missing=tuple(line for line in ad if line.where == MUST and line.text in missing),
         gap=gap_in(found.must, person.skills, ad),
         skills=person.skills,

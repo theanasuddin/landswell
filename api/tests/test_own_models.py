@@ -265,13 +265,14 @@ async def test_disconnecting_it(page: Page, session: AsyncSession, user_id: uuid
 async def test_what_the_account_was_used_for(page: Page) -> None:
     await page.connect()
     about = {
-        "label": "Landswell", "usage_monthly": 0.4213, "limit_remaining": 4.5,
+        "label": "Landswell", "usage_monthly": 0.4213, "limit_remaining": 4.5, "is_free_tier": True,
         "free_model_daily_requests": {"used": 3, "limit": 50, "remaining": 47},
     }  # fmt: skip
     route = respx.get(f"{API}/key").mock(return_value=httpx.Response(200, json={"data": about}))
 
     assert await page.done("GET", "/account") == {
         "used_this_month": 0.4213, "left": 4.5, "free_left": 47, "free_a_day": 50,
+        "has_paid": False,
     }  # fmt: skip
 
     assert route.calls.last.request.headers["authorization"] == f"Bearer {KEY}"

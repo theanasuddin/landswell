@@ -115,7 +115,7 @@ class Letters:
         ]
 
     async def write(self, **body: Any) -> Any:
-        return (await self.states(short=True, **body))[-1]
+        return (await self.states(length="short", **body))[-1]
 
     async def own(self, body: str) -> Any:
         return await self.done("PUT", f"/applications/{self.application}/letter", body=body)

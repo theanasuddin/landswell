@@ -44,6 +44,9 @@ class Credit:
     # Questions to free models.
     free_left: int | None
     free_a_day: int | None
+    # False until someone puts credit in the account for the first time. Only free models answer
+    # them then.
+    has_paid: bool = True
 
 
 async def key_for_code(settings: Settings, code: str, verifier: str) -> SecretStr:
@@ -69,6 +72,7 @@ async def read_credit(settings: Settings, key: SecretStr) -> Credit:
             left=None if left is None else float(left),
             free_left=free.get("remaining"),
             free_a_day=free.get("limit"),
+            has_paid=data.get("is_free_tier") is not True,
         )
     except (AssertionError, AttributeError, TypeError, ValueError) as exc:
         raise OutOfReach("Nothing about the key") from exc

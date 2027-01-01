@@ -16,11 +16,11 @@ from sqlalchemy import and_, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from landswell.db.models import Company, Job, JobPosting
+from landswell.reading.one_language import one_version
 from landswell.sources.base import NormalizedJob
 from landswell.sources.locations import place_job
 from landswell.sources.text import (
     fold,
-    guess_language,
     html_to_text,
     is_open_application,
     normalize_language,
@@ -137,7 +137,7 @@ def _apply_fields(row: Job, item: _Prepared, company: Company) -> None:
     row.description_text = item.description_text
     # The text itself is the better witness: some boards send the board's language, or a
     # country code such as "se", for every ad.
-    row.language = guess_language(item.description_text) or normalize_language(job.language)
+    row.language = one_version(item.description_html).language or normalize_language(job.language)
     row.url = job.url
     row.apply_url = web_link(job.apply_url)
     row.canonical_url = canonical_url(job.url)

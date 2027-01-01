@@ -1,4 +1,25 @@
-import type { CheckedSentence, WrittenText } from "@/lib/api/client";
+import type { AdWishes, CheckedSentence, LetterLength, WrittenText } from "@/lib/api/client";
+
+export const LENGTHS: { value: LetterLength; label: string }[] = [
+  { value: "page", label: "A full page" },
+  { value: "usual", label: "Three quarters of a page" },
+  { value: "short", label: "Two short paragraphs" },
+];
+
+/** How long the next one should be. An ad that wants to read a lot counts more than the usual length
+ * of a letter that's there, and less than a short one, which somebody asked for. */
+export function lengthToStart(wishes: Pick<AdWishes, "length">, letter: Pick<WrittenText, "length"> | null): LetterLength {
+  if (letter && letter.length !== "usual") return letter.length;
+  return wishes.length;
+}
+
+/** What the ad asks that no model hears or answers. */
+export function leftToThem({ say, pay, start }: Pick<AdWishes, "say" | "pay" | "start">): string | null {
+  const asked = [pay && "what you'd like to earn", start && "when you could start"].filter(Boolean);
+  if (!asked.length) return null;
+  const asks = say.length ? "also asks" : "asks";
+  return `The ad ${asks} ${asked.join(" and ")}. That's yours to answer, so a draft leaves it out.`;
+}
 
 /** A claim that nothing backs up, and that the person hasn't vouched for. */
 export function isInDoubt({ doubts, vouched }: Pick<CheckedSentence, "doubts" | "vouched">): boolean {

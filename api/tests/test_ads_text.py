@@ -334,6 +334,12 @@ def test_whose_site_it_is(site: str, names: list[str], owner: str | None) -> Non
         ("Kaarnavene Labs: Backend Developer", "Backend Developer"),
         ("Backend Developer at Kaarnavene Labs Oy", "Backend Developer"),
         ("  Senior   Data Engineer,", "Senior Data Engineer"),
+        (
+            "Research Software Engineer (RSE) -position (2-4 positions)",
+            "Research Software Engineer (RSE)",
+        ),
+        ("Tutkija, 2 tehtävää", "Tutkija"),
+        ("Engineer, 5 years of Python", "Engineer, 5 years of Python"),
         ("Head of Kaarnavene Labs", "Head of Kaarnavene Labs"),
     ],
 )

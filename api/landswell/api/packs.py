@@ -42,6 +42,7 @@ def _out(found: Pack) -> PackOut:
                 what=ask.what,
                 line=ask.line,
                 optional=ask.optional,
+                most_pages=ask.most_pages,
                 is_there=ask.what not in missing,
             )
             for ask in asked.documents

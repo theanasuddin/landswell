@@ -13460,6 +13460,17 @@
             "type": "boolean",
             "title": "Optional"
           },
+          "most_pages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Most Pages"
+          },
           "is_there": {
             "type": "boolean",
             "title": "Is There"
@@ -13470,6 +13481,7 @@
           "what",
           "line",
           "optional",
+          "most_pages",
           "is_there"
         ],
         "title": "AskOut",
@@ -15300,6 +15312,10 @@
               }
             ],
             "title": "Free A Day"
+          },
+          "has_paid": {
+            "type": "boolean",
+            "title": "Has Paid"
           }
         },
         "type": "object",
@@ -15307,7 +15323,8 @@
           "used_this_month",
           "left",
           "free_left",
-          "free_a_day"
+          "free_a_day",
+          "has_paid"
         ],
         "title": "CreditOut",
         "description": "What OpenRouter says about our key, in dollars and questions."
@@ -19755,6 +19772,13 @@
             "type": "string",
             "title": "Description Html"
           },
+          "also_in": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Also In"
+          },
           "url": {
             "anyOf": [
               {
@@ -19915,6 +19939,7 @@
           "application",
           "department",
           "description_html",
+          "also_in",
           "url",
           "apply_url",
           "published_at",
@@ -20751,10 +20776,21 @@
             ],
             "title": "Own Words"
           },
-          "short": {
-            "type": "boolean",
-            "title": "Short",
-            "default": false
+          "length": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "short",
+                  "usual",
+                  "page"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length"
           },
           "tone": {
             "anyOf": [
@@ -25946,9 +25982,14 @@
             ],
             "title": "Own Words"
           },
-          "short": {
-            "type": "boolean",
-            "title": "Short"
+          "length": {
+            "type": "string",
+            "enum": [
+              "short",
+              "usual",
+              "page"
+            ],
+            "title": "Length"
           },
           "tone": {
             "anyOf": [
@@ -26132,7 +26173,7 @@
           "story",
           "earlier",
           "own_words",
-          "short",
+          "length",
           "tone",
           "opens",
           "status",
@@ -26183,6 +26224,9 @@
           "can_write": {
             "type": "boolean",
             "title": "Can Write"
+          },
+          "wishes": {
+            "$ref": "#/components/schemas/WishesOut"
           },
           "suits": {
             "$ref": "#/components/schemas/SuitsOut"
@@ -26236,6 +26280,7 @@
           "better_writer",
           "answers",
           "can_write",
+          "wishes",
           "suits",
           "usual_tone",
           "has_own_tone",
@@ -26720,6 +26765,81 @@
           "too_short",
           "too_long"
         ]
+      },
+      "WishesOut": {
+        "properties": {
+          "say": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Say"
+          },
+          "pay": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pay"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "by_hand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By Hand"
+          },
+          "most_pages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Most Pages"
+          },
+          "length": {
+            "type": "string",
+            "enum": [
+              "short",
+              "usual",
+              "page"
+            ],
+            "title": "Length"
+          }
+        },
+        "type": "object",
+        "required": [
+          "say",
+          "pay",
+          "start",
+          "by_hand",
+          "most_pages",
+          "length"
+        ],
+        "title": "WishesOut",
+        "description": "What the ad wants to read in an application, in its own sentences."
       },
       "WorkOut": {
         "properties": {

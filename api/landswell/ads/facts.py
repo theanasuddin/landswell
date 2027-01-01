@@ -19,6 +19,7 @@ from landswell.ads.employer import (
 from landswell.ads.labels import is_a_term, is_button, label_kind
 from landswell.ads.someone import names_someone
 from landswell.reading.blocks import classify_heading
+from landswell.reading.one_language import without_number
 from landswell.reading.roles import roles_in
 from landswell.sources.locations import EUROPE, OUTSIDE_EUROPE, country_name, place
 from landswell.sources.text import employment_type_from, fold, work_mode_from
@@ -186,7 +187,7 @@ def _reads_like_a_title(line: str) -> bool:
 def clean_title(said: str, company: str | None = None) -> str | None:
     """Without "(m/w/d)" and what a site adds to a title: "Developer - Kaarnavene",
     "Developer at Kaarnavene, Tampere"."""
-    title = _ENDS.sub("", " ".join(said.split())).strip(" -\u2013\u2014|,:")
+    title = _ENDS.sub("", without_number(" ".join(said.split()))).strip(" -\u2013\u2014|,:")
     if company:
         name = re.escape(company)
         after = re.compile(

@@ -92,7 +92,7 @@ async def test_a_letter_in_a_run(
     said = await call(desk, "draft_cover_letter", id=ids[PIPELINES], their_words=words, short=True)
 
     letter = await one(app, ApplicationText)
-    assert (letter.status, letter.body, letter.short) == ("draft", LETTER, True)
+    assert (letter.status, letter.body, letter.length) == ("draft", LETTER, "short")
     # Only what they really wrote goes into it.
     assert letter.own_words == "The ferries got me to school!"
     application = await one(app, Application)
@@ -125,7 +125,7 @@ async def test_what_else_the_ad_wants(
         "If you like, you can add references."
     )
     async with app.state.sessionmaker() as session:
-        await session.execute(update(Job).values(description_text=ad))
+        await session.execute(update(Job).values(description_html=f"<p>{ad}</p>"))
         session.add(
             Attachment(
                 user_id=user_id, kind="work_sample", title="Ferry map", file_name="map.pdf",
@@ -145,6 +145,27 @@ async def test_what_else_the_ad_wants(
         "their own.",
         "Work sample, Ferry map goes along so far. They choose that under What to send on the "
         "application's page.",
+    ]
+
+
+async def test_what_the_ad_wants_to_read(
+    app: FastAPI, desk: Desk, ids: dict[Opening, int], models: respx.Route
+) -> None:
+    wants = "Tell us in your letter which pipeline taught you the most."
+    ad = f"<p>{wants} Add your salary expectations. Please don't use AI to write it.</p>"
+    async with app.state.sessionmaker() as session:
+        await session.execute(update(Job).values(description_html=ad))
+        await session.commit()
+    models.mock(return_value=GOOD_DRAFT)
+    said = await call(desk, "draft_cover_letter", id=ids[PIPELINES])
+
+    asked = json.loads(models.calls[0].request.content)["messages"][-1]["content"]
+    assert f"ASKED: {wants}" in asked
+    # Their pay is theirs to say, and the model that writes doesn't hear the question.
+    assert "salary" not in asked.split("ASKED:")[1].splitlines()[0]
+    assert said.splitlines()[-2:] == [
+        "The ad says: “Please don't use AI to write it.” Tell them so before they send it.",
+        "The ad asks what you'd like to earn. Say it in the letter or in the form.",
     ]
 
 
