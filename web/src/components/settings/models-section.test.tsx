@@ -22,6 +22,7 @@ vi.mock("@/lib/api/models", () => ({
     return { data: enabled ? credit.data : undefined };
   },
 }));
+vi.mock("@/components/models/connections", () => ({ AddAccount: () => <button>Add a key</button>, Connections: () => null }));
 vi.mock("@/components/models/companies", () => ({ Companies: () => null }));
 vi.mock("@/components/models/connect-button", () => ({
   ConnectButton: ({ children = "Connect OpenRouter" }: { children?: string }) => <button>{children}</button>,
@@ -64,8 +65,7 @@ describe("The models in the settings", () => {
     render(<ModelsSection inDemo={false} />);
     fireEvent.click(screen.getByRole("button", { name: "Use Claude Sonnet 5.6 for everything" }));
     expect(pick.mutate).toHaveBeenCalledExactlyOnceWith({
-      kinds: ["writing", "cv", "interview", "agent"], name: SONNET.name, own: true,
-    });
+      kinds: ["writing", "cv", "interview", "agent"], name: SONNET.name, own: true, at: null });
   });
 
   it("only has a sentence about them in the demo", () => {
@@ -86,7 +86,7 @@ describe("The models in the settings", () => {
 describe("Someone's own account", () => {
   it("is offered while there's none", () => {
     render(<ModelsSection inDemo={false} />);
-    expect(screen.getByRole("heading", { name: "Stronger models, through an account of your own" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Accounts of your own" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Connect OpenRouter" })).toBeTruthy();
   });
 

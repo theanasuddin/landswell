@@ -221,6 +221,33 @@ class ModelAccount(Base):
     connected_at: Mapped[datetime] = _created_at()
 
 
+class ModelConnection(Base):
+    """An account of someone's for models anywhere else, or a server of their own."""
+
+    __tablename__ = "model_connections"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey(f"{SCHEMA}.profiles.user_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    # One of `landswell.llm.places.PROVIDERS`, or "custom".
+    provider: Mapped[str] = mapped_column(Text, nullable=False)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    # See `landswell.llm.formats.Speaks`.
+    speaks: Mapped[str] = mapped_column(Text, nullable=False)
+    address: Mapped[str] = mapped_column(Text, nullable=False)
+    # The header that takes the key, where it's another than usual.
+    header: Mapped[str | None] = mapped_column(Text)
+    # As in `model_accounts`. A server of their own may do without one.
+    sealed_key: Mapped[bytes | None] = mapped_column(LargeBinary)
+    connected_at: Mapped[datetime] = _created_at()
+
+
 class SecondStep(Base):
     """What goes with a second step at sign-in. Supabase keeps the phone itself."""
 

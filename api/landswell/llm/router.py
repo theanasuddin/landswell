@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from landswell.core.config import Settings
 from landswell.db.models import ModelCall, Preferences
+from landswell.llm import elsewhere
 from landswell.llm.providers import (
     AZURE_DOLLARS_A_DAY,
     AZURE_GPT_41_MINI,
@@ -193,12 +194,16 @@ class Question(TypedDict):
 class NoModelAvailable(Exception):
     """Every model on the list is missing, busy or failing right now."""
 
-    def __init__(self, *, configured: bool, retry_at: datetime | None = None) -> None:
+    def __init__(
+        self, *, configured: bool, retry_at: datetime | None = None, instead: str | None = None
+    ) -> None:
         super().__init__("No model could answer")
         # Whether there's any that could, now or later.
         self.configured = configured
         # When the first of them should take questions again, if any said so.
         self.retry_at = retry_at
+        # Why the person's own model had no answer, if they have one.
+        self.instead = instead
 
 
 class NobodyMay(NoModelAvailable):
@@ -303,13 +308,13 @@ async def _ask[T](
     waited: set[Model] = set()
     while line:
         model = line.pop(0)
-        if until := resting.pop((model.provider, model.name), None):
+        if until := resting.pop((model.in_log, model.name), None):
             wait = max((until - datetime.now(UTC)).total_seconds(), 0) + _A_MOMENT
             left = ends - time.monotonic() - wait
             if model in waited or wait > patience or left < SOONEST_ANSWER:
                 comes_back.append(until)
                 if model.is_own:
-                    instead = instead or in_words(model.title, "busy")
+                    instead = instead or in_words(model.title, "busy", model.at)
                 continue
             waited.add(model)
             await asyncio.sleep(wait)
@@ -321,11 +326,17 @@ async def _ask[T](
         failure: ModelError | None = None
         value: T | None = None
         try:
-            async with httpx.AsyncClient(timeout=_timeout(ends - started)) as client:
-                reply = await complete(
-                    client, settings, model, system=system, user=user, schema=schema,
-                    max_output=room, temperature=temperature, pictures=pictures,
+            if model.at:
+                reply = await elsewhere.complete(
+                    model, system=system, user=user, schema=schema, max_output=room,
+                    temperature=temperature, seconds=_timeout(ends - started).read or 1.0,
                 )  # fmt: skip
+            else:
+                async with httpx.AsyncClient(timeout=_timeout(ends - started)) as client:
+                    reply = await complete(
+                        client, settings, model, system=system, user=user, schema=schema,
+                        max_output=room, temperature=temperature, pictures=pictures,
+                    )  # fmt: skip
             value = read(reply.text)
         except ModelError as exc:
             failure = exc
@@ -346,11 +357,12 @@ async def _ask[T](
         assert failure is not None
         log.warning("%s: %s gave no answer (%s)", purpose, model.label, failure.status)
         if model.is_own:
-            instead = in_words(model.title, trouble_with(failure.status, str(failure)))
+            why = trouble_with(failure.status, str(failure), elsewhere=bool(model.at))
+            instead = in_words(model.title, why, model.at)
         if failure.retry_at is not None:
-            resting[model.provider, model.name] = failure.retry_at
+            resting[model.in_log, model.name] = failure.retry_at
             line.insert(0, model)
-    raise NoModelAvailable(configured=True, retry_at=min(comes_back, default=None))
+    raise NoModelAvailable(configured=True, retry_at=min(comes_back, default=None), instead=instead)
 
 
 def _room(model: Model, prompt_tokens: int, max_output: int) -> int:
@@ -378,7 +390,7 @@ async def first_free(
         if (
             can_ask(settings, model)
             and (model.is_own or model.provider not in refused)
-            and (model.provider, model.name) not in resting
+            and (model.in_log, model.name) not in resting
             and room >= max(min_output, model.needs)
         ):
             return model
@@ -495,7 +507,7 @@ def call_made(
     return ModelCall(
         user_id=user_id,
         purpose=purpose,
-        provider=model.provider if isinstance(model, Model) else "cloudflare",
+        provider=model.in_log if isinstance(model, Model) else "cloudflare",
         model=model.name,
         status=failure.status if failure else "ok",
         input_tokens=input_tokens,

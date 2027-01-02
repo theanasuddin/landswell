@@ -5889,7 +5889,7 @@
           "models"
         ],
         "summary": "Pick Model",
-        "description": "It's asked first from now on. The shared ones still answer when it can't.",
+        "description": "It's asked first from now on. The shared ones still answer when it can't. One that they\nhave anywhere but at OpenRouter gets a question to begin with, so that we know how it wants\nto be asked.",
         "operationId": "pick_model_models_choices__kind__put",
         "security": [
           {
@@ -6372,6 +6372,405 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/models/places": {
+      "get": {
+        "tags": [
+          "models"
+        ],
+        "summary": "List Places",
+        "description": "Where they may have an account. Anyone else can be reached by the address.",
+        "operationId": "list_places_models_places_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelProvidersOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The demo doesn't do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields need fixing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/models/connections": {
+      "post": {
+        "tags": [
+          "models"
+        ],
+        "summary": "Connect Place",
+        "description": "Keep a key, once the place it's for has accepted it.",
+        "operationId": "connect_place_models_connections_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelConnectionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelChoicesOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The demo doesn't do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields need fixing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not in the state it's in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/models/connections/{connection_id}": {
+      "put": {
+        "tags": [
+          "models"
+        ],
+        "summary": "Change Key",
+        "description": "A new key in place of the old one. What goes through the connection stays as it is.",
+        "operationId": "change_key_models_connections__connection_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelKeyIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelChoicesOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The demo doesn't do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields need fixing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There's no such thing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not in the state it's in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "models"
+        ],
+        "summary": "Disconnect Place",
+        "description": "Forget the key, and leave to us what went through it. It stays in their account there until\nthey delete it.",
+        "operationId": "disconnect_place_models_connections__connection_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelChoicesOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The demo doesn't do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields need fixing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There's no such thing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/models/connections/{connection_id}/models": {
+      "get": {
+        "tags": [
+          "models"
+        ],
+        "summary": "List Connected",
+        "description": "What they can use there. Some places don't say, and then the name has to be typed.",
+        "operationId": "list_connected_models_connections__connection_id__models_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectedModelsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The demo doesn't do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields need fixing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There's no such thing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not in the state it's in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/searches": {
@@ -19987,6 +20386,65 @@
         "title": "ConnectIn",
         "description": "What OpenRouter sent back with them, and what their page kept to itself."
       },
+      "ConnectedModelOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "strength": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strength"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "title",
+          "strength"
+        ],
+        "title": "ConnectedModelOut",
+        "description": "A model that they can use through a connection."
+      },
+      "ConnectedModelsOut": {
+        "properties": {
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ConnectedModelOut"
+            },
+            "type": "array",
+            "title": "Models"
+          },
+          "strongest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strongest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "models",
+          "strongest"
+        ],
+        "title": "ConnectedModelsOut"
+      },
       "ContactIn": {
         "properties": {
           "name": {
@@ -27692,6 +28150,13 @@
               }
             ],
             "title": "Connect At"
+          },
+          "connections": {
+            "items": {
+              "$ref": "#/components/schemas/ModelConnectionOut"
+            },
+            "type": "array",
+            "title": "Connections"
           }
         },
         "type": "object",
@@ -27699,7 +28164,8 @@
           "work",
           "companies",
           "account",
-          "connect_at"
+          "connect_at",
+          "connections"
         ],
         "title": "ModelChoicesOut"
       },
@@ -27748,6 +28214,183 @@
         "title": "ModelCompanyOut",
         "description": "A company that runs shared models, and whether it may read this person's texts."
       },
+      "ModelConnectionIn": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Provider"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000,
+                "format": "password",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "speaks": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "chat",
+                  "responses",
+                  "messages"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaks"
+          },
+          "header": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Header"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider"
+        ],
+        "title": "ModelConnectionIn"
+      },
+      "ModelConnectionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "speaks": {
+            "type": "string",
+            "enum": [
+              "chat",
+              "responses",
+              "messages"
+            ],
+            "title": "Speaks"
+          },
+          "connected_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Connected At"
+          },
+          "trouble": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "no_credit",
+                  "limit",
+                  "disconnected",
+                  "nobody",
+                  "busy",
+                  "flagged",
+                  "slow",
+                  "failed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trouble"
+          },
+          "said": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Said"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "provider",
+          "name",
+          "address",
+          "speaks",
+          "connected_at",
+          "trouble",
+          "said"
+        ],
+        "title": "ModelConnectionOut",
+        "description": "An account of theirs for models, or a server of their own."
+      },
+      "ModelKeyIn": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "format": "password",
+            "title": "Key",
+            "writeOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "title": "ModelKeyIn"
+      },
       "ModelPickIn": {
         "properties": {
           "name": {
@@ -27766,6 +28409,18 @@
             "type": "boolean",
             "title": "Own",
             "default": false
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
           }
         },
         "type": "object",
@@ -27773,6 +28428,68 @@
           "name"
         ],
         "title": "ModelPickIn"
+      },
+      "ModelProviderOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "home": {
+            "type": "string",
+            "title": "Home"
+          },
+          "keys_at": {
+            "type": "string",
+            "title": "Keys At"
+          },
+          "needs": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "resource",
+                  "region",
+                  "address"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "home",
+          "keys_at",
+          "needs"
+        ],
+        "title": "ModelProviderOut",
+        "description": "Somewhere people can have an account for models."
+      },
+      "ModelProvidersOut": {
+        "properties": {
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ModelProviderOut"
+            },
+            "type": "array",
+            "title": "Providers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "providers"
+        ],
+        "title": "ModelProvidersOut"
       },
       "ModelUseOut": {
         "properties": {
@@ -29318,13 +30035,26 @@
           "own": {
             "type": "boolean",
             "title": "Own"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
           }
         },
         "type": "object",
         "required": [
           "name",
           "title",
-          "own"
+          "own",
+          "at"
         ],
         "title": "PickedModelOut"
       },

@@ -1,16 +1,22 @@
 // Made-up choices for the tests of everything that has to do with models.
-import type { ModelAccount, ModelChoices, Offer, OfferedModel, WorkKind } from "@/lib/api/client";
+import type { ModelAccount, ModelChoices, ModelConnection, Offer, OfferedModel, WorkKind } from "@/lib/api/client";
 
 const QWEN = { name: "qwen3.8-27b", title: "Qwen 3.8 27B" };
 const GPT = { name: "gpt-oss-120b", title: "gpt-oss-120b" };
 
 type Picked = ModelChoices["work"][number]["picked"];
 
-export const SONNET = { name: "anthropic/claude-sonnet-5.6", title: "Claude Sonnet 5.6", own: true };
+export const SONNET = { name: "anthropic/claude-sonnet-5.6", title: "Claude Sonnet 5.6", own: true, at: null };
+export const OPENAI: ModelConnection = {
+  id: "0a1b2c3d-0000-4000-8000-000000000001", provider: "openai", name: "OpenAI",
+  address: "https://api.openai.com/v1", speaks: "responses", connected_at: "2027-01-02T08:00:00Z",
+  trouble: null, said: null,
+};
 
 export function choicesWith(
   picked: Partial<Record<WorkKind, Picked>> = {},
   account: Partial<ModelAccount> | null = null,
+  connections: ModelConnection[] = [],
 ): ModelChoices {
   const work = (kind: WorkKind, usual: ModelChoices["work"][number]["usual"]) => ({
     kind, picked: picked[kind] ?? null, usual,
@@ -25,6 +31,7 @@ export function choicesWith(
       connected_at: "2026-12-26T08:00:00Z", page: "https://openrouter.ai/keys/abc", trouble: null, said: null, ...account,
     },
     connect_at: "https://openrouter.ai/auth",
+    connections,
   };
 }
 

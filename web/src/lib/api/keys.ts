@@ -7,6 +7,8 @@ export const modelsKey = ["models"] as const;
 export const modelChoicesKey = ["model-choices"] as const;
 export const creditKey = [...modelChoicesKey, "credit"] as const;
 export const offeredModelsKey = ["offered-models"] as const;
+export const modelPlacesKey = ["model-places"] as const;
+export const connectedModelsKey = (id: string, since: string) => ["connected-models", id, since] as const;
 export const emailSettingsKey = ["email-settings"] as const;
 export const emailSwitchesKey = (token: string) => ["email-switches", token] as const;
 export const profileKey = ["profile"] as const;

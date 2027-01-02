@@ -2,11 +2,10 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { Command } from "cmdk";
-import { Check, ChevronsDown, LoaderCircle, Search } from "lucide-react";
-import { useRef, useState, type ReactNode, type RefObject } from "react";
+import { ChevronsDown, Search } from "lucide-react";
+import { useRef, useState, type RefObject } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Chip } from "@/components/ui/chip";
 import { DialogPanel } from "@/components/ui/dialog";
 import { Problem } from "@/components/ui/problem";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,6 +16,9 @@ import { useCredit, useOfferedModels, usePickModel } from "@/lib/api/models";
 import { AUTOMATIC, creditPage, fits, ourPickFor, priceOf, usually, WORK } from "@/lib/models";
 
 import { ConnectButton } from "./connect-button";
+import { ConnectPlace } from "./connect-place";
+import { ConnectedGroup } from "./connected-group";
+import { groupClasses, itemClasses, ModelRow } from "./model-row";
 
 /** So many of them, until someone wants to see them all. */
 const AT_FIRST = 8;
@@ -25,67 +27,10 @@ const TESTS = "https://artificialanalysis.ai/methodology/intelligence-benchmarki
 /** Where people say at OpenRouter who may keep what. */
 const privacyAt = (connectAt: string) => new URL("/settings/privacy", connectAt).toString();
 
-const groupClasses =
-  "[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:pt-4 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:text-fg-muted";
-const itemClasses =
-  "flex cursor-pointer select-none items-start gap-3 rounded-lg px-3 py-2.5 text-sm ring-inset ring-hue/60 data-[selected=true]:bg-hue/10 data-[selected=true]:ring-1";
-
 const linkClasses = "font-medium text-accent-text underline-offset-4 hover:underline";
 
 /** Where there's no keyboard on the screen that would cover half of the list. */
 const hasMouse = () => window.matchMedia("(pointer: fine)").matches;
-
-function Row({
-  value,
-  title,
-  about,
-  mark,
-  strength,
-  chosen,
-  pending,
-  words = [],
-  onPick,
-}: {
-  value: string;
-  title: string;
-  about: ReactNode;
-  /** What it stands out for. */
-  mark?: string;
-  /** Its number, and how it compares to the strongest, from 0 to 1. */
-  strength?: { number: number; share: number };
-  chosen: boolean;
-  pending: boolean;
-  /** What else to find it by. */
-  words?: string[];
-  onPick: () => void;
-}) {
-  return (
-    <Command.Item value={value} keywords={[title, ...words]} onSelect={onPick} className={itemClasses}>
-      <span className="mt-0.5 size-4 shrink-0" aria-hidden="true">
-        {pending ? (
-          <LoaderCircle className="size-4 animate-spin text-fg-muted" />
-        ) : chosen ? (
-          <Check className="size-4 text-accent-text" />
-        ) : null}
-      </span>
-      <span className="min-w-0 flex-1 space-y-0.5">
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-fg [overflow-wrap:anywhere]">
-          {title} {chosen ? <span className="sr-only">(your choice)</span> : null}{" "}
-          {mark ? <Chip className="font-normal text-fg!">{mark}</Chip> : null}
-        </span>{" "}
-        <span className="block text-xs leading-relaxed text-fg-muted">{about}</span>
-      </span>{" "}
-      {strength ? (
-        <span className="mt-0.5 flex shrink-0 items-center gap-2 text-xs tabular-nums text-fg-muted">
-          <span className="sr-only">Strength</span> {strength.number}
-          <span className="h-1 w-10 overflow-hidden rounded-full bg-line" aria-hidden="true">
-            <span className="block h-full rounded-full bg-fg/70" style={{ width: `${strength.share * 100}%` }} />
-          </span>
-        </span>
-      ) : null}
-    </Command.Item>
-  );
-}
 
 /** What some of them stand out for. The last word counts, so the strongest is called that. */
 function marksIn(offer: Offer): Map<string | null, string> {
@@ -104,6 +49,7 @@ function List({
   from,
   onDone,
   onNeedsAccount,
+  onAdd,
 }: {
   kind: WorkKind;
   choices: ModelChoices;
@@ -113,6 +59,8 @@ function List({
   from: string | null;
   onDone: () => void;
   onNeedsAccount: (model: OfferedModel) => void;
+  /** They want to bring an account from somewhere else. */
+  onAdd: () => void;
 }) {
   const pick = usePickModel();
   const offer = offered.data;
@@ -127,13 +75,15 @@ function List({
   const { picked, usual } = choices.work.find((work) => work.kind === kind)!;
   // The one that Enter would pick.
   const [at, setAt] = useState(
-    from ?? (picked ? (picked.own ? picked.name : `shared ${picked.name}`) : AUTOMATIC),
+    from ?? (picked ? [picked.at ?? (picked.own ? "" : "shared"), picked.name].join(" ").trim() : AUTOMATIC),
   );
   const canConnect = choices.connect_at !== null;
+  // The one they've just added.
+  const fresh = choices.connections.find(({ id }) => id === from);
   const connected = choices.account !== null && choices.account.trouble !== "disconnected";
 
   const { data: credit } = useCredit(connected);
-  const isPicked = (model: OfferedModel) => picked?.own === true && picked.name === model.name;
+  const isPicked = (model: OfferedModel) => picked?.own === true && !picked.at && picked.name === model.name;
   // Whoever types a name looks among all of them.
   const shown = everything || typed.trim() ? inOrder : inOrder.filter((model, at) => at < AT_FIRST || isPicked(model));
   const strongest = models.find(({ name }) => name === offer?.strongest)?.strength;
@@ -153,11 +103,11 @@ function List({
     });
   }
 
-  function choose(name: string | null, own = false) {
-    if (!pick.isPending) pick.mutate({ kinds: [kind], name, own }, { onSuccess: onDone });
+  function choose(name: string | null, own = false, at?: string) {
+    if (!pick.isPending) pick.mutate({ kinds: [kind], name, own, ...(at ? { at } : {}) }, { onSuccess: onDone });
   }
   const isPending = (name: string | null, own = false) =>
-    pick.isPending && pick.variables.name === name && Boolean(pick.variables.own) === own;
+    pick.isPending && !pick.variables.at && pick.variables.name === name && Boolean(pick.variables.own) === own;
 
   return (
     <Command
@@ -190,7 +140,7 @@ function List({
             : "There's none of that name. We only list models that can do this work and keep nothing of what they read."}
         </Command.Empty>
         <Command.Group heading="Free, and shared by everyone here" className={groupClasses}>
-          <Row
+          <ModelRow
             value={AUTOMATIC}
             title={AUTOMATIC}
             about={`${usually(usual)}.`}
@@ -200,7 +150,7 @@ function List({
             onPick={() => choose(null)}
           />
           {usual.map(({ name, title }) => (
-            <Row
+            <ModelRow
               key={name}
               value={`shared ${name}`}
               title={title}
@@ -212,6 +162,16 @@ function List({
             />
           ))}
         </Command.Group>
+        {[...choices.connections].sort((one, other) => Number(other === fresh) - Number(one === fresh)).map((connection) => (
+          <ConnectedGroup
+            key={connection.id}
+            connection={connection}
+            typed={typed}
+            chosen={picked?.at === connection.id ? picked.name : null}
+            pending={pick.isPending && pick.variables.at === connection.id ? pick.variables.name : null}
+            onPick={(name) => choose(name, true, connection.id)}
+          />
+        ))}
         {canConnect ? (
           <Command.Group heading="Through your own account at OpenRouter" className={groupClasses}>
             {offered.isPending ? (
@@ -222,7 +182,7 @@ function List({
               </div>
             ) : null}
             {shown.map((model) => (
-              <Row
+              <ModelRow
                 key={model.name}
                 value={model.name}
                 title={model.title}
@@ -251,6 +211,16 @@ function List({
       {canConnect || pick.error ? (
         <div className="space-y-3 border-t border-line px-6 py-4">
           <Problem error={pick.error} />
+          {fresh && !pick.isPending && !pick.error ? (
+            <p role="status" className="text-sm text-fg">
+              {fresh.name} is connected. Pick one of its models for {WORK[kind].words}.
+            </p>
+          ) : null}
+          {pick.isPending && pick.variables.at ? (
+            <p role="status" className="text-sm text-fg">
+              We&apos;re asking it a question or two first, to see how it answers.
+            </p>
+          ) : null}
           {offered.error ? (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Problem error={offered.error} />
@@ -262,7 +232,7 @@ function List({
             <div className="space-y-2 text-xs leading-relaxed text-fg-muted">
               {connected && credit?.has_paid === false ? (
                 <p className="text-fg">
-                  There&apos;s no credit in your account there yet, so only the free ones answer.{" "}
+                  There&apos;s no credit in your OpenRouter account yet, so only its free models answer.{" "}
                   <a href={creditPage(choices.account!.page)} target="_blank" rel="noopener noreferrer" className={linkClasses}>
                     Add some <span className="sr-only">(opens in a new tab)</span>
                   </a>
@@ -274,6 +244,12 @@ function List({
                   Artificial Analysis&apos; tests <span className="sr-only">(opens in a new tab)</span>
                 </a>{" "}
                 of knowledge, science and code. They don&apos;t say how well it writes.
+              </p>
+              <p>
+                Do you have a key from OpenAI, Anthropic, Google, Microsoft or anyone else?{" "}
+                <button type="button" onClick={onAdd} className={linkClasses}>
+                  Add it
+                </button>
               </p>
               {offer && !offer.strict ? (
                 <p>
@@ -339,6 +315,15 @@ function NeedsAccount({
   );
 }
 
+/** What becomes of a text. For the accounts they've brought themselves, we can't say. */
+function aboutKeeping({ connections, connect_at: connectAt }: ModelChoices, offer: Offer | undefined): string {
+  if (connections.length)
+    return "None of the free ones learns from what it reads. For accounts of your own, that's in the company's terms.";
+  return !connectAt || offer?.strict === false
+    ? "None of these learns from what it reads."
+    : "None of these learns from what it reads, and those at OpenRouter don't keep it either.";
+}
+
 /** The models that can do one kind of work, to pick one from. */
 export function ModelPicker({
   kind,
@@ -356,12 +341,14 @@ export function ModelPicker({
   const offered = useOfferedModels(open && choices.connect_at !== null);
   const [without, setWithout] = useState<OfferedModel | null>(null);
   const [from, setFrom] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
 
   function change(next: boolean) {
     onOpenChange(next);
     if (next) return;
     setWithout(null);
     setFrom(null);
+    setAdding(false);
   }
   function goBack() {
     setFrom(without!.name);
@@ -375,12 +362,8 @@ export function ModelPicker({
   return (
     <Dialog.Root open={open} onOpenChange={change}>
       <DialogPanel
-        title={WORK[kind].title}
-        description={
-          offered.data?.strict === false
-            ? "None of these learns from what it reads."
-            : "None of these keeps anything of what it reads."
-        }
+        title={adding ? "Add a key" : WORK[kind].title}
+        description={adding ? "Whose models do you have an account for?" : aboutKeeping(choices, offered.data)}
         first={mouse ? box : undefined}
         className="flex max-w-xl! flex-col overflow-hidden!"
       >
@@ -391,6 +374,14 @@ export function ModelPicker({
             connectAt={choices.connect_at}
             onBack={goBack}
           />
+        ) : adding ? (
+          <ConnectPlace
+            onDone={({ id }) => {
+              setFrom(id);
+              setAdding(false);
+            }}
+            onBack={() => setAdding(false)}
+          />
         ) : (
           <List
             kind={kind}
@@ -400,6 +391,7 @@ export function ModelPicker({
             from={from}
             onDone={() => change(false)}
             onNeedsAccount={setWithout}
+            onAdd={() => setAdding(true)}
           />
         )}
       </DialogPanel>

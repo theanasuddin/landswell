@@ -7,8 +7,10 @@ ask it is kept along with the choice, so nobody waits for the list when a letter
 
 import asyncio
 import logging
+import re
 import time
 from collections.abc import Mapping, Sequence
+from contextlib import suppress
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Literal, get_args
@@ -173,6 +175,18 @@ def best_free(models: Sequence[Listed]) -> Listed | None:
     return strongest(free) or next(iter(free), None)
 
 
+_DATE = re.compile(r"-(?:\d{8}|\d{4}-\d{2}-\d{2}|latest)$")
+# Amazon puts the maker in front: "anthropic.claude-sonnet-5-6".
+_IN_FRONT = re.compile(r"^(?:[a-z]+\.)+")
+
+
+def short_name(name: str) -> str:
+    """The same for one model, whoever runs it: "gpt-oss-120b" for "openai/gpt-oss-120b" and for
+    "accounts/fireworks/models/gpt-oss-120b"."""
+    last = _IN_FRONT.sub("", name.removesuffix(":free").rsplit("/", 1)[-1].lower())
+    return _DATE.sub("", re.sub(r"[._:]", "-", last))
+
+
 class Catalog:
     """The list as it was within the last hour. One server asks for it once."""
 
@@ -209,6 +223,13 @@ class Catalog:
         except OutOfReach as exc:
             log.warning("OpenRouter doesn't say who holds on to questions: %s", exc)
         return self._to_ask
+
+    async def by_short_name(self) -> dict[str, Listed]:
+        """For models that someone has elsewhere. Empty when there has never been a list."""
+        with suppress(OutOfReach):
+            # The strongest of a name comes last, and stays.
+            return {short_name(each.name): each for each in reversed(await self.models())}
+        return {}
 
     async def find(self, name: str) -> Listed | None:
         """Raises OutOfReach."""

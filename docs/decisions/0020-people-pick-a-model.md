@@ -1,6 +1,6 @@
 # 20. People can pick a model, and pay for a strong one themselves
 
-Date: 2026-12-26. Status: accepted.
+Date: 2026-12-26. Status: accepted, except that people can also [bring a key](0040-any-key-and-any-address.md) now.
 
 ## Context
 

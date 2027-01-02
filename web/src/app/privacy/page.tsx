@@ -30,7 +30,7 @@ const KEPT = [
   "What you asked the agent, what it did and what it answered.",
   "The emails we sent you, and the feedback you sent us, with the page you were on and your browser.",
   "How often a language model worked for you and which one it was, without what it was asked.",
-  "The models you've picked, and if you connect an account at OpenRouter, our key to it. The key is locked, and we never show it.",
+  "The models you've picked, and the keys to accounts of your own, if you add any. They're locked, and we never show them again.",
 ];
 
 const HELPERS = [
@@ -59,6 +59,11 @@ const HELPERS = [
     name: "OpenRouter",
     place: "United States",
     does: "Only if you connect your account there. It passes questions on to the model you've picked.",
+  },
+  {
+    name: "A company you have a key for",
+    place: "Your choice",
+    does: "Only if you add the key. It answers the questions you pick it for.",
   },
   {
     name: "Tavily",
@@ -198,6 +203,11 @@ export default function PrivacyPage() {
             CV and the ads are still read by the usual ones.
           </p>
           <p>
+            You can also add a key from another company, or the address of a server. We send it the same
+            questions, and nothing else. What it keeps and whether it learns from a text is between you and that company, so
+            look at its terms first.
+          </p>
+          <p>
             The score of a job comes from fixed rules. No model has a say in it, and none is told the lowest
             salary you name.
           </p>
@@ -240,7 +250,8 @@ export default function PrivacyPage() {
               Settings
             </Link>
             . Then everything goes at once, and one last email tells you so. If you had connected OpenRouter, our
-            key stays on its page there until you delete it, but nobody has it any more.
+            key stays on its page there until you delete it, but nobody has it any more. Keys that you added yourself
+            are gone from here, and they go on working wherever else you use them.
           </p>
           <p>
             In case something breaks, we copy the database once a week. The copies are encrypted, and we open one

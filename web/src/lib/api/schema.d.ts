@@ -1292,7 +1292,9 @@ export interface paths {
         get?: never;
         /**
          * Pick Model
-         * @description It's asked first from now on. The shared ones still answer when it can't.
+         * @description It's asked first from now on. The shared ones still answer when it can't. One that they
+         *     have anywhere but at OpenRouter gets a question to begin with, so that we know how it wants
+         *     to be asked.
          */
         put: operations["pick_model_models_choices__kind__put"];
         post?: never;
@@ -1366,6 +1368,91 @@ export interface paths {
          * @description Forget the key. It stays in their account at OpenRouter until they delete it there.
          */
         delete: operations["disconnect_account_models_account_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/models/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Places
+         * @description Where they may have an account. Anyone else can be reached by the address.
+         */
+        get: operations["list_places_models_places_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/models/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Connect Place
+         * @description Keep a key, once the place it's for has accepted it.
+         */
+        post: operations["connect_place_models_connections_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/models/connections/{connection_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Key
+         * @description A new key in place of the old one. What goes through the connection stays as it is.
+         */
+        put: operations["change_key_models_connections__connection_id__put"];
+        post?: never;
+        /**
+         * Disconnect Place
+         * @description Forget the key, and leave to us what went through it. It stays in their account there until
+         *     they delete it.
+         */
+        delete: operations["disconnect_place_models_connections__connection_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/models/connections/{connection_id}/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Connected
+         * @description What they can use there. Some places don't say, and then the name has to be typed.
+         */
+        get: operations["list_connected_models_connections__connection_id__models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4219,6 +4306,25 @@ export interface components {
             /** Verifier */
             verifier: string;
         };
+        /**
+         * ConnectedModelOut
+         * @description A model that they can use through a connection.
+         */
+        ConnectedModelOut: {
+            /** Name */
+            name: string;
+            /** Title */
+            title: string;
+            /** Strength */
+            strength: number | null;
+        };
+        /** ConnectedModelsOut */
+        ConnectedModelsOut: {
+            /** Models */
+            models: components["schemas"]["ConnectedModelOut"][];
+            /** Strongest */
+            strongest: string | null;
+        };
         /** ContactIn */
         ContactIn: {
             /** Name */
@@ -6541,6 +6647,8 @@ export interface components {
             account: components["schemas"]["ModelAccountOut"] | null;
             /** Connect At */
             connect_at: string | null;
+            /** Connections */
+            connections: components["schemas"]["ModelConnectionOut"][];
         };
         /** ModelCompanyIn */
         ModelCompanyIn: {
@@ -6562,6 +6670,60 @@ export interface components {
             /** Allowed */
             allowed: boolean;
         };
+        /** ModelConnectionIn */
+        ModelConnectionIn: {
+            /** Provider */
+            provider: string;
+            /** Key */
+            key?: string | null;
+            /** Place */
+            place?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Speaks */
+            speaks?: ("chat" | "responses" | "messages") | null;
+            /** Header */
+            header?: string | null;
+        };
+        /**
+         * ModelConnectionOut
+         * @description An account of theirs for models, or a server of their own.
+         */
+        ModelConnectionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Provider */
+            provider: string;
+            /** Name */
+            name: string;
+            /** Address */
+            address: string;
+            /**
+             * Speaks
+             * @enum {string}
+             */
+            speaks: "chat" | "responses" | "messages";
+            /**
+             * Connected At
+             * Format: date-time
+             */
+            connected_at: string;
+            /** Trouble */
+            trouble: ("no_credit" | "limit" | "disconnected" | "nobody" | "busy" | "flagged" | "slow" | "failed") | null;
+            /** Said */
+            said: string | null;
+        };
+        /** ModelKeyIn */
+        ModelKeyIn: {
+            /**
+             * Key
+             * Format: password
+             */
+            key: string;
+        };
         /** ModelPickIn */
         ModelPickIn: {
             /** Name */
@@ -6571,6 +6733,29 @@ export interface components {
              * @default false
              */
             own: boolean;
+            /** At */
+            at?: string | null;
+        };
+        /**
+         * ModelProviderOut
+         * @description Somewhere people can have an account for models.
+         */
+        ModelProviderOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Home */
+            home: string;
+            /** Keys At */
+            keys_at: string;
+            /** Needs */
+            needs: ("resource" | "region" | "address") | null;
+        };
+        /** ModelProvidersOut */
+        ModelProvidersOut: {
+            /** Providers */
+            providers: components["schemas"]["ModelProviderOut"][];
         };
         /**
          * ModelUseOut
@@ -7073,6 +7258,8 @@ export interface components {
             title: string;
             /** Own */
             own: boolean;
+            /** At */
+            at: string | null;
         };
         /**
          * PicksOut
@@ -13619,6 +13806,309 @@ export interface operations {
             };
             /** @description The demo doesn't do this */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    list_places_models_places_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelProvidersOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    connect_place_models_connections_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelConnectionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelChoicesOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not in the state it's in */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    change_key_models_connections__connection_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelKeyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelChoicesOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not in the state it's in */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    disconnect_place_models_connections__connection_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelChoicesOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    list_connected_models_connections__connection_id__models_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectedModelsOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description There's no such thing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not in the state it's in */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

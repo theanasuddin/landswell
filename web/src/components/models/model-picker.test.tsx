@@ -3,15 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ModelChoices, Offer } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
-import { choicesWith, OFFER, SONNET } from "@/lib/models.fixture";
+import { choicesWith, OFFER, OPENAI, SONNET } from "@/lib/models.fixture";
 
 import { ModelButton, ModelChoice } from "./model-button";
 
-const { pick, credit, offered, inDemo } = vi.hoisted(() => ({
+const { pick, credit, offered, inDemo, there } = vi.hoisted(() => ({
   pick: { mutate: vi.fn(), isPending: false, error: null as Error | null, variables: undefined as unknown },
   credit: { data: undefined as object | undefined },
   offered: { data: undefined as unknown, isPending: false, isLoading: false, error: null as Error | null, refetch: vi.fn() },
   inDemo: vi.fn(() => false),
+  there: { data: undefined as object | undefined, error: null as Error | null, isPending: false },
 }));
 let choices: ModelChoices | undefined;
 vi.mock("@/components/demo/use-in-demo", () => ({ useInDemo: inDemo }));
@@ -20,6 +21,12 @@ vi.mock("@/lib/api/models", () => ({
   useOfferedModels: () => offered,
   useCredit: (enabled: boolean) => ({ data: enabled ? credit.data : undefined }),
   usePickModel: () => pick,
+  useConnectedModels: () => there,
+}));
+vi.mock("./connect-place", () => ({
+  ConnectPlace: ({ onDone }: { onDone: (connection: object) => void }) => (
+    <button onClick={() => onDone(OPENAI)}>It&apos;s done</button>
+  ),
 }));
 vi.mock("./connect-button", () => ({
   ConnectButton: (props: object) => <button data-testid="connect">{JSON.stringify(props)}</button>,
@@ -34,6 +41,18 @@ beforeEach(() => {
   Object.assign(offered, { data: OFFER satisfies Offer, isPending: false, error: null });
   choices = choicesWith();
   credit.data = undefined;
+  Object.assign(there, {
+    data: {
+      models: [
+        { name: "gpt-5.7-mini", title: "gpt-5.7-mini", strength: null },
+        { name: "gpt-5.6-2026-11-01", title: "GPT-5.6", strength: 62 },
+        ...Array.from({ length: 6 }, (_, at) => ({ name: `gpt-${at}`, title: `GPT ${at}`, strength: 10 })),
+      ],
+      strongest: "gpt-5.6-2026-11-01",
+    },
+    error: null,
+    isPending: false,
+  });
   inDemo.mockReturnValue(false);
 });
 afterEach(cleanup);
@@ -64,7 +83,7 @@ describe("The list of models", () => {
     credit.data = { has_paid: false };
     choices = choicesWith({}, {});
     const dialog = open();
-    expect(dialog.getByText(/^There's no credit in your account there yet, so only the free ones answer\./)).toBeTruthy();
+    expect(dialog.getByText(/^There's no credit in your OpenRouter account yet, so only its free models answer\./)).toBeTruthy();
     expect(dialog.getByRole("link", { name: "Add some (opens in a new tab)" }).getAttribute("href")).toBe(
       "https://openrouter.ai/settings/credits",
     );
@@ -114,7 +133,7 @@ describe("The list of models", () => {
   });
 
   it("always has the one they picked, wherever it stands", () => {
-    choices = choicesWith({ writing: { name: "maker/model-8", title: "Model 8", own: true } }, {});
+    choices = choicesWith({ writing: { name: "maker/model-8", title: "Model 8", own: true, at: null } }, {});
     open(/^Model: Model 8/);
     expect(screen.getByRole("option", { name: /^Model 8 \(your choice\)/ })).toBeTruthy();
   });
@@ -136,13 +155,62 @@ describe("The list of models", () => {
   it("says so when nobody knows who holds on to what they read", () => {
     const link = { name: /^your privacy settings there/ };
     let dialog = open();
-    expect(dialog.getByText("None of these keeps anything of what it reads.")).toBeTruthy();
+    expect(
+      dialog.getByText("None of these learns from what it reads, and those at OpenRouter don't keep it either."),
+    ).toBeTruthy();
     expect(dialog.queryByRole("link", link)).toBeNull();
     cleanup();
     offered.data = { ...OFFER, strict: false };
     dialog = open();
     expect(dialog.getByText("None of these learns from what it reads.")).toBeTruthy();
     expect(dialog.getByRole("link", link).getAttribute("href")).toBe("https://openrouter.ai/settings/privacy");
+  });
+
+  it("has what their other accounts offer, the strong ones first", () => {
+    choices = choicesWith({ writing: { name: "gpt-4", title: "GPT 4", own: true, at: OPENAI.id } }, null, [OPENAI]);
+    const dialog = open(/^Model: GPT 4/);
+    const group = within(dialog.getByRole("group", { name: "Through your OpenAI account" }));
+    expect(group.getAllByRole("option").map((option) => option.textContent?.replace(/\s+/g, " ").trim())).toEqual([
+      "GPT-5.6 Strongest there gpt-5.6-2026-11-01 Strength 62",
+      ...[0, 1, 2, 3].map((at) => `GPT ${at} gpt-${at} Strength 10`),
+      // The one they have is always there.
+      "GPT 4 (your choice) gpt-4 Strength 10",
+    ]);
+    expect(group.getByText("2 more. Type a part of a name to find them.")).toBeTruthy();
+    fireEvent.click(group.getByRole("option", { name: /^GPT-5.6/ }));
+    expect(pick.mutate.mock.lastCall?.[0]).toEqual({
+      kinds: ["writing"], name: "gpt-5.6-2026-11-01", own: true, at: OPENAI.id,
+    });
+    expect(dialog.getByText(/^None of the free ones learns from what it reads\./)).toBeTruthy();
+  });
+
+  it("takes a name that isn't in an account's list", () => {
+    choices = choicesWith({}, null, [OPENAI]);
+    const dialog = open();
+    fireEvent.change(dialog.getByPlaceholderText("Find a model, or who makes it"), { target: { value: "ft:gpt-5.6:me" } });
+    fireEvent.click(screen.getByRole("option", { name: "ft:gpt-5.6:me Ask OpenAI for a model of this name" }));
+    expect(pick.mutate.mock.lastCall?.[0]).toMatchObject({ name: "ft:gpt-5.6:me", at: OPENAI.id });
+  });
+
+  it("says what to do when an account has no list, or doesn't answer", () => {
+    choices = choicesWith({}, null, [{ ...OPENAI, provider: "azure", name: "Microsoft Foundry" }]);
+    there.data = { models: [], strongest: null };
+    let dialog = open();
+    expect(dialog.getByText("Type the name you gave your deployment in the field above.")).toBeTruthy();
+    cleanup();
+    Object.assign(there, { data: undefined, error: new ApiError(409, "model_silent", "It didn't answer.") });
+    dialog = open();
+    expect(dialog.getByText("It didn't answer.")).toBeTruthy();
+  });
+
+  it("connects another account on the way", () => {
+    choices = choicesWith({}, null, [OPENAI]);
+    const dialog = open();
+    fireEvent.click(dialog.getByRole("button", { name: "Add it" }));
+    expect(dialog.getByRole("heading", { name: "Add a key" })).toBeTruthy();
+    fireEvent.click(dialog.getByRole("button", { name: "It's done" }));
+    expect(dialog.getByRole("heading", { name: "A model for your letters and answers" })).toBeTruthy();
+    expect(dialog.getByRole("status").textContent).toBe("OpenAI is connected. Pick one of its models for letters.");
   });
 
   it("only has the free ones on a server that can't keep a key", () => {

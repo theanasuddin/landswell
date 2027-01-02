@@ -127,6 +127,9 @@ New:
   [applying for a job in Finland](https://landswell.vercel.app/applying-in-finland), with a source for each claim.
 - Switch off any of the companies that run the shared models, and nothing of yours goes there. Settings say what
   each of them does with a text. Two more models, at Microsoft Azure, step in when Groq is busy, so you wait less.
+- Bring your own key. OpenAI, Anthropic, Google, Microsoft, Mistral and 19 others are in the list, and any other
+  address works when it speaks one of their formats, such as your university's. Pick a model there and say what it
+  should do: letters, your CV, interviews, the agent, or all four.
 
 Better:
 

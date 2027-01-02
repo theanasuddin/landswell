@@ -77,7 +77,8 @@ drafts that begin differently, and take the paragraphs you like from each. When 
 claims more than your profile does, only that end goes, and every other word stays as it was written.
 
 Free models do the work, and you can pick one yourself. If you'd like a stronger one, connect your own
-account at OpenRouter with a button. A letter by one of the strongest costs a few cents there.
+account at OpenRouter with a button, or bring a key from OpenAI, Anthropic, Google, Microsoft or some twenty
+others. A server that speaks one of their formats works too. A letter by one of the strongest costs a few cents.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/images/letter-light.png">
@@ -200,11 +201,11 @@ flowchart LR
 | [`web/`](web) | Next.js 16 app, the part people use | Vercel (Hobby) |
 | [`api/`](api) | FastAPI service: data, matching, documents and the agent | Vercel Python function, Dublin |
 | Database, sign-in, files | Postgres with pgvector, Supabase Auth, Supabase Storage | Supabase (Free), Ireland |
-| Language models | gpt-oss and Qwen, with Gemma for translations. People can pick others | Groq (Free), Cloudflare Workers AI (Free), Azure (a student's credit), and OpenRouter through people's own accounts |
+| Language models | gpt-oss and Qwen, with Gemma for translations. People can pick others | Groq (Free), Cloudflare Workers AI (Free), Azure (a student's credit), and whichever company people bring a key from |
 
-Nothing here costs money, unless someone picks a paid model for themselves. When one model is used up, the next one answers, and when all are, the work
-waits. [The architecture](docs/architecture.md) explains each part, and
-[the deployment guide](docs/deploy.md) walks through setting up Supabase, GitHub and Vercel.
+Nothing here costs money, unless someone picks a paid model for themselves. When one model is used up, the
+next one answers, and when all are, the work waits. [The architecture](docs/architecture.md) explains each
+part, and [the deployment guide](docs/deploy.md) walks through setting up Supabase, GitHub and Vercel.
 
 <details>
 <summary>The choices that shaped it, each with the options we turned down</summary>
@@ -248,6 +249,7 @@ waits. [The architecture](docs/architecture.md) explains each part, and
 37. [A public page shows whether everything runs](docs/decisions/0037-a-page-that-shows-what-runs.md)
 38. [Whole ads stay in the database](docs/decisions/0038-what-leaves-the-database.md)
 39. [Two models at Azure step in, and people say who may read their texts](docs/decisions/0039-two-models-at-azure.md)
+40. [People can bring a key from any company, or a server of their own](docs/decisions/0040-any-key-and-any-address.md)
 
 </details>
 

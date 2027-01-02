@@ -24,6 +24,7 @@ from openai.types.responses import ResponseFunctionToolCall, ResponseOutputMessa
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from landswell.agent.deadline import Deadline
+from landswell.agent.places import ask_place
 from landswell.agent.steps import ModelAnswer
 from landswell.core.config import Settings
 from landswell.llm.providers import (
@@ -161,9 +162,9 @@ class RoutedModel(SdkModel):
                     room = min(room, model.request_limit - round(guess * self._ratio))
                 if model in failed or room < MIN_OUTPUT:
                     continue
-                if until := resting.get((model.provider, model.name)):
+                if until := resting.get((model.in_log, model.name)):
                     if model.is_own:
-                        await self._without(model, in_words(model.title, "busy"))
+                        await self._without(model, in_words(model.title, "busy", model.at))
                         continue
                     back.append(until)
                     continue
@@ -171,8 +172,8 @@ class RoutedModel(SdkModel):
                     return await self._ask(model, room, guess, *question)
                 except ModelError as exc:
                     if model.is_own and (exc.status != "bad_answer" or exc.not_accepted):
-                        why = trouble_with(exc.status, str(exc))
-                        await self._without(model, in_words(model.title, why))
+                        why = trouble_with(exc.status, str(exc), elsewhere=bool(model.at))
+                        await self._without(model, in_words(model.title, why, model.at))
                     elif exc.status == "rate_limited" and exc.retry_at:
                         back.append(exc.retry_at)
                     else:
@@ -210,16 +211,24 @@ class RoutedModel(SdkModel):
         if model.provider == "cloudflare":
             input = _with_text(input)
         try:
-            response = await self._chat(model).get_response(
-                system_instructions, input, self._options(model, room, last), tools, None, [],
-                tracing,
-            )  # fmt: skip
+            if model.at:
+                response = await ask_place(
+                    model, system_instructions, input, tools, room=room + model.thinks, last=last,
+                    seconds=self._seconds(),
+                )  # fmt: skip
+            else:
+                response = await self._chat(model).get_response(
+                    system_instructions, input, self._options(model, room, last), tools, None, [],
+                    tracing,
+                )  # fmt: skip
             _with_own_ids(response, input)
             names = set() if last else {tool.name for tool in tools}
             if response.usage.output_tokens >= room + model.thinks:
                 failure = ModelError("bad_answer", "The answer was cut off")
             elif wrong := _wrong_with(response, names):
                 failure = ModelError("bad_answer", wrong)
+        except ModelError as exc:
+            failure = exc
         except APIStatusError as exc:
             failure = refusal(model.provider, exc.response)
         except (APITimeoutError, ModelTimeoutError):
@@ -272,6 +281,9 @@ class RoutedModel(SdkModel):
             )
         return OpenAIChatCompletionsModel(model.name, client)
 
+    def _seconds(self) -> float:
+        return max(min(ANSWER_SECONDS, self._deadline.left), 1.0)
+
     def _options(self, model: Model, room: int, last: bool) -> ModelSettings:
         limit = limit_name(model.provider)
         return ModelSettings(
@@ -279,7 +291,7 @@ class RoutedModel(SdkModel):
             # The tools stay in the question, so the provider still knows how it begins.
             tool_choice="none" if last else None,
             parallel_tool_calls=False,
-            timeout=max(min(ANSWER_SECONDS, self._deadline.left), 1.0),
+            timeout=self._seconds(),
             extra_body={**model.options, limit: room + model.thinks},
         )
 

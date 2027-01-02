@@ -1,4 +1,14 @@
-import type { ModelChoices, ModelCompany, OfferedModel, SharedModel, WorkKind } from "@/lib/api/client";
+import { z } from "zod";
+
+import type {
+  ModelChoices,
+  ModelCompany,
+  ModelConnection,
+  ModelProvider,
+  OfferedModel,
+  SharedModel,
+  WorkKind,
+} from "@/lib/api/client";
 
 import { safeNextPath } from "./redirect";
 
@@ -78,11 +88,19 @@ export function ourPickFor({ work }: ModelChoices, name: string): string | null 
 }
 
 /** What happens with what they picked. */
-export function aboutPick({ picked, usual }: Work): string {
+export function aboutPick({ picked, usual }: Work, { connections }: ModelChoices): string {
   if (!picked) return usually(usual);
-  if (picked.own) return "Through your OpenRouter account";
+  if (picked.own) {
+    const connection = connections.find(({ id }) => id === picked.at);
+    return connection ? through(connection) : "Through your OpenRouter account";
+  }
   const others = usual.filter((model) => model.name !== picked.name);
   return others.length ? `Free, with ${listed(others)} when it's busy` : "Free";
+}
+
+/** "Through your OpenAI account", or "On My server". */
+export function through({ provider, name }: Pick<ModelConnection, "provider" | "name">): string {
+  return provider === "custom" ? `On ${name}` : `Through your ${name} account`;
 }
 
 /** The model they've picked for one kind of work, when all the others are still left to us. */
@@ -118,6 +136,26 @@ export function fits(words: string, texts: string[]): boolean {
     .split(/\s+/)
     .every((word) => all.includes(word));
 }
+
+// Connecting an account with a key
+
+export const FORMATS: Record<ModelConnection["speaks"], string> = {
+  chat: "OpenAI, chat completions",
+  responses: "OpenAI, responses",
+  messages: "Anthropic, messages",
+};
+export const PLACE_FIELDS = ["key", "place", "name", "speaks", "header"] as const;
+
+/** What a form needs to say before it's worth asking anyone. */
+export const placeSchema = (provider: ModelProvider | null) =>
+  z.object({
+    key: provider ? z.string().trim().min(1, "Paste a key.") : z.string().trim(),
+    place: provider && !provider.needs ? z.string() : z.string().trim().min(1, "This one is needed."),
+    name: z.string().trim().max(60, "That's too long."),
+    speaks: z.enum(["chat", "responses", "messages"]),
+    header: z.string().trim(),
+  });
+export type PlaceValues = z.infer<ReturnType<typeof placeSchema>>;
 
 // Connecting an account. OpenRouter sends people back with a code, which is worth nothing without
 // what this browser has kept to itself (OAuth with PKCE).

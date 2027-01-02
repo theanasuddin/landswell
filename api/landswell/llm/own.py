@@ -13,15 +13,18 @@ from typing import Any
 
 from pydantic import BaseModel, SecretStr, ValidationError
 from sqlalchemy import delete, select
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.dialects.postgresql import distinct_on, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from landswell.core.config import Settings
 from landswell.core.sealing import CannotOpen, seal, unseal
 from landswell.db import repositories
-from landswell.db.models import ModelAccount, ModelCall, Preferences
+from landswell.db.models import ModelAccount, ModelCall, ModelConnection, Preferences
+from landswell.llm import connections
 from landswell.llm.catalog import KINDS, Kind, Listed
+from landswell.llm.formats import Manners
 from landswell.llm.openrouter import KEEP_NOTHING
+from landswell.llm.places import Place
 from landswell.llm.providers import SHARED, Model, Shared, can_ask
 from landswell.llm.router import ROUTES, Purpose, Routes, refused_by
 from landswell.tasks.queue import enqueue
@@ -53,8 +56,11 @@ class Chosen(BaseModel):
     # "anthropic/claude-sonnet-5.6", or the short name of a shared one: "qwen3.8-27b".
     name: str
     title: str
-    # Whether it goes through their own account.
+    # Whether it goes through their own account, at OpenRouter unless `at` says otherwise.
     own: bool = False
+    # One of their connections, and how the model there wants to be asked.
+    at: uuid.UUID | None = None
+    manners: Manners = Manners()
     # See `landswell.llm.catalog.Listed`.
     effort: str | None = None
     warm: bool = True
@@ -71,7 +77,7 @@ class Chosen(BaseModel):
 
     def as_of(self, models: Mapping[str, Listed]) -> "Chosen":
         """The same model as it's in the list now."""
-        if not self.own:
+        if not self.own or self.at:
             return self
         if self.name not in models:
             return self.model_copy(update={"gone": True})
@@ -95,6 +101,12 @@ class Chosen(BaseModel):
             warm=self.warm,
             key=key,
         )
+
+    def as_model_at(self, place: Place) -> Model:
+        return Model(
+            "own", self.name, title=self.title, thinks=ROOM_TO_THINK, at=place,
+            manners=self.manners,
+        )  # fmt: skip
 
 
 def usual(settings: Settings, kind: Kind, refused: frozenset[str] = frozenset()) -> list[Model]:
@@ -124,8 +136,14 @@ async def choose(
     session: AsyncSession, user_id: uuid.UUID, kind: Kind, chosen: Chosen | None
 ) -> None:
     """None leaves it to us again. Commits. Raises NotConnected."""
-    if chosen and chosen.own and await account_of(session, user_id) is None:
-        raise NotConnected
+    if chosen and chosen.own:
+        there = (
+            await connections.find(session, user_id, chosen.at)
+            if chosen.at
+            else await account_of(session, user_id)
+        )
+        if there is None:
+            raise NotConnected
     now = await _to_change(session, user_id)
     now.pop(kind, None)
     if chosen:
@@ -167,7 +185,9 @@ async def _keep(session: AsyncSession, user_id: uuid.UUID, chosen: dict[Kind, Ch
 
 
 def _as_kept(chosen: Mapping[Kind, Chosen]) -> dict[str, Any]:
-    return {kind: each.model_dump(exclude_defaults=True) for kind, each in chosen.items()}
+    return {
+        kind: each.model_dump(mode="json", exclude_defaults=True) for kind, each in chosen.items()
+    }
 
 
 # Companies come and go at OpenRouter, and one that kept nothing may begin to
@@ -233,23 +253,37 @@ async def connect(
 async def disconnect(session: AsyncSession, user_id: uuid.UUID) -> None:
     """Forgets the key, and leaves to us what went through it. Commits."""
     await session.execute(delete(ModelAccount).where(ModelAccount.user_id == user_id))
-    chosen = await read_chosen(session, user_id)
-    await _keep(session, user_id, {kind: each for kind, each in chosen.items() if not each.own})
+    chosen = await _to_change(session, user_id)
+    left: dict[Kind, Chosen] = {k: each for k, each in chosen.items() if not each.own or each.at}
+    await _keep(session, user_id, left)
 
 
-async def last_call(session: AsyncSession, user_id: uuid.UUID) -> ModelCall | None:
-    """The last question to one of their own models, within a day. It says whether the account
-    works."""
-    return await session.scalar(
+async def leave(session: AsyncSession, user_id: uuid.UUID, connection_id: uuid.UUID) -> None:
+    """The same for an account anywhere else. Commits."""
+    await session.execute(
+        delete(ModelConnection).where(
+            ModelConnection.id == connection_id, ModelConnection.user_id == user_id
+        )
+    )
+    chosen = await _to_change(session, user_id)
+    left: dict[Kind, Chosen] = {k: each for k, each in chosen.items() if each.at != connection_id}
+    await _keep(session, user_id, left)
+
+
+async def last_calls(session: AsyncSession, user_id: uuid.UUID) -> dict[str, ModelCall]:
+    """The last question to each of their own accounts, within a day. It says whether the account
+    works. By what the log calls it: "openrouter", or as in `Place.in_log`."""
+    found = await session.scalars(
         select(ModelCall)
         .where(
             ModelCall.user_id == user_id,
             ModelCall.provider.not_in(SHARED),
             ModelCall.created_at > datetime.now(UTC) - LATELY,
         )
-        .order_by(ModelCall.id.desc())
-        .limit(1)
+        .ext(distinct_on(ModelCall.provider))
+        .order_by(ModelCall.provider, ModelCall.id.desc())
     )
+    return {call.provider: call for call in found}
 
 
 # Asking
@@ -268,9 +302,20 @@ async def routes_for(
             purpose: tuple(sorted(models, key=lambda each: each.short_name != name))
             for purpose, models in ROUTES.items()
         }
+    own = await _theirs(session, settings, user_id, chosen)
+    if own is None:
+        return ROUTES
+    return {purpose: (own, *models) for purpose, models in ROUTES.items()}
+
+
+async def _theirs(
+    session: AsyncSession, settings: Settings, user_id: uuid.UUID, chosen: Chosen
+) -> Model | None:
+    """None without a key that opens."""
+    if chosen.at:
+        row = await connections.find(session, user_id, chosen.at)
+        place = connections.place_of(settings, row) if row else None
+        return chosen.as_model_at(place) if place else None
     account = await account_of(session, user_id)
     key = key_of(settings, account) if account else None
-    if key is None:
-        return ROUTES
-    own = chosen.as_model(key)
-    return {purpose: (own, *models) for purpose, models in ROUTES.items()}
+    return chosen.as_model(key) if key else None

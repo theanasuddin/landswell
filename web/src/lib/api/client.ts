@@ -107,6 +107,8 @@ export type WorkKind = ModelChoices["work"][number]["kind"];
 /** One of the free models that everyone here shares. */
 export type SharedModel = Schemas["SharedModelOut"];
 export type ModelAccount = Schemas["ModelAccountOut"];
+export type ModelConnection = Schemas["ModelConnectionOut"];
+export type ModelProvider = Schemas["ModelProviderOut"];
 /** What there is to pick from with an account of one's own. */
 export type Offer = Schemas["OfferOut"];
 export type OfferedModel = Schemas["OfferedModelOut"];

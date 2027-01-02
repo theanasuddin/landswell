@@ -4,7 +4,8 @@ They all speak OpenAI's chat format. Three are shared by everyone, and they diff
 that: Groq counts requests and tokens per minute and per day for each model, Cloudflare gives the
 account 10,000 "neurons" a day, and at Azure there's a credit that has to last for a year, so we
 count the dollars ourselves. Vectors come from Cloudflare. The fourth is OpenRouter, where people
-can bring an account of their own (see `landswell.llm.own`).
+can bring an account of their own (see `landswell.llm.own`). Their accounts anywhere else are asked
+by `landswell.llm.elsewhere`.
 """
 
 import base64
@@ -20,11 +21,13 @@ import httpx
 from pydantic import SecretStr
 
 from landswell.core.config import Settings
+from landswell.llm.formats import Manners
+from landswell.llm.places import Place
 
 # Who runs models for everyone here, on our accounts.
 Shared = Literal["groq", "cloudflare", "azure"]
 SHARED: tuple[Shared, ...] = get_args(Shared)
-Provider = Literal["groq", "cloudflare", "azure", "openrouter"]
+Provider = Literal["groq", "cloudflare", "azure", "openrouter", "own"]
 CallStatus = Literal[
     "ok", "rate_limited", "too_large", "refused", "unavailable", "timeout", "bad_answer"
 ]
@@ -67,12 +70,20 @@ class Model:
     price: tuple[float, float] | None = None
     # The last day that the provider runs it.
     last_day: date | None = None
-    # The key to someone's own account, for a model that they pay for themselves.
+    # The key to someone's own account at OpenRouter, for a model that they pay for themselves.
     key: SecretStr | None = field(default=None, repr=False, compare=False)
+    # Or where else it is, with the provider "own", and how it wants to be asked.
+    at: Place | None = None
+    manners: Manners = field(default_factory=Manners)
 
     @property
     def is_own(self) -> bool:
-        return self.key is not None
+        return self.key is not None or self.at is not None
+
+    @property
+    def in_log(self) -> str:
+        """Who runs it, as the log of model calls has it."""
+        return self.at.in_log if self.at else self.provider
 
     @property
     def short_name(self) -> str:
@@ -82,7 +93,7 @@ class Model:
     @property
     def label(self) -> str:
         """As shown to people: "gpt-oss-120b on Groq"."""
-        return f"{self.short_name} on {PROVIDER_NAMES[self.provider]}"
+        return f"{self.short_name} on {self.at.name if self.at else PROVIDER_NAMES[self.provider]}"
 
     def costs(self, input_tokens: int, output_tokens: int) -> float:
         """In dollars."""
@@ -420,7 +431,7 @@ async def _send(
     if choice.get("finish_reason") == "content_filter":
         raise ModelError("refused", "A filter stopped the answer")
     if choice.get("finish_reason") == "error":
-        raise ModelError("unavailable", "It broke off", retry_at=_after_a_failure())
+        raise ModelError("unavailable", "It broke off", retry_at=after_a_failure())
     usage = payload.get("usage") or {}
     return Reply(
         text=content if isinstance(content, str) else json.dumps(content),
@@ -439,7 +450,7 @@ async def _post(
     **form: Any,
 ) -> dict[str, Any]:
     """`form` has the `data` and the `files` of a request that isn't in JSON."""
-    rest = _after_a_failure()
+    rest = after_a_failure()
     headers = {"Authorization": f"Bearer {key_for(settings, provider, own)}"}
     try:
         response = await client.post(url, json=body, headers=headers, **form)
@@ -461,7 +472,7 @@ async def _post(
     return payload
 
 
-def _after_a_failure() -> datetime:
+def after_a_failure() -> datetime:
     return datetime.now(UTC) + REST_AFTER_FAILURE
 
 
@@ -494,7 +505,7 @@ def _refused(provider: Provider, status: int, response: Response) -> ModelError:
         return ModelError("too_large", detail)
     if status == 429:
         return ModelError("rate_limited", detail, retry_at=_retry_at(provider, response, now))
-    if provider == "openrouter" and status in (401, 402, 403, 404):
+    if provider in ("openrouter", "own") and status in (401, 402, 403, 404):
         # No credit, a key they've deleted, or nobody who has the model and keeps nothing. They
         # may put it right any moment, and asking costs nothing. Without a schema, someone else
         # may have the model.
@@ -517,14 +528,33 @@ def _error_text(response: Response) -> str:
         payload = response.json()
     except ValueError:
         return response.text[:200]
+    if isinstance(payload, list) and payload:
+        # Google puts the one it has in a list.
+        payload = payload[0]
     error = payload.get("error") if isinstance(payload, dict) else None
+    if isinstance(error, str):
+        return error[:300]
     if isinstance(error, dict):
         # Groq adds "failed_generation", which can hold parts of a CV. Leave it out.
         return " ".join(str(error[key]) for key in ("code", "message") if error.get(key))
     errors = payload.get("errors") if isinstance(payload, dict) else None
     if isinstance(errors, list) and errors and isinstance(errors[0], dict):
         return " ".join(str(errors[0][key]) for key in ("code", "message") if errors[0].get(key))
-    return "no details"
+    return (_of_fields(payload) if isinstance(payload, dict) else "")[:300] or "no details"
+
+
+def _of_fields(payload: dict[str, Any]) -> str:
+    """The way of FastAPI and of those who began with it, which says what's wrong field by field.
+    Each also has the "input", which can be a whole letter. Leave it out."""
+    said = payload.get("message") or payload.get("detail") or ""
+    if isinstance(said, dict):
+        said = said.get("detail") or said.get("message") or ""
+    if isinstance(said, list):
+        fields = [each for each in said if isinstance(each, dict)]
+        return "; ".join(
+            f"{'.'.join(map(str, each.get('loc') or ()))}: {each.get('msg')}" for each in fields
+        )
+    return str(said)
 
 
 # What Cloudflare says when the day's allowance is used up. The code is 3036 in its docs and 4006

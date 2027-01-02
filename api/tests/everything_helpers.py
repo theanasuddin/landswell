@@ -19,6 +19,7 @@ from landswell.db.models import (
     JobRating,
     MarketMonth,
     ModelAccount,
+    ModelConnection,
     PutOff,
     ScoutedJob,
     SecondStep,
@@ -63,6 +64,10 @@ async def fill_the_rest(app: FastAPI, mira: uuid.UUID) -> None:
                 DailyUsage(user_id=mira, action="read_cv", day=A_DAY, used=1),
                 SecondStep(user_id=mira, spare_hash=b"\x00\\"),
                 ModelAccount(user_id=mira, sealed_key=b"\x00\xff", key_name=""),
+                ModelConnection(
+                    user_id=mira, provider="custom", name="Mira's \\ server", speaks="chat",
+                    address="https://models.example/v1", sealed_key=b"\x00\\",
+                ),
                 Email(user_id=mira, kind="week", key="boats", subject="", plain=" ", html="<p>"),
                 Document(
                     user_id=mira, file_name="Mira's \\ CV, new.pdf", mime_type="application/pdf",

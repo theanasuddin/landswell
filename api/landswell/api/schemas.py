@@ -12,6 +12,7 @@ from pydantic import (
     ConfigDict,
     Field,
     PlainSerializer,
+    SecretStr,
     StringConstraints,
     computed_field,
     field_validator,
@@ -48,6 +49,8 @@ from landswell.letters.plan import Length as LetterLength
 from landswell.letters.store import Decision, Problem
 from landswell.letters.text import LineKind
 from landswell.llm.catalog import Kind as ModelWork
+from landswell.llm.formats import Speaks
+from landswell.llm.places import Needs
 from landswell.llm.providers import Shared as ModelCompany
 from landswell.llm.trouble import Trouble
 from landswell.matching.evidence import Met
@@ -377,6 +380,8 @@ class SharedModelOut(BaseModel):
 class PickedModelOut(SharedModelOut):
     # Whether it goes through their own account.
     own: bool
+    # Which of their connections it goes through, unless it's OpenRouter.
+    at: uuid.UUID | None
 
 
 class WorkOut(BaseModel):
@@ -400,6 +405,71 @@ class ModelAccountOut(BaseModel):
     said: str | None
 
 
+class ModelProviderOut(BaseModel):
+    """Somewhere people can have an account for models."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    name: str
+    # The country the company is from.
+    home: str
+    # Where they make a key.
+    keys_at: str
+    # What else it takes: the address of their own resource, or a region.
+    needs: Needs | None
+
+
+class ModelProvidersOut(BaseModel):
+    providers: list[ModelProviderOut]
+
+
+class ModelConnectionOut(BaseModel):
+    """An account of theirs for models, or a server of their own."""
+
+    id: uuid.UUID
+    # One of the providers above, or "custom".
+    provider: str
+    name: str
+    address: str
+    speaks: Speaks
+    connected_at: datetime
+    # Why the last question within a day had no answer, if it had none, and that in words.
+    trouble: Trouble | None
+    said: str | None
+
+
+class ModelConnectionIn(BaseModel):
+    provider: str = Field(max_length=40)
+    # A server of their own may do without one.
+    key: SecretStr | None = Field(default=None, max_length=1_000)
+    # Their own resource, their region, or the address of the server.
+    place: str | None = Field(default=None, max_length=300)
+    # These three are for a server that isn't on the list.
+    name: str | None = Field(default=None, max_length=60)
+    speaks: Speaks | None = None
+    header: str | None = Field(default=None, max_length=60)
+
+
+class ModelKeyIn(BaseModel):
+    key: SecretStr = Field(min_length=1, max_length=1_000)
+
+
+class ConnectedModelOut(BaseModel):
+    """A model that they can use through a connection."""
+
+    name: str
+    title: str
+    # As in `OfferedModelOut`.
+    strength: int | None
+
+
+class ConnectedModelsOut(BaseModel):
+    # The newest first. Empty when the place doesn't say which ones it has.
+    models: list[ConnectedModelOut]
+    strongest: str | None
+
+
 class ModelCompanyOut(BaseModel):
     """A company that runs shared models, and whether it may read this person's texts."""
 
@@ -417,14 +487,19 @@ class ModelChoicesOut(BaseModel):
     work: list[WorkOut]
     companies: list[ModelCompanyOut]
     account: ModelAccountOut | None
-    # OpenRouter's page where they say yes. None when this server has nothing to lock a key with.
+    # OpenRouter's page where they say yes. None when this server has nothing to lock a key with,
+    # and then nothing else can be connected either.
     connect_at: str | None
+    # Their accounts anywhere else, the oldest first.
+    connections: list[ModelConnectionOut]
 
 
 class ModelPickIn(BaseModel):
     # None leaves it to us.
     name: str | None = Field(max_length=200)
     own: bool = False
+    # Which of their connections it goes through, unless it's OpenRouter.
+    at: uuid.UUID | None = None
 
 
 class ConnectIn(BaseModel):

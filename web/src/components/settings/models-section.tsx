@@ -1,10 +1,11 @@
 "use client";
 
 import { LoaderCircle, Unplug } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 
 import { Companies } from "@/components/models/companies";
 import { ConnectButton } from "@/components/models/connect-button";
+import { AddAccount, Connections } from "@/components/models/connections";
 import { ModelPicker } from "@/components/models/model-picker";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -66,7 +67,7 @@ function Choices() {
                 <p className="text-sm text-fg-muted">{WORK[work.kind].label}</p>
                 <div className="min-w-0 space-y-0.5">
                   <p className="text-sm font-medium text-fg [overflow-wrap:anywhere]">{nameOf(work)}</p>
-                  <p className="text-xs leading-relaxed text-fg-muted">{aboutPick(work)}</p>
+                  <p className="text-xs leading-relaxed text-fg-muted">{aboutPick(work, choices)}</p>
                 </div>
               </div>
               <Button
@@ -88,7 +89,7 @@ function Choices() {
             variant="ghost"
             className="-ml-2 max-w-full"
             disabled={pick.isPending}
-            onClick={() => pick.mutate({ kinds: KINDS, name: only.name, own: only.own })}
+            onClick={() => pick.mutate({ kinds: KINDS, name: only.name, own: only.own, at: only.at })}
           >
             {pick.isPending ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : null}
             <span className="truncate">Use {only.title} for everything</span>
@@ -104,37 +105,36 @@ function Choices() {
           if (!next) setOpen(null);
         }}
       />
-      {choices.account ? (
-        <Connected account={choices.account} choices={choices} />
-      ) : choices.connect_at ? (
-        <NotConnected connectAt={choices.connect_at} />
-      ) : null}
+      {choices.connect_at || choices.account || choices.connections.length ? <Accounts choices={choices} /> : null}
       <Companies choices={choices} />
     </div>
   );
 }
 
-function AccountPart({ title, children }: { title: string; children: ReactNode }) {
+/** Where stronger models come from: OpenRouter, a key from anyone else, or a server of their own. */
+function Accounts({ choices }: { choices: ModelChoices }) {
+  const { account, connect_at: connectAt } = choices;
   return (
-    <section aria-labelledby="openrouter-title" className="space-y-3 rounded-lg p-4 ring-1 ring-line">
-      <h3 id="openrouter-title" className="text-sm font-medium text-fg">
-        {title}
-      </h3>
-      {children}
+    <section aria-labelledby="accounts-title" className="space-y-4">
+      <div className="space-y-1">
+        <h3 id="accounts-title" className="text-sm font-medium text-fg">
+          Accounts of your own
+        </h3>
+        <p className="text-sm leading-relaxed text-fg-muted">
+          For stronger models, you can bring a key from OpenAI, Anthropic, Google, Microsoft and some twenty others, or
+          from a server of your own. OpenRouter has the models of sixty companies in one account, and there we only list
+          those that keep nothing of what they read. You pay there for what you use, usually a few cents a letter.
+        </p>
+      </div>
+      {account ? <Connected account={account} choices={choices} /> : null}
+      <Connections choices={choices} />
+      {connectAt ? (
+        <div className="flex flex-wrap items-start gap-2">
+          {account ? null : <ConnectButton connectAt={connectAt} variant="secondary" />}
+          <AddAccount choices={choices} />
+        </div>
+      ) : null}
     </section>
-  );
-}
-
-function NotConnected({ connectAt }: { connectAt: string }) {
-  return (
-    <AccountPart title="Stronger models, through an account of your own">
-      <p className="text-sm leading-relaxed text-fg-muted">
-        OpenRouter has one account for the models of some sixty companies, among them the strongest there are. You pay
-        there for what you use, usually a few cents a letter, and one of the good ones is free. We only list models that
-        keep nothing of what they read.
-      </p>
-      <ConnectButton connectAt={connectAt} variant="secondary" />
-    </AccountPart>
   );
 }
 
@@ -163,7 +163,7 @@ function Connected({ account, choices }: { account: ModelAccount; choices: Model
   const { data: credit } = useCredit(!lost);
   const disconnect = useDisconnectAccount();
   const [asking, setAsking] = useState(false);
-  const unused = !choices.work.some(({ picked }) => picked?.own);
+  const unused = !choices.work.some(({ picked }) => picked?.own && !picked.at);
   const facts = credit
     ? [
         `${dollars(credit.used_this_month)} used this month`,
@@ -175,7 +175,10 @@ function Connected({ account, choices }: { account: ModelAccount; choices: Model
     : [];
 
   return (
-    <AccountPart title="Your OpenRouter account">
+    <section aria-labelledby="openrouter-title" className="space-y-3 rounded-lg p-4 ring-1 ring-line">
+      <h4 id="openrouter-title" className="text-sm font-medium text-fg">
+        Your OpenRouter account
+      </h4>
       <p className="text-sm leading-relaxed text-fg-muted">
         Connected {momentPhrase(account.connected_at)}.{facts.length ? ` ${facts.join(", ")}.` : ""} When a model
         there can&apos;t answer, a free one takes over.
@@ -219,6 +222,6 @@ function Connected({ account, choices }: { account: ModelAccount; choices: Model
         error={messageOf(disconnect.error)}
         onConfirm={() => disconnect.mutate(undefined, { onSuccess: () => setAsking(false) })}
       />
-    </AccountPart>
+    </section>
   );
 }

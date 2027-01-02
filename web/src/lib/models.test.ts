@@ -10,23 +10,32 @@ import {
   ourPickFor,
   priceOf,
   takeAnswer,
+  through,
   usually,
 } from "./models";
-import { choicesWith, OFFER, SONNET } from "./models.fixture";
+import { choicesWith, OFFER, OPENAI, SONNET } from "./models.fixture";
 
-const SHARED = { name: "gpt-oss-120b", title: "gpt-oss-120b", own: false };
+const SHARED = { name: "gpt-oss-120b", title: "gpt-oss-120b", own: false, at: null };
 
 describe("What's said of a choice", () => {
   it("names who does it when it's left to us", () => {
-    const [writing] = choicesWith().work;
-    expect([nameOf(writing!), aboutPick(writing!)]).toEqual(["Automatic", "Qwen 3.8 27B, or gpt-oss-120b when it's busy"]);
+    const choices = choicesWith();
+    const [writing] = choices.work;
+    expect([nameOf(writing!), aboutPick(writing!, choices)]).toEqual(["Automatic", "Qwen 3.8 27B, or gpt-oss-120b when it's busy"]);
     expect(usually([SHARED])).toBe("gpt-oss-120b");
   });
 
   it("says what happens with the one they picked", () => {
-    const [writing, cv] = choicesWith({ writing: SONNET, cv: SHARED }).work;
-    expect([nameOf(writing!), aboutPick(writing!)]).toEqual(["Claude Sonnet 5.6", "Through your OpenRouter account"]);
-    expect([nameOf(cv!), aboutPick(cv!)]).toEqual(["gpt-oss-120b", "Free, with Qwen 3.8 27B when it's busy"]);
+    const choices = choicesWith(
+      { writing: SONNET, cv: SHARED, agent: { name: "gpt-5.6", title: "GPT-5.6", own: true, at: OPENAI.id } },
+      {},
+      [OPENAI],
+    );
+    const [writing, cv, , agent] = choices.work;
+    expect([nameOf(agent!), aboutPick(agent!, choices)]).toEqual(["GPT-5.6", "Through your OpenAI account"]);
+    expect(through({ provider: "custom", name: "My server" })).toBe("On My server");
+    expect([nameOf(writing!), aboutPick(writing!, choices)]).toEqual(["Claude Sonnet 5.6", "Through your OpenRouter account"]);
+    expect([nameOf(cv!), aboutPick(cv!, choices)]).toEqual(["gpt-oss-120b", "Free, with Qwen 3.8 27B when it's busy"]);
   });
 
   it("says what we'd use a shared one for", () => {

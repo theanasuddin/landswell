@@ -52,7 +52,7 @@ export function ModelChoice({ kind, legend }: { kind: WorkKind; legend: string }
         <ChevronDown className="size-3.5 shrink-0 text-accent-text" aria-hidden="true" />
       </button>
       <p className="text-xs leading-relaxed text-fg-muted">
-        {aboutPick(there.work)}.{there.work.picked?.own ? " A free model takes over when it can't answer." : ""}
+        {aboutPick(there.work, there.choices)}.{there.work.picked?.own ? " A free model takes over when it can't answer." : ""}
       </p>
       <ModelPicker kind={kind} choices={there.choices} open={open} onOpenChange={setOpen} />
     </div>

@@ -1064,23 +1064,33 @@ Settings shows what each model did for everyone in the last 24 hours, how much o
 that is, and until when a full one rests (`llm/use.py`).
 
 People can put a model of their own choice at the head of that list, for letters, for their CV, for
-interviews and for the agent (`preferences.models`). It's one of the shared ones, or any that
-OpenRouter has, through an account of theirs (`model_accounts`):
+interviews and for the agent (`preferences.models`). It's one of the shared ones, any that
+OpenRouter has, through an account of theirs (`model_accounts`), or one that they have a key for, at
+one of 24 companies or at any other address (`model_connections`):
 
 | File in `api/landswell` | What it does |
 | --- | --- |
 | `llm/own.py` | what someone has picked, their account, and whom to ask for them |
 | `llm/catalog.py` | the models on offer: what a letter costs, how strong each is, who may answer |
 | `llm/openrouter.py` | the key to an account, OpenRouter's lists, and what's been used |
+| `llm/places.py` | the companies that people can bring a key from, and how an address is read |
+| `llm/connections.py` | someone's keys and addresses |
+| `llm/formats.py` | the three formats a model can speak, and what to change after a refusal |
+| `llm/elsewhere.py` | asks a model at such a place, and finds out how it wants to be asked |
+| `agent/places.py` | the same for the agent, with its tools |
 | `llm/trouble.py` | why someone's own model had no answer, in words for them |
-| `core/sealing.py` | locks the key before it's stored |
+| `core/sealing.py` | locks a key before it's stored |
+
+When someone picks a model that they have a key for, `elsewhere.learn` asks it one made-up question. Each
+refusal says what it doesn't put up with, so `formats.Learner` changes that and asks again. What worked
+is saved with the pick as its `manners`. A model that changes its mind later is learned anew while it works.
 
 In `web/`, `lib/models.ts` leads people to OpenRouter and takes them in again at `/settings/openrouter`,
-and `components/models` has the list and the buttons.
+and `components/models` has the list, the buttons and the form for a key.
 
 Decision 3 explains the choice of models, decision 4 what they do for the scores, decision 6 who writes
-letters and who corrects them, decision 16 what happens with pictures, and decision 20 how people pick
-their own.
+letters and who corrects them, decision 16 what happens with pictures, decision 20 how people pick
+their own, and decision 40 how they bring a key.
 
 ## Limits
 

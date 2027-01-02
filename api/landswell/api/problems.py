@@ -19,7 +19,7 @@ from landswell.employers.store import MOST_OWN_SOURCES
 from landswell.interviews import speech
 from landswell.interviews import store as preparing
 from landswell.letters import store
-from landswell.llm import openrouter, own
+from landswell.llm import connections, openrouter, own
 from landswell.llm.fair import TAKES_A_MODEL, PartUsed
 from landswell.llm.router import NobodyMay, NoModelAvailable
 from landswell.outreach import people
@@ -181,6 +181,11 @@ _PROBLEMS: dict[type[Exception], tuple[int, str, str]] = {
         "not_connected",
         "That one takes an account of your own. Connect it first.",
     ),
+    connections.TooMany: (
+        409,
+        "too_many_connections",
+        f"There's room for {connections.MOST} accounts. Remove one you don't need.",
+    ),
     openrouter.NotAccepted: (
         409,
         "not_accepted",
@@ -241,4 +246,7 @@ def in_plain_words() -> Iterator[None]:
         # These say themselves what's wrong.
         raise ApiError(422, "cannot_read", str(exc)) from exc
     except tuple(_PROBLEMS) as exc:
+        if isinstance(exc, NoModelAvailable) and exc.instead:
+            said = f"{exc.instead} Nobody else could take over just now."
+            raise ApiError(503, "models_busy", said) from exc
         raise ApiError(*_PROBLEMS[type(exc)]) from exc
