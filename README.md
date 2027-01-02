@@ -156,8 +156,13 @@ worth your time and what's coming up. A new job that fits very well gets an emai
 does a saved one that closes tomorrow. On Fridays you can read how your week went.
 
 The Insights page shows what the jobs within your reach ask for, which skill would bring you more of
-them, how that changes from month to month, and how long employers take to answer. In Settings you can
-download everything the app keeps about you, or delete your account.
+them, how that changes from month to month, and how long employers take to answer.
+
+### Looks after what you give it
+
+In Settings you can download everything the app keeps about you, or delete your account. Add a code from your
+phone as a second step when you sign in, and sign out all your other devices with one press.
+[A page](https://landswell.vercel.app/status) shows whether everything runs.
 
 ## What it won't do
 
@@ -224,6 +229,13 @@ waits. [The architecture](docs/architecture.md) explains each part, and
 28. [A version of a CV is a list of changes to the profile](docs/decisions/0028-several-versions-of-a-cv.md)
 29. [Other documents are made here, and no model reads them](docs/decisions/0029-other-documents-people-make-here.md)
 30. [An open application stands on a job that the person makes up](docs/decisions/0030-open-applications.md)
+31. [More systems for job boards, and two job sites](docs/decisions/0031-more-places-to-find-jobs.md)
+32. [Months are compared only where the comparison is fair](docs/decisions/0032-months-side-by-side.md)
+33. [The public sector comes from its own feed, and other sites get links](docs/decisions/0033-the-public-sector-and-links-to-the-rest.md)
+34. [The app copies its own database once a week](docs/decisions/0034-a-weekly-copy.md)
+35. [Everyone gets an equal part of the free models once they run short](docs/decisions/0035-a-fair-share-of-the-models.md)
+36. [A second step at sign-in, for whoever wants one](docs/decisions/0036-signing-in-with-two-steps.md)
+37. [A public page shows whether everything runs](docs/decisions/0037-a-page-that-shows-what-runs.md)
 
 </details>
 

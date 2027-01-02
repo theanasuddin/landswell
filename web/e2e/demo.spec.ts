@@ -258,8 +258,26 @@ test("nobody gets in without a key", async ({ page, request, baseURL }) => {
     expect(headers["content-security-policy"], url).toContain("frame-ancestors 'none'");
     expect(headers["x-content-type-options"], url).toBe("nosniff");
   }
+  const reports = await (await request.get(`${baseURL}/.well-known/security.txt`)).text();
+  expect(new Date(/^Expires: (.+)$/m.exec(reports)![1]).getTime(), "when it runs out").toBeGreaterThan(Date.now());
   // On your own computer the API shows its docs.
   if (API.startsWith("https:")) expect(await status("/docs")).toBe(404);
+});
+
+test("anyone can see whether everything runs", async ({ page }) => {
+  await page.goto("/status");
+  const parts = page.getByRole("region", { name: "Part by part" });
+  await expect(parts.getByRole("heading", { name: "The scheduler" })).toBeVisible();
+  // Which ones don't is for the workflow Watch.
+  for (const line of await parts.getByRole("listitem").allInnerTexts()) console.log(line.replace(/\s+/g, " "));
+});
+
+test("a code from the phone is asked for on a page of its own", async ({ page }) => {
+  await page.goto("/sign-in/code?next=/jobs");
+  await page.getByLabel("Code from your phone").fill("123 456");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  // Nobody has signed in with their email before.
+  await expect(page.getByText("Sign in with your email first.")).toBeVisible();
 });
 
 test("a link from an email waits for its button", async ({ page }) => {

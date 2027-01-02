@@ -18,6 +18,7 @@ from difflib import SequenceMatcher
 from sqlalchemy import and_, exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from landswell.core.words import without_invisible
 from landswell.db.models import SITE_KINDS, Company, Job, JobPosting
 from landswell.employers.names import key_for
 from landswell.jobs.doubles import Elsewhere, hand_over
@@ -111,7 +112,7 @@ def _prepare(company: Company, job: NormalizedJob) -> _Prepared:
     return _Prepared(
         job=job,
         employer=employer,
-        title=" ".join(job.title.split()),
+        title=" ".join(without_invisible(job.title).split()),
         description_html=description_html,
         description_text=description_text,
         countries=placement.countries,

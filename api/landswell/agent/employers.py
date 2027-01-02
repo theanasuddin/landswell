@@ -9,11 +9,12 @@ from landswell.agent.jobs import read_jobs
 from landswell.agent.papers import NO_SUCH_JOB
 from landswell.agent.steps import Step
 from landswell.core.outside import Outside
+from landswell.db.usage import LimitReached
 from landswell.employers import service
 from landswell.employers.names import shown_host
 from landswell.employers.register import TROUBLES, Registered
 from landswell.employers.store import Known, is_fresh, read_known
-from landswell.letters.store import LimitReached
+from landswell.llm.fair import PartUsed
 
 KIND = "about_employer"
 # So that there's time for the rest of the run.
@@ -82,6 +83,8 @@ async def _read_up(desk: Desk, name: str) -> str | None:
         return "Someone is reading up on them right now."
     except service.MadeUp:
         return "They only exist in the demo."
+    except PartUsed as exc:
+        return exc.in_short
     except LimitReached:
         return "You've had today's share of these. There are new ones tomorrow."
     desk.deadline.leave_out(time.monotonic() - began)

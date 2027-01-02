@@ -237,7 +237,7 @@ async def test_a_link_that_nobody_has(app: FastAPI, client: httpx.AsyncClient) -
         refused = await ask
         assert refused.status_code == 404
         assert refused.json()["error"]["message"] == "This link doesn't work any more."
-    assert (await client.get("/emails/off/1234")).status_code == 422
+    assert (await client.get("/emails/off/1234")).status_code == 404
 
 
 async def test_nobody_else_is_switched_off(

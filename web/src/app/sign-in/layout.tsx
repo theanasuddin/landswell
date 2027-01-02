@@ -29,6 +29,12 @@ export default function SignInLayout({ children }: { children: ReactNode }) {
           <Link href="/privacy" className="underline decoration-dotted underline-offset-4 hover:text-fg">
             Privacy
           </Link>
+          <span className="mx-3" aria-hidden="true">
+            ·
+          </span>
+          <Link href="/status" className="underline decoration-dotted underline-offset-4 hover:text-fg">
+            Status
+          </Link>
         </p>
       </div>
     </main>

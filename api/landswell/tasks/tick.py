@@ -17,7 +17,10 @@ from typing import Any
 import httpx
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from landswell.account.second_step import tell_of_changes
+from landswell.backup.weekly import WEEKLY_COPY, make_copy, queue_copy
 from landswell.core.config import Settings, get_settings
+from landswell.core.db import is_gone
 from landswell.db.repositories import write_setting
 from landswell.demo import DEMO_PERSON, ahead
 from landswell.demo.stage import DEMO_DAY, queue_demo_day, set_the_stage
@@ -44,10 +47,11 @@ from landswell.jobs.refresh import (
 from landswell.llm import own
 from landswell.llm.catalog import Catalog
 from landswell.llm.openrouter import OutOfReach
-from landswell.matching.upkeep import keep_scores_fresh, meet
+from landswell.matching.upkeep import Upkeep, keep_scores_fresh, meet
 from landswell.scout.alert import ALERT_LOOK, look, queue_alerts
 from landswell.scout.round import DAILY_ROUND, make_it_again, make_round, queue_rounds
 from landswell.sources.base import make_client
+from landswell.status.days import look_around
 from landswell.tasks.errors import TaskError
 from landswell.tasks.queue import expire_abandoned, lease_next, mark_done, mark_failed, prune
 from landswell.tasks.trouble import LAST_TICK
@@ -67,6 +71,8 @@ class Context:
     settings: Settings
     # The first one is 1.
     attempt: int
+    # Vercel's token for this request, which opens the store with the weekly copies.
+    request_token: str | None = None
 
 
 Handler = Callable[[Context, dict[str, Any]], Awaitable[object]]
@@ -126,6 +132,10 @@ async def _keep_up_models(context: Context, payload: dict[str, Any]) -> object:
     return await own.keep_up(context.session, models)
 
 
+async def _weekly_copy(context: Context, payload: dict[str, Any]) -> object:
+    return await make_copy(context.sessions, context.settings, context.request_token)
+
+
 async def _owner_report(context: Context, payload: dict[str, Any]) -> object:
     return await put_report(context.session)
 
@@ -165,6 +175,7 @@ HANDLERS: dict[str, Handler] = {
     CLOSING_NOTE: _closing_note,
     INTERVIEW_NOTE: _interview_note,
     WEEK_NOTE: _week_note,
+    WEEKLY_COPY: _weekly_copy,
     OWNER_REPORT: _owner_report,
     own.KEEP_UP: _keep_up_models,
     interviews.PREPARE: _prepare_interview,
@@ -200,29 +211,47 @@ async def run_tick(
     sessionmaker: async_sessionmaker[AsyncSession],
     *,
     settings: Settings | None = None,
+    request_token: str | None = None,
     budget_seconds: float = BUDGET_SECONDS,
     client_factory: Callable[[], httpx.AsyncClient] = make_client,
 ) -> TickSummary:
     settings = settings or get_settings()
     started = time.monotonic()
     summary = TickSummary()
+
+    async def chore[T](work: Awaitable[T], instead: T) -> T:
+        """One that breaks doesn't hold up the others. The log goes to whoever looks after us."""
+        try:
+            done = await work
+            await session.commit()
+        except Exception as exc:
+            if is_gone(exc):
+                raise
+            log.exception("A chore of the scheduler failed")
+            await session.rollback()
+            summary.errors.append(f"{type(exc).__name__}: {exc}")
+            return instead
+        return done
+
     async with sessionmaker() as session:
-        summary.watchlist_changed = await sync_watchlist(session)
-        summary.queued = await enqueue_due_fetches(session)
-        summary.rounds = await queue_rounds(session, emails=settings.can_email)
+        summary.watchlist_changed = await chore(sync_watchlist(session), instead=False)
+        summary.queued = await chore(enqueue_due_fetches(session), 0)
+        summary.rounds = await chore(queue_rounds(session, emails=settings.can_email), 0)
         if settings.can_email:
-            summary.alerts = await queue_alerts(session)
-            summary.notes = await queue_closing(session) + await queue_interviews(session)
-            summary.notes += await queue_weeks(session) + await put_welcomes(session, settings)
-            summary.notes += await send_again(session)
+            summary.alerts = await chore(queue_alerts(session), 0)
+            for queue in (queue_closing, queue_interviews, queue_weeks, send_again):
+                summary.notes += await chore(queue(session), 0)
+            summary.notes += await chore(put_welcomes(session, settings), 0)
+            await chore(tell_of_changes(session, settings), 0)
             if settings.owner_email:
-                await queue_report(session)
-        await own.queue_keeping_up(session)
+                await chore(queue_report(session), None)
+        await chore(own.queue_keeping_up(session), None)
+        if settings.can_back_up:
+            await chore(queue_copy(session), None)
         if settings.has_demo:
-            await queue_demo_day(session)
-            await clear_out(session)
-        await expire_abandoned(session)
-        await session.commit()
+            await chore(queue_demo_day(session), None)
+            await chore(clear_out(session), None)
+        await chore(expire_abandoned(session), None)
 
         async with client_factory() as client:
             while time.monotonic() - started < budget_seconds:
@@ -234,7 +263,9 @@ async def run_tick(
                 try:
                     if handler is None:
                         raise TaskError(f"No handler for {task.kind}.", retryable=False)
-                    context = Context(session, sessionmaker, client, settings, task.attempts)
+                    context = Context(
+                        session, sessionmaker, client, settings, task.attempts, request_token
+                    )
                     await handler(context, task.payload)
                 except TaskError as exc:
                     await session.rollback()
@@ -259,23 +290,27 @@ async def run_tick(
                 await session.commit()
 
         # At least one round every minute, so a long queue of boards can't hold this up.
-        while read := await read_ads(session):
-            await session.commit()
+        while read := await chore(read_ads(session), 0):
             summary.ads_read += read
             if time.monotonic() - started >= budget_seconds:
                 break
 
-        upkeep = await keep_scores_fresh(
-            session, settings, lambda: time.monotonic() - started < budget_seconds
+        upkeep = await chore(
+            keep_scores_fresh(
+                session, settings, lambda: time.monotonic() - started < budget_seconds
+            ),
+            Upkeep(),
         )
         summary.ads_embedded = upkeep.ads_embedded
         summary.people_scored = upkeep.people_scored
 
-        summary.pruned = await prune(session) + await prune_emails(session)
-        summary.jobs_closed = await close_unread_jobs(session)
+        async with client_factory() as client:
+            await chore(look_around(session, settings, client), 0)
+        summary.pruned = await chore(prune(session), 0) + await chore(prune_emails(session), 0)
+        summary.jobs_closed = await chore(close_unread_jobs(session), 0)
         # Before the old ones go, so that no month misses them.
-        await count_months(session)
-        summary.jobs_deleted = await delete_old_jobs(session)
+        if await chore(count_months(session), None) is not None:
+            summary.jobs_deleted = await chore(delete_old_jobs(session), 0)
         # Whoever watches from outside can see that it got through to the end.
         await write_setting(session, LAST_TICK, datetime.now(UTC).isoformat())
         await session.commit()

@@ -75,6 +75,14 @@ DAILY_LIMITS: dict[Action, int] = {
 }
 
 
+class LimitReached(Exception):
+    """That was the last one for today."""
+
+    def __init__(self, action: Action) -> None:
+        super().__init__(action)
+        self.action: Action = action
+
+
 def _today() -> date:
     return datetime.now(UTC).date()
 

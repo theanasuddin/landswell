@@ -148,7 +148,7 @@ async def test_what_cannot_be_picked(page: Page) -> None:
     assert code(await page.ask("PUT", "/choices/writing", name="nobody/knows-it", own=True)) == (
         404, "not_found",
     )  # fmt: skip
-    assert (await page.ask("PUT", "/choices/poems", name=None)).status_code == 422
+    assert (await page.ask("PUT", "/choices/poems", name=None)).status_code == 404
 
 
 async def test_a_choice_changes_no_score(

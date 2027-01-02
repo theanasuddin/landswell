@@ -13,7 +13,7 @@ from typing import Literal, get_args
 from landswell.documents.redact import redact
 from landswell.letters.style import worn_out
 from landswell.llm.grounding import Line, all_skills, stems_of, unknown_names
-from landswell.llm.plain import tidy_sentence
+from landswell.llm.plain import has_link, tidy_sentence
 from landswell.reading.numbers import digits_of, numbers_in, written_in_digits
 from landswell.reading.skills import find_skills
 from landswell.sources.text import fold, guess_language
@@ -34,6 +34,13 @@ _A_PERSON = re.compile(
     r"[A-ZÄÖÅ][a-zäöåé-]+ [A-ZÄÖÅ][a-zäöåé-]+(?:,| is| was|\s\() ?(?:the |its |their )?"
     r"(?:CEO|CTO|COO|CFO|CPO|founder|co-?founder|chair|president|professor|director)\b"
 )
+# "The best employer in the world", and not "Named the best employer of 2026".
+_PRAISE = re.compile(
+    r"\b(?:the|world's|\w+land's|a) (?:very )?(?:best|greatest|finest|coolest|nicest|number one) "
+    r"(?:[\w-]+ )?(?:compan\w+|employers?|places?|teams?|workplaces?|people|colleagues|jobs?)\b",
+    re.IGNORECASE,
+)
+_BY_OTHERS = re.compile(r"\b(?:award\w*|named|ranked|rated|voted|chosen|prize|survey|list)\b", re.I)
 
 
 @dataclass(frozen=True)
@@ -58,7 +65,9 @@ def held(about: Topic, says: str, quote: str, page: Shown, name: str) -> Note | 
     there = _on_the_page(" ".join(quote.split()).strip(" \"'\u201c\u201d"), page.text)
     if there is None or not SHORTEST <= len(says) <= LONGEST:
         return None
-    if redact([says]) != [says] or _A_PERSON.search(says) or worn_out(says):
+    if redact([says]) != [says] or has_link(says) or _A_PERSON.search(says) or worn_out(says):
+        return None
+    if _PRAISE.search(says) and not _BY_OTHERS.search(says):
         return None
     if not _numbers_hold(says, there):
         return None

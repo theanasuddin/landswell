@@ -20,6 +20,7 @@ from landswell.attachments.pages import Look, Spot
 from landswell.attachments.reader import is_clear, read_with_model
 from landswell.attachments.recognise import Recognised, recognise
 from landswell.core.config import Settings
+from landswell.core.words import base_name
 from landswell.db.models import Attachment, Profile
 from landswell.documents.extract import MIME_TYPES, UnreadableFile
 from landswell.documents.identity import has_identity_code
@@ -197,9 +198,7 @@ def take_in(parts: Sequence[bytes]) -> Taken:
 
 
 def tidy_name(name: str) -> str:
-    base = re.split(r"[\\/]", name)[-1]
-    base = " ".join(re.sub(r"[\x00-\x1f\x7f]", "", base).split())
-    return base.strip(". ")[:150] or "Document"
+    return base_name(name).strip(". ")[:150] or "Document"
 
 
 def _where_to_check(lines: list[str]) -> str | None:

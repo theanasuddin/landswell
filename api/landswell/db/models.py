@@ -216,6 +216,19 @@ class ModelAccount(Base):
     connected_at: Mapped[datetime] = _created_at()
 
 
+class SecondStep(Base):
+    """What goes with a second step at sign-in. Supabase keeps the phone itself."""
+
+    __tablename__ = "second_steps"
+
+    user_id: Mapped[uuid.UUID] = _person()
+    # The SHA-256 of a code that lets them in without the phone, once.
+    spare_hash: Mapped[bytes | None] = mapped_column(LargeBinary)
+    spare_made_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When we wrote to them that it's on.
+    told_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class Signature(Base):
     """What someone drew once, for the end of their letters. Apart from their preferences, which
     get read with nearly every request."""
@@ -1430,6 +1443,22 @@ class MarketMonth(Base):
     counted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
+class ServiceDay(Base):
+    """How often we looked at one part of the app on one day, and how often it worked. See
+    landswell.status.days."""
+
+    __tablename__ = "service_days"
+
+    part: Mapped[str] = mapped_column(Text, primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    looked: Mapped[int] = mapped_column(Integer, nullable=False)
+    worked: Mapped[int] = mapped_column(Integer, nullable=False)
+    first_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    looked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    # Null when it didn't work once.
+    worked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class ScoutedJob(Base):
     """A job that the daily round has looked at for someone, so it doesn't come up again
     every day."""
@@ -1445,7 +1474,10 @@ class ScoutedJob(Base):
     updated_at: Mapped[datetime] = _updated_at()
 
 
-EMAIL_KINDS = ("welcome", "daily", "alert", "closing", "interview", "week", "owner", "message")
+EMAIL_KINDS = (
+    *("welcome", "daily", "alert", "closing", "interview", "week"),
+    *("owner", "message", "account"),
+)
 EMAIL_STATUSES = ("ready", "sent", "failed")
 
 

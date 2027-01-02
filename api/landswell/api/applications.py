@@ -9,6 +9,7 @@ from typing import Any
 
 from fastapi import APIRouter
 
+from landswell.api.addresses import Numbered
 from landswell.api.job_views import skills_out, summary
 from landswell.api.schemas import (
     ERROR_RESPONSES,
@@ -244,7 +245,7 @@ async def add_note(
 @router.put("/{application_id}/notes/{note_id}", responses=_NONE)
 async def edit_note(
     application_id: uuid.UUID,
-    note_id: int,
+    note_id: Numbered,
     body: NoteIn,
     user: CurrentUserDep,
     session: SessionDep,
@@ -258,7 +259,7 @@ async def edit_note(
 
 @router.delete("/{application_id}/notes/{note_id}", responses=_NONE)
 async def delete_note(
-    application_id: uuid.UUID, note_id: int, user: CurrentUserDep, session: SessionDep
+    application_id: uuid.UUID, note_id: Numbered, user: CurrentUserDep, session: SessionDep
 ) -> ApplicationDetailOut:
     with _in_plain_words():
         application = await board.find(session, user.id, application_id)

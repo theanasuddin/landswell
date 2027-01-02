@@ -5,6 +5,7 @@ valid token has an account there.
 """
 
 import uuid
+from dataclasses import dataclass
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -28,6 +29,34 @@ async def has_address(session: AsyncSession, user_id: uuid.UUID, email: str | No
         return False
     theirs = text("select email = lower(:email) from auth.users where id = :user_id")
     return bool(await session.scalar(theirs, {"user_id": user_id, "email": email}))
+
+
+@dataclass(frozen=True)
+class Standing:
+    # Whether they haven't signed out of it, here or from another device.
+    is_open: bool
+    # Whether they want a code from their phone as well: see `landswell.account.second_step`.
+    two_steps: bool
+
+
+async def standing(
+    session: AsyncSession, user_id: uuid.UUID, session_id: uuid.UUID | None
+) -> Standing:
+    """What Supabase knows about a session by now. Its token says how things were up to an hour
+    ago."""
+    if not await session.scalar(text("select to_regclass('auth.sessions') is not null")):
+        return Standing(is_open=True, two_steps=False)
+    asked = text(
+        "select exists (select 1 from auth.sessions where id = cast(:session_id as uuid)), "
+        "exists (select 1 from auth.mfa_factors where user_id = :user_id and status = 'verified')"
+    )
+    who = {"user_id": user_id, "session_id": session_id}
+    is_open, two_steps = (await session.execute(asked, who)).one()
+    return Standing(is_open=is_open or session_id is None, two_steps=two_steps)
+
+
+def signed_out() -> ApiError:
+    return ApiError(401, "signed_out", "You've signed out here. Sign in again.")
 
 
 def deleted() -> ApiError:

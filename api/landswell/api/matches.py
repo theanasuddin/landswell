@@ -7,7 +7,9 @@ from fastapi import APIRouter, Request
 from sqlalchemy import and_, case, delete, func, not_, or_, select
 from sqlalchemy.dialects.postgresql import insert
 
+from landswell.api.addresses import Numbered
 from landswell.api.job_views import find_job, summary
+from landswell.api.problems import in_plain_words
 from landswell.api.schemas import (
     ERROR_RESPONSES,
     ApplicationRefOut,
@@ -23,7 +25,7 @@ from landswell.core.db import SessionDep
 from landswell.core.errors import ApiError
 from landswell.db import repositories
 from landswell.db.models import Application, Job, JobFeedback, Match, Preferences
-from landswell.db.usage import DAILY_LIMITS, give_back, use_one
+from landswell.db.usage import give_back
 from landswell.jobs.search import (
     FITS,
     NOT_TURNED_DOWN,
@@ -35,6 +37,7 @@ from landswell.jobs.search import (
     with_details,
 )
 from landswell.jobs.visible import listed_for
+from landswell.llm.fair import take_one
 from landswell.llm.router import NoModelAvailable
 from landswell.matching import explain
 from landswell.matching.score import POSSIBLE
@@ -144,7 +147,7 @@ async def best_matches(user: CurrentUserDep, session: SessionDep) -> BestMatches
 
 @router.put("/jobs/{job_id}/feedback", responses=_NO_JOB)
 async def give_feedback(
-    job_id: int, body: FeedbackIn, user: CurrentUserDep, session: SessionDep
+    job_id: Numbered, body: FeedbackIn, user: CurrentUserDep, session: SessionDep
 ) -> FeedbackOut:
     """Call a job a good match, or say it isn't one. That hides it from the lists, and takes
     it off the person's own."""
@@ -166,7 +169,7 @@ async def give_feedback(
 
 
 @router.delete("/jobs/{job_id}/feedback", status_code=204)
-async def take_back_feedback(job_id: int, user: CurrentUserDep, session: SessionDep) -> None:
+async def take_back_feedback(job_id: Numbered, user: CurrentUserDep, session: SessionDep) -> None:
     await session.execute(
         delete(JobFeedback).where(JobFeedback.user_id == user.id, JobFeedback.job_id == job_id)
     )
@@ -174,7 +177,9 @@ async def take_back_feedback(job_id: int, user: CurrentUserDep, session: Session
 
 
 @router.put("/jobs/{job_id}/saved", responses=_NO_JOB)
-async def save_job(job_id: int, user: CurrentUserDep, session: SessionDep) -> ApplicationRefOut:
+async def save_job(
+    job_id: Numbered, user: CurrentUserDep, session: SessionDep
+) -> ApplicationRefOut:
     """Put a job on the person's list, as an application they haven't sent. One that's there
     already stays as it is."""
     await repositories.get_or_create_profile(session, user.id, user.email)
@@ -197,7 +202,7 @@ async def save_job(job_id: int, user: CurrentUserDep, session: SessionDep) -> Ap
     status_code=204,
     responses={409: {"model": ErrorOut, "description": "There's something in its application"}},
 )
-async def unsave_job(job_id: int, user: CurrentUserDep, session: SessionDep) -> None:
+async def unsave_job(job_id: Numbered, user: CurrentUserDep, session: SessionDep) -> None:
     """Take a job off the list. One with anything in its application has to be removed there."""
     off = await board.let_go(session, user.id, job_id)
     await session.commit()
@@ -220,7 +225,7 @@ async def unsave_job(job_id: int, user: CurrentUserDep, session: SessionDep) -> 
     },
 )
 async def explain_match(
-    request: Request, job_id: int, user: CurrentUserDep, session: SessionDep
+    request: Request, job_id: Numbered, user: CurrentUserDep, session: SessionDep
 ) -> ExplanationOut:
     """Have a model put the match in words. Takes a few seconds the first time."""
     viewer = await read_viewer(session, user.id)
@@ -241,13 +246,8 @@ async def explain_match(
             "The demo asks no models, so only Mira's best matches and the jobs on her board are "
             "put into words. Every job has its score and what it's made of.",
         )
-    if not await use_one(session, user.id, "explain_match"):
-        raise ApiError(
-            429,
-            "daily_limit",
-            f"You've had {DAILY_LIMITS['explain_match']} matches explained today. "
-            "Try again tomorrow.",
-        )
+    with in_plain_words():
+        await take_one(session, user.id, "explain_match")
     try:
         said = await explain.explain(
             session, request.app.state.settings, user.id, job_id, person, sources

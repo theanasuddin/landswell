@@ -16,6 +16,7 @@ import { LimitsSection } from "./limits-section";
 import { ModelsSection } from "./models-section";
 import { PreferencesForm } from "./preferences-form";
 import { ScoringForm } from "./scoring-form";
+import { SecuritySection } from "./security-section";
 
 const SECTIONS = [
   { id: "preferences", label: "Job preferences" },
@@ -25,6 +26,7 @@ const SECTIONS = [
   { id: "appearance", label: "Appearance" },
   { id: "models", label: "Models" },
   { id: "limits", label: "Daily limits" },
+  { id: "sign-in", label: "Signing in" },
   { id: "account", label: "Account" },
   { id: "data", label: "Your data" },
 ];
@@ -38,7 +40,7 @@ export function SettingsView() {
     <>
       <PageHeader title="Settings" description="The jobs you want, how they're scored, and how you hear about them." />
       <nav aria-label="Settings sections" className="mb-8 flex flex-wrap gap-2">
-        {SECTIONS.map((section) => (
+        {SECTIONS.filter(({ id }) => !inDemo || id !== "sign-in").map((section) => (
           <a
             key={section.id}
             href={`#${section.id}`}
@@ -64,6 +66,7 @@ export function SettingsView() {
           <AppearanceSection />
           <ModelsSection inDemo={inDemo} />
           <LimitsSection inDemo={inDemo} />
+          {inDemo ? null : <SecuritySection />}
           <AccountSection email={me.email} inDemo={inDemo} />
           <DataSection inDemo={inDemo} />
         </div>

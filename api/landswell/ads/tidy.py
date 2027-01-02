@@ -17,6 +17,7 @@ from lxml.html import HTMLParser, document_fromstring
 
 from landswell.ads.labels import label_kind
 from landswell.ads.plain import BULLET, is_heading, text_to_html
+from landswell.core.words import without_invisible
 from landswell.sources.text import sanitize_html
 
 # Things on a page that nobody reads as a part of the text.
@@ -127,7 +128,8 @@ def pieces_to_html(pieces: list[Piece]) -> str:
 
 
 def text_of(element: _Element) -> str:
-    return " ".join("".join(str(text) for text in element.itertext()).split())
+    words = "".join(str(text) for text in element.itertext())
+    return " ".join(without_invisible(words).split())
 
 
 def says_more_than(element: _Element, length: int) -> bool:
@@ -253,7 +255,7 @@ class _Reader:
 
 def _one_line(words: str) -> str:
     """With one space where there was any, and without words that go on for ever."""
-    said = re.sub(r"[ \t\r\n\f\u00a0]+", " ", words)
+    said = re.sub(r"[ \t\r\n\f\u00a0]+", " ", without_invisible(words))
     if len(said) <= _LONGEST_WORD:
         return said
     return " ".join(word[:_LONGEST_WORD] for word in said.split(" "))

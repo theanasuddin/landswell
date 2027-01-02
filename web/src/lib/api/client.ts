@@ -97,6 +97,7 @@ export type Scoring = Schemas["ScoringOut"];
 export type ScoringInput = Schemas["ScoringIn"];
 /** Something everyone gets so much of per day. */
 export type Share = Schemas["ShareOut"];
+export type Part = Schemas["PartOut"];
 /** What one language model did in the last 24 hours, for everyone together. */
 export type ModelUse = Schemas["ModelUseOut"];
 /** Which model someone wants for what, and the account that pays for the ones that aren't free. */

@@ -9,6 +9,7 @@ from typing import ClassVar
 
 import nh3
 
+from landswell.core.words import without_invisible
 from landswell.sources.base import EmploymentType, WorkMode
 
 ALLOWED_TAGS = {
@@ -69,6 +70,7 @@ def sanitize_html(raw: str) -> str:
         link_rel="noopener noreferrer nofollow",
         strip_comments=True,
     )
+    cleaned = without_invisible(cleaned)
     cleaned = _LONG_GAP.sub(lambda gap: "<br><br>" if "<" in gap[0] else " ", cleaned)
     cleaned = _TRAILING_BREAK.sub(r"\1", _LEADING_BREAK.sub(r"\1", cleaned))
     cleaned = _without_metadata_block(_without_empty_blocks(cleaned))
@@ -180,7 +182,7 @@ def in_plain_letters(text: str) -> str:
 def even_out(text: str) -> str:
     """One space between words, one empty line between paragraphs, and no endless words."""
     lines: list[str] = []
-    for line in in_plain_letters(text).splitlines():
+    for line in in_plain_letters(without_invisible(text)).splitlines():
         words = [word[:_LONGEST_WORD] for word in line.split()]
         if words or (lines and lines[-1]):
             lines.append(" ".join(words))

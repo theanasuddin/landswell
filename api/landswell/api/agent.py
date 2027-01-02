@@ -17,6 +17,7 @@ from landswell.api.agent_views import (
     runs_out,
     suggestions,
 )
+from landswell.api.problems import used_up
 from landswell.api.schemas import (
     ERROR_RESPONSES,
     AgentOut,
@@ -35,7 +36,7 @@ from landswell.core.errors import ApiError
 from landswell.core.live import Live
 from landswell.db import repositories
 from landswell.db.models import AgentRun
-from landswell.db.usage import DAILY_LIMITS, left_today
+from landswell.db.usage import DAILY_LIMITS, LimitReached, left_today
 from landswell.demo import reel
 from landswell.jobs.search import read_viewer
 from landswell.scout.round import last_round, next_round
@@ -58,11 +59,6 @@ _PROBLEMS: dict[type[Exception], tuple[int, str, str]] = {
         "The agent is waiting for your yes or no in this chat.",
     ),
     runs.NothingToAnswer: (409, "nothing_to_answer", "You've answered this already."),
-    runs.LimitReached: (
-        429,
-        "daily_limit",
-        f"You've used today's {RUNS_A_DAY} questions to the agent. Try again tomorrow.",
-    ),
 }
 _ONLY_RECORDED = (
     "The agent in the demo plays back real runs, so it only knows the goals on this page. With an "
@@ -80,6 +76,8 @@ _NOT_NOW: dict[int | str, dict[str, Any]] = {
 def _in_plain_words() -> Iterator[None]:
     try:
         yield
+    except LimitReached as exc:
+        raise used_up(exc) from exc
     except tuple(_PROBLEMS) as exc:
         raise ApiError(*_PROBLEMS[type(exc)]) from exc
 

@@ -93,6 +93,14 @@ class Said:
 
 
 @dataclass(frozen=True)
+class Code:
+    """A few digits to type somewhere, and where: ("123456", "Or type this code on ...")."""
+
+    digits: str
+    where: str
+
+
+@dataclass(frozen=True)
 class Buttons:
     links: tuple[Link, ...]
     # The first one is what most people will want, unless something above it is.
@@ -100,7 +108,7 @@ class Buttons:
 
 
 # Those with nothing in them are left out.
-type Block = Lead | Jobs | Listing | Steps | Numbers | Said | Buttons
+type Block = Lead | Jobs | Listing | Steps | Numbers | Said | Code | Buttons
 
 
 @dataclass(frozen=True)
@@ -202,6 +210,8 @@ def _those_with_something(page: Page) -> list[Block]:
                 return True
             case Said(words):
                 return bool(words)
+            case Code(digits):
+                return bool(digits)
             case Jobs(jobs):
                 return bool(jobs)
             case Listing(_, items) | Steps(items):
@@ -228,6 +238,8 @@ def _block(block: Block) -> str:
             return _numbers(block)
         case Said():
             return _row(_card(_words(block.words)), 24)
+        case Code():
+            return _row(_code(block), 24)
         case Buttons():
             return _row(_buttons(block.links, quiet=block.quiet), 24)
 
@@ -305,6 +317,15 @@ def _top(page: Page) -> str:
 def _words(words: str) -> str:
     lines = escape(words).replace("\n", "<br>")
     return f'<div {_text(15, line=1.6)}overflow-wrap:anywhere;">{lines}</div>'
+
+
+def _code(code: Code) -> str:
+    return _card(
+        f'<div {_text(14, "muted")}">{escape(code.where)}</div>\n'
+        f"<div {_text(28, bold=True, line=1.3)}margin-top:8px;letter-spacing:6px;"
+        f"font-family:ui-monospace,Menlo,Consolas,'Courier New',monospace;\">"
+        f"{escape(code.digits)}</div>"
+    )
 
 
 # A chip like those in the app.
@@ -541,6 +562,8 @@ def _in_words(block: Block) -> list[str]:
             return ["\n".join(f"{number} {what}" for number, what in numbers)]
         case Said(words):
             return [words]
+        case Code(digits, where):
+            return [f"{where}\n{digits}"]
         case Buttons():
             return [f"{link.label}:\n{link.url}" for link in block.links]
 

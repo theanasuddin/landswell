@@ -11,6 +11,7 @@ from landswell.api.schemas import (
     ERROR_RESPONSES,
     ErrorOut,
     MeOut,
+    PartOut,
     PreferencesIn,
     PreferencesOut,
     ProfileIn,
@@ -21,7 +22,10 @@ from landswell.api.schemas import (
     SharesOut,
     Weights,
 )
+from landswell.backup.store import VERCEL_SAYS
+from landswell.backup.weekly import remember_gone
 from landswell.core.auth import CurrentUserDep, not_in_the_demo
+from landswell.core.config import Settings
 from landswell.core.db import SessionDep
 from landswell.core.errors import ApiError
 from landswell.core.limits import Limiter
@@ -29,6 +33,8 @@ from landswell.db import repositories
 from landswell.db.models import Preferences
 from landswell.db.usage import DAILY_LIMITS, SHARES, all_left_today, next_day
 from landswell.documents.storage import CvStorage, StorageError
+from landswell.emails.goodbye import say_goodbye
+from landswell.llm.fair import part_of
 from landswell.matching.person import DEFAULT_WEIGHTS
 
 log = logging.getLogger(__name__)
@@ -69,9 +75,13 @@ async def read_me(user: CurrentUserDep, session: SessionDep) -> MeOut:
 async def my_shares(user: CurrentUserDep, session: SessionDep) -> SharesOut:
     """What's left of the things that everyone gets so much of per day."""
     left = await all_left_today(session, user.id)
+    part = await part_of(session, user.id)
     return SharesOut(
         shares=[ShareOut(what=what, left=left[what], a_day=DAILY_LIMITS[what]) for what in SHARES],
         renews_at=next_day(),
+        part=PartOut(
+            people=part.people, used=round(part.mine / part.size, 3), back_at=part.back_at
+        ),
     )
 
 
@@ -112,6 +122,10 @@ async def delete_me(request: Request, user: CurrentUserDep, session: SessionDep)
             "We couldn't delete your CV files, so your account is still here. Try again in a "
             "minute.",
         ) from exc
+    settings: Settings = request.app.state.settings
+    await remember_gone(settings, request.headers.get(VERCEL_SAYS), user.id)
+    if not user.in_demo:
+        await say_goodbye(settings, user.email)
 
 
 @router.put("/profile")

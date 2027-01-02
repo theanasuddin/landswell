@@ -12,6 +12,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from landswell.core.config import Settings
+from landswell.core.words import base_name
 from landswell.db.models import Document
 from landswell.documents.draft import Draft, draft_from_rules
 from landswell.documents.extract import MIME_TYPES, Link, extract
@@ -82,9 +83,7 @@ async def add_document(
 
 
 def tidy_file_name(name: str, kind: str) -> str:
-    base = re.split(r"[\\/]", name)[-1]
-    base = " ".join(re.sub(r"[\x00-\x1f\x7f]", "", base).split())
-    stem = re.sub(r"\.(?:pdf|docx)$", "", base, flags=re.IGNORECASE).strip(". ")[:150]
+    stem = re.sub(r"\.(?:pdf|docx)$", "", base_name(name), flags=re.IGNORECASE).strip(". ")[:150]
     return f"{stem or 'CV'}.{kind}"
 
 

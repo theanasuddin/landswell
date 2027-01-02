@@ -37,9 +37,10 @@ from landswell.cv.skills import best_of
 from landswell.cv.starts import Start, changes_in, start_of, versions_of, work_of
 from landswell.cv.tailor import MAX_SECONDS, Tailor
 from landswell.db.models import Application, ApplicationCv, Profile
-from landswell.db.usage import give_back, use_one
+from landswell.db.usage import give_back
 from landswell.letters.sources import BothSides, read_both_sides
-from landswell.letters.store import QUIET, EmptyProfile, LimitReached, Problem, StillWriting
+from landswell.letters.store import QUIET, EmptyProfile, Problem, StillWriting
+from landswell.llm.fair import take_one
 from landswell.llm.own import routes_for
 from landswell.llm.router import NoModelAvailable
 from landswell.profile.store import ProfileParts, read_parts
@@ -239,8 +240,7 @@ async def begin(session: AsyncSession, application: Application) -> None:
     if not sides.parts.items:
         raise EmptyProfile
     row = row or _new(session, application, start)
-    if not await use_one(session, application.user_id, "suggest_cv"):
-        raise LimitReached("suggest_cv")
+    await take_one(session, application.user_id, "suggest_cv")
     row.status, row.steps = "writing", []
     row.problem = row.retry_at = None
     await session.flush()

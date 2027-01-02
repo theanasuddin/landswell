@@ -51,6 +51,7 @@ LEFT_OUT = {
     "emails": {"key", "html"},
     # The key to their account at OpenRouter, which lists it there.
     "model_accounts": {"sealed_key", "key_name"},
+    "second_steps": {"spare_hash"},
 }
 
 NAMES = {"jobs": "jobs_you_added"}

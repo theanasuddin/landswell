@@ -19,6 +19,7 @@ const linkClasses = "text-fg underline decoration-dotted underline-offset-4 hove
 
 const KEPT = [
   "Your email address, and when you last had the app open, to the hour.",
+  "Where you're signed in: since when, with which browser and from which IP address, until you sign out there. If you've turned on a code from your phone, also the key your phone has, and a fingerprint of your spare code.",
   "Your CV files, the text in them, the profile you made from it, the versions of your CV, and which advice on it you turned down. People you name as references are part of that.",
   "The certificates, letters of reference and other documents you add, with the text in them, who they're from and what you've covered in them.",
   "The documents you make here, such as a list of references with the people on it, and how to reach them. No language model reads those.",
@@ -41,7 +42,7 @@ const HELPERS = [
   {
     name: "Vercel",
     place: "Ireland",
-    does: "Runs the app. Like every web host it sees your IP address, and its logs are gone after an hour.",
+    does: "Runs the app, and holds our weekly copies, which are encrypted before they get there. Like every web host it sees your IP address, and its logs are gone after an hour.",
   },
   {
     name: "Groq",
@@ -104,7 +105,7 @@ export default function PrivacyPage() {
           <h1 className="text-3xl font-bold tracking-tight text-fg md:text-4xl">Privacy</h1>
           <p>
             Landswell has to know a lot about you to be of any use. Here is what it keeps, who gets
-            to see it, and how you get rid of it. Last changed on 1 January 2027.
+            to see it, and how you get rid of it. Last changed on 2 January 2027.
           </p>
         </div>
 
@@ -242,8 +243,14 @@ export default function PrivacyPage() {
             <Link href="/settings#data" className={linkClasses}>
               Settings
             </Link>
-            . Then everything goes at once. There&apos;s no backup it could come back from. If you had
-            connected OpenRouter, our key stays on its page there until you delete it, but nobody has it any more.
+            . Then everything goes at once, and one last email tells you so. If you had connected OpenRouter, our
+            key stays on its page there until you delete it, but nobody has it any more.
+          </p>
+          <p>
+            In case something breaks, we copy the database once a week. The copies are encrypted, and we open one
+            only to check that it works, or to bring Landswell back after a failure. Each is gone after five weeks, and
+            with it whatever you&apos;ve deleted since. An account that&apos;s deleted stays deleted, also when we have to
+            go back to a copy. The files you upload aren&apos;t in there, only the text in them.
           </p>
           <p>
             Two things stay: the number of calls to language models, which no longer says whose they

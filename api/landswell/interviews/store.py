@@ -29,7 +29,7 @@ from landswell.db.models import (
     Job,
     Sheet,
 )
-from landswell.db.usage import give_back, use_one
+from landswell.db.usage import give_back
 from landswell.interviews import planned
 from landswell.interviews.asking import CHOSEN, questions_for_them
 from landswell.interviews.topics import (
@@ -45,8 +45,9 @@ from landswell.interviews.topics import (
 from landswell.interviews.wording import word_them
 from landswell.letters.questions import ALIKE, alike, only_they_know
 from landswell.letters.sources import BothSides, read_both_sides
-from landswell.letters.store import LimitReached, earlier_answers, names_company
+from landswell.letters.store import earlier_answers, names_company
 from landswell.letters.text import as_people_say
+from landswell.llm.fair import take_one
 from landswell.llm.grounding import Line
 from landswell.llm.own import routes_for
 from landswell.llm.router import NoModelAvailable
@@ -310,8 +311,8 @@ async def prepare_for(
 ) -> None:
     """The same for someone who's waiting. It counts for the day when a model has a part in it.
     `application` has to be locked. Commits."""
-    if with_model and not await use_one(session, application.user_id, "prepare_interview"):
-        raise LimitReached("prepare_interview")
+    if with_model:
+        await take_one(session, application.user_id, "prepare_interview")
     await prepare(session, settings, application, with_model=with_model)
     prep = await session.get_one(InterviewPrep, application.id, populate_existing=True)
     if with_model and prep.made_by is None:

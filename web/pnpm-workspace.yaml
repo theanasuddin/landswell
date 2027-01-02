@@ -1,3 +1,8 @@
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
+
+# Sentry's tool for source maps still asks for a version with two known holes. It can go once
+# "pnpm audit" stays quiet without it.
+overrides:
+  "glob@>=9.2.0 <15.0.14": "^15.0.14"

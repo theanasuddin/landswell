@@ -1,5 +1,7 @@
 """Settings read from environment variables (and a local .env file)."""
 
+import hashlib
+import hmac
 from functools import lru_cache
 from typing import Annotated, Literal
 
@@ -41,6 +43,13 @@ class Settings(BaseSettings):
     # What the keys to people's own accounts are locked with, see `landswell.core.sealing`. Any
     # long random text will do. Without one, the key to Groq or Cloudflare takes its place.
     sealing_secret: SecretStr | None = None
+
+    # Where the weekly copy of the database goes, see `landswell.backup`. Vercel sets the first one
+    # when a store is connected to the project. Somewhere else it takes the store's own token.
+    blob_store_id: str | None = None
+    blob_read_write_token: SecretStr | None = None
+    # What the copies are locked with. Without one, a password made from the secret above is used.
+    backup_password: SecretStr | None = None
 
     # The account our emails go out from. A free Gmail account with an app password will do.
     # Without a name and a password nobody gets an email, and the rest works as before.
@@ -86,6 +95,9 @@ class Settings(BaseSettings):
         "cloudflare_account_id",
         "tavily_api_key",
         "sealing_secret",
+        "blob_store_id",
+        "blob_read_write_token",
+        "backup_password",
         "smtp_username",
         "owner_email",
         "sentry_dsn",
@@ -122,6 +134,25 @@ class Settings(BaseSettings):
         one."""
         secrets = (self.sealing_secret, self.groq_api_key, self.cloudflare_api_token)
         return [secret.get_secret_value() for secret in secrets if secret]
+
+    @field_validator("blob_store_id")
+    @classmethod
+    def _without_prefix(cls, value: str | None) -> str | None:
+        return value.removeprefix("store_") if value else None
+
+    @property
+    def can_back_up(self) -> bool:
+        return bool(self.blob_store_id or self.blob_read_write_token)
+
+    @property
+    def backup_passwords(self) -> list[str]:
+        """The first one locks. The others open copies from before there was a better one."""
+        own = [self.backup_password.get_secret_value()] if self.backup_password else []
+        made = [
+            hmac.new(secret.encode(), b"landswell: copies", hashlib.sha256).hexdigest()
+            for secret in self.sealing_secrets
+        ]
+        return own + made
 
     @property
     def openrouter_site(self) -> str:

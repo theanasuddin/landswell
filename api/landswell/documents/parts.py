@@ -6,6 +6,7 @@ most of this by itself.
 """
 
 import ctypes
+import math
 import re
 import statistics
 from collections import Counter
@@ -180,6 +181,9 @@ def _as_line(read: _Letters, *, broken: bool = False) -> _Line | None:
         return None
     left = min(start for start, _ in read.boxes)
     right = max(end for _, end in read.boxes)
+    # A damaged file can put words nowhere at all.
+    if not all(map(math.isfinite, (left, right, read.base))):
+        return None
     # An emoji comes in two halves.
     text = read.text.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
     return _Line(

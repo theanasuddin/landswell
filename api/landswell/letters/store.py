@@ -23,7 +23,7 @@ from landswell.core.config import Settings
 from landswell.core.live import Live, Tell
 from landswell.core.steps import Step, TellSteps
 from landswell.db.models import Application, ApplicationText, Job
-from landswell.db.usage import Action, give_back, use_one
+from landswell.db.usage import Action, LimitReached, give_back
 from landswell.letters.claims import Grounds
 from landswell.letters.plan import Length
 from landswell.letters.questions import ALIKE, alike, only_they_know
@@ -31,6 +31,7 @@ from landswell.letters.review import RestsOn, Review, review, unchecked
 from landswell.letters.sources import BothSides, read_both_sides
 from landswell.letters.text import lines_of, names_of
 from landswell.letters.write import MAX_SECONDS, Writer, Written
+from landswell.llm.fair import take_one
 from landswell.llm.grounding import Line
 from landswell.llm.own import routes_for
 from landswell.llm.router import NoModelAvailable
@@ -85,14 +86,6 @@ class StillWriting(Exception):
 
 class AlreadySent(Exception):
     """An email that's gone out stays the way it was."""
-
-
-class LimitReached(Exception):
-    """That was the last one for today."""
-
-    def __init__(self, action: Action) -> None:
-        super().__init__(action)
-        self.action: Action = action
 
 
 class EmptyProfile(Exception):
@@ -376,8 +369,7 @@ async def _begin(
         raise EmptyProfile
     if text.status == "writing":
         raise StillWriting
-    if not await use_one(session, application.user_id, counts_as):
-        raise LimitReached(counts_as)
+    await take_one(session, application.user_id, counts_as)
     if text.body:
         text.previous = _version(text) | {"before": text.previous}
     text.own_words, text.length = own_words, length or sides.wishes.length
@@ -868,8 +860,7 @@ async def say_again(
     found = look_over(text, sides)
     if not any(each.text == sentence for each in found.sentences):
         raise NoSuchSentence
-    if not await use_one(session, user_id, "write_sentence"):
-        raise LimitReached("write_sentence")
+    await take_one(session, user_id, "write_sentence")
     grounds = grounds_for(text, sides)
     routes = await routes_for(session, settings, user_id, "writing")
     writer = Writer(

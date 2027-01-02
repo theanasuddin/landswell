@@ -4,12 +4,12 @@ import { endDemo } from "@/lib/demo";
 import { startLeaving } from "@/lib/leaving";
 import { getSupabase } from "@/lib/supabase/client";
 
-/** Sign out on this device and start fresh on the sign-in page. */
-export async function signOut(): Promise<void> {
+/** Sign out on this device and start fresh on the sign-in page. Someone who was signed out from
+ * another device gets to hear it, and comes back to the page they were on. */
+export async function signOut(next?: string): Promise<void> {
   await getSupabase().auth.signOut({ scope: "local" });
   // A full page load drops every cached query along with the session.
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load clears data cached for the old session
-  window.location.assign("/sign-in");
+  window.location.assign(next ? `/sign-in?next=${encodeURIComponent(next)}&reason=signed_out` : "/sign-in");
 }
 
 /** For when the account is gone: the browser still remembers it. */

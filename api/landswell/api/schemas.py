@@ -235,6 +235,31 @@ class NumbersOut(BaseModel):
     employers: int
 
 
+class StatusDayOut(BaseModel):
+    day: date
+    # From 0 to 1. Null when nobody looked.
+    share: float | None
+
+
+class ServiceOut(BaseModel):
+    """One part of the app, for the page that shows whether everything runs."""
+
+    key: Literal["scheduler", "sign_in", "boards", "sites", "models", "emails", "copies"]
+    name: str
+    state: Literal["fine", "partly", "out"]
+    says: str
+    worked_at: datetime | None
+    back_at: datetime | None
+    # Since when it's out.
+    since: datetime | None
+    days: list[StatusDayOut]
+
+
+class StatusOut(BaseModel):
+    checked_at: datetime
+    services: list[ServiceOut]
+
+
 class ShareOut(BaseModel):
     """Something everyone gets so much of per day."""
 
@@ -243,10 +268,35 @@ class ShareOut(BaseModel):
     a_day: int
 
 
+class SecondStepOut(BaseModel):
+    spare_made_at: datetime | None
+
+
+class SpareCodeOut(BaseModel):
+    # "K7QP-3MXD-92FT-8WHC"
+    code: str
+
+
+class SpareCodeIn(BaseModel):
+    code: str = Field(min_length=1, max_length=100)
+
+
+class PartOut(BaseModel):
+    """Someone's part of the free models. See landswell.llm.fair."""
+
+    # How many share them, this person included.
+    people: int
+    # How much of their part they've had in 24 hours. Over 1 when others left room for more.
+    used: float
+    # When there's more. Null when they can go on.
+    back_at: datetime | None
+
+
 class SharesOut(BaseModel):
     shares: list[ShareOut]
     # When all of them start again.
     renews_at: datetime
+    part: PartOut
 
 
 class ModelUseOut(BaseModel):

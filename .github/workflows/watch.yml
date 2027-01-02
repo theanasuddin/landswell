@@ -29,6 +29,13 @@ jobs:
         run: >-
           curl --fail-with-body --silent --show-error --max-time 30
           --retry 2 --retry-delay 30 --retry-all-errors "$API/health/emails"
+      - name: Every part that the app is made of
+        if: ${{ !cancelled() }}
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 30 \
+            --retry 2 --retry-delay 30 --retry-all-errors --output status.json "$API/status"
+          jq --raw-output '.services[] | "\(.state)\t\(.name): \(.says)"' status.json
+          jq --exit-status 'all(.services[]; .state != "out")' status.json > /dev/null
       - name: The web app
         if: ${{ !cancelled() }}
         run: >-

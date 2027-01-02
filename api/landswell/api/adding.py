@@ -14,6 +14,7 @@ from sqlalchemy import select
 
 from landswell.ads.files import MOST_FILES, Drawn, open_files
 from landswell.ads.found import FoundAd
+from landswell.api.addresses import Numbered
 from landswell.api.job_views import find_job, job_out, summary
 from landswell.api.schemas import (
     ERROR_RESPONSES,
@@ -231,7 +232,7 @@ async def add(body: JobIn, user: CurrentUserDep, session: SessionDep) -> JobOut:
 
 @router.put("/jobs/{job_id}", responses=_NOT_THEIRS)
 async def correct(
-    job_id: int, body: JobFactsIn, user: CurrentUserDep, session: SessionDep
+    job_id: Numbered, body: JobFactsIn, user: CurrentUserDep, session: SessionDep
 ) -> JobOut:
     """Correct what a job of one's own says about itself. The ad stays as it is."""
     await correct_job(session, await _own(session, job_id, user.id), _as_an_ad(body), body.url)
@@ -247,7 +248,7 @@ async def correct(
         409: {"model": ErrorOut, "description": "There's an application for it"},
     },
 )
-async def delete(job_id: int, user: CurrentUserDep, session: SessionDep) -> None:
+async def delete(job_id: Numbered, user: CurrentUserDep, session: SessionDep) -> None:
     """Delete a job of one's own. Those from job boards can't be deleted."""
     job = await _own(session, job_id, user.id)
     if not await board.let_go(session, user.id, job_id):

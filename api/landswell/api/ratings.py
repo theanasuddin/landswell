@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from fastapi import APIRouter, Request
 from sqlalchemy import delete, select
 
+from landswell.api.addresses import Numbered
 from landswell.api.schemas import (
     ERROR_RESPONSES,
     ErrorOut,
@@ -65,7 +66,9 @@ async def start_rating(request: Request, user: CurrentUserDep, session: SessionD
     status_code=204,
     responses={404: {"model": ErrorOut, "description": "The job isn't in the sample"}},
 )
-async def rate_job(job_id: int, body: RatingIn, user: CurrentUserDep, session: SessionDep) -> None:
+async def rate_job(
+    job_id: Numbered, body: RatingIn, user: CurrentUserDep, session: SessionDep
+) -> None:
     if not await rate(session, user.id, job_id, body.rating, datetime.now(UTC)):
         raise ApiError(404, "not_found", "That job isn't one of those you're rating.")
     await session.commit()

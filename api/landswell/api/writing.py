@@ -19,6 +19,7 @@ from landswell.api.schemas import (
 from landswell.core.auth import CurrentUserDep
 from landswell.core.db import SessionDep
 from landswell.core.errors import ApiError
+from landswell.core.words import name_of
 from landswell.db import repositories
 from landswell.db.models import Preferences
 from landswell.documents.extract import UnreadableFile
@@ -108,7 +109,7 @@ async def add_sample_file(
         text = await asyncio.to_thread(text_in, data)
     except UnreadableFile as exc:
         raise ApiError(422, "unreadable_file", str(exc)) from exc
-    title = title_of_file(file.filename or "") or title_of_text(text)
+    title = title_of_file(name_of(file)) or title_of_text(text)
     return await _add(session, user, title, text)
 
 

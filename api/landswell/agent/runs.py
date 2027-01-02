@@ -22,7 +22,8 @@ from landswell.agent.steps import ModelAnswer, Step, Steps
 from landswell.core.config import Settings
 from landswell.core.live import Live, Tell
 from landswell.db.models import AgentRun, AgentStep
-from landswell.db.usage import give_back, use_one
+from landswell.db.usage import give_back
+from landswell.llm.fair import take_one
 from landswell.llm.own import routes_for
 
 log = logging.getLogger(__name__)
@@ -48,10 +49,6 @@ class NothingToAnswer(Exception):
     """The run isn't waiting for a yes or no, or not about this step."""
 
 
-class LimitReached(Exception):
-    """That was the last run for today."""
-
-
 async def begin(
     session: AsyncSession, user_id: uuid.UUID, goal: str, chat_id: uuid.UUID | None = None
 ) -> uuid.UUID:
@@ -68,8 +65,7 @@ async def begin(
             raise NoSuchRun
         if last == "waiting":
             raise WaitsForAnswer
-    if not await use_one(session, user_id, "run_agent"):
-        raise LimitReached
+    await take_one(session, user_id, "run_agent")
     run_id = uuid.uuid4()
     session.add(AgentRun(id=run_id, user_id=user_id, chat_id=chat_id or run_id, goal=goal))
     await session.commit()

@@ -2,7 +2,7 @@
 settings and fills in what stands between the double braces. After a change here, write them out
 again (scripts/email_templates.py) and paste them there."""
 
-from landswell.emails.page import Buttons, Item, Link, Listing, Page, as_html
+from landswell.emails.page import Buttons, Code, Item, Link, Listing, Page, as_html
 
 _SITE = "{{ .SiteURL }}"
 _ENTER = f"{_SITE}/auth/confirm?token_hash={{{{ .TokenHash }}}}&type="
@@ -57,9 +57,14 @@ SIGN_IN = Page(
     heading="Sign in to Landswell",
     date="",
     summary="Press the button and you're in, on this device or any other.",
-    blocks=(Buttons((Link("Sign in", f"{_ENTER}email"),)),),
+    blocks=(
+        Buttons((Link("Sign in", f"{_ENTER}email"),)),
+        # On an iPhone the button opens the browser, and not the app on the home screen.
+        Code("{{ .Token }}", "Or type this code on the page where you asked for the email"),
+    ),
     small_print=(
-        "The button works once, within an hour. If you didn't ask for this email, just ignore it."
+        "One of them works, once and within an hour. Nobody from Landswell ever asks you for the "
+        "code. If you didn't ask for this email, just ignore it."
     ),
     small_links=(_PRIVACY,),
 )

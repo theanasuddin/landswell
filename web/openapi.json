@@ -134,6 +134,28 @@
         }
       }
     },
+    "/status": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Status",
+        "description": "How each part is doing, and how it did in the last thirty days.",
+        "operationId": "status_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/demo": {
       "post": {
         "tags": [
@@ -672,6 +694,110 @@
           },
           "422": {
             "description": "Some fields need fixing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/me/second-step": {
+      "get": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Read Second Step",
+        "description": "When they got their spare code. Whether they have a phone here, Supabase knows.",
+        "operationId": "read_second_step_me_second_step_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecondStepOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/me/second-step/spare": {
+      "post": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Make Spare Code",
+        "description": "A new spare code, shown this once. The old one stops working.",
+        "operationId": "make_spare_code_me_second_step_spare_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpareCodeOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The second step isn't on",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/me/second-step/lost": {
+      "post": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Use Spare Code",
+        "description": "Get in without the phone. Turns the second step off, and signs them out everywhere else.",
+        "operationId": "use_spare_code_me_second_step_lost_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpareCodeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "It isn't their code",
             "content": {
               "application/json": {
                 "schema": {
@@ -4177,6 +4303,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
               "title": "Job Id"
             }
           }
@@ -4263,6 +4391,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
               "title": "Job Id"
             }
           }
@@ -4341,6 +4471,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
               "title": "Job Id"
             }
           }
@@ -6238,6 +6370,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
               "title": "Search Id"
             }
           }
@@ -6308,6 +6442,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
               "title": "Search Id"
             }
           }
@@ -6436,6 +6572,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
               "title": "Job Id"
             }
           }
@@ -6521,6 +6659,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
               "title": "Job Id"
             }
           }
@@ -6582,6 +6722,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
               "title": "Job Id"
             }
           }
@@ -6658,6 +6800,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
               "title": "Job Id"
             }
           }
@@ -6729,6 +6873,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
               "title": "Job Id"
             }
           }
@@ -7015,6 +7161,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
               "title": "Job Id"
             }
           }
@@ -7670,6 +7818,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
               "title": "Note Id"
             }
           }
@@ -7765,6 +7915,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
               "title": "Note Id"
             }
           }
@@ -28582,6 +28734,38 @@
         "title": "PaperFactOut",
         "description": "Something in a document that isn't on the profile, or is there in another way."
       },
+      "PartOut": {
+        "properties": {
+          "people": {
+            "type": "integer",
+            "title": "People"
+          },
+          "used": {
+            "type": "number",
+            "title": "Used"
+          },
+          "back_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Back At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "people",
+          "used",
+          "back_at"
+        ],
+        "title": "PartOut",
+        "description": "Someone's part of the free models. See landswell.llm.fair."
+      },
       "PassageOut": {
         "properties": {
           "text": {
@@ -31582,6 +31766,27 @@
         "title": "Search",
         "description": "What someone looks for on the Jobs page."
       },
+      "SecondStepOut": {
+        "properties": {
+          "spare_made_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spare Made At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "spare_made_at"
+        ],
+        "title": "SecondStepOut"
+      },
       "SentenceTypoIn": {
         "properties": {
           "word": {
@@ -31610,6 +31815,96 @@
           "sentence"
         ],
         "title": "SentenceTypoIn"
+      },
+      "ServiceOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "scheduler",
+              "sign_in",
+              "boards",
+              "sites",
+              "models",
+              "emails",
+              "copies"
+            ],
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "fine",
+              "partly",
+              "out"
+            ],
+            "title": "State"
+          },
+          "says": {
+            "type": "string",
+            "title": "Says"
+          },
+          "worked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worked At"
+          },
+          "back_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Back At"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/StatusDayOut"
+            },
+            "type": "array",
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "state",
+          "says",
+          "worked_at",
+          "back_at",
+          "since",
+          "days"
+        ],
+        "title": "ServiceOut",
+        "description": "One part of the app, for the page that shows whether everything runs."
       },
       "ShareOut": {
         "properties": {
@@ -31686,12 +31981,16 @@
             "type": "string",
             "format": "date-time",
             "title": "Renews At"
+          },
+          "part": {
+            "$ref": "#/components/schemas/PartOut"
           }
         },
         "type": "object",
         "required": [
           "shares",
-          "renews_at"
+          "renews_at",
+          "part"
         ],
         "title": "SharesOut"
       },
@@ -32192,6 +32491,34 @@
         ],
         "title": "SourceLineOut"
       },
+      "SpareCodeIn": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "SpareCodeIn"
+      },
+      "SpareCodeOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "SpareCodeOut"
+      },
       "SpareOut": {
         "properties": {
           "key": {
@@ -32486,6 +32813,54 @@
         "type": "object",
         "title": "Statement",
         "description": "A research plan, a personal statement, a short bio, or whatever else an employer wants."
+      },
+      "StatusDayOut": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "share"
+        ],
+        "title": "StatusDayOut"
+      },
+      "StatusOut": {
+        "properties": {
+          "checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Checked At"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceOut"
+            },
+            "type": "array",
+            "title": "Services"
+          }
+        },
+        "type": "object",
+        "required": [
+          "checked_at",
+          "services"
+        ],
+        "title": "StatusOut"
       },
       "StepOut": {
         "properties": {

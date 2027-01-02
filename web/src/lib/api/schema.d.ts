@@ -98,6 +98,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Status
+         * @description How each part is doing, and how it did in the last thirty days.
+         */
+        get: operations["status_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/demo": {
         parameters: {
             query?: never;
@@ -253,6 +273,66 @@ export interface paths {
          */
         put: operations["replace_scoring_me_scoring_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/second-step": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Second Step
+         * @description When they got their spare code. Whether they have a phone here, Supabase knows.
+         */
+        get: operations["read_second_step_me_second_step_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/second-step/spare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make Spare Code
+         * @description A new spare code, shown this once. The old one stops working.
+         */
+        post: operations["make_spare_code_me_second_step_spare_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/second-step/lost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Use Spare Code
+         * @description Get in without the phone. Turns the second step off, and signs them out everywhere else.
+         */
+        post: operations["use_spare_code_me_second_step_lost_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6796,6 +6876,18 @@ export interface components {
             /** Line */
             line: string | null;
         };
+        /**
+         * PartOut
+         * @description Someone's part of the free models. See landswell.llm.fair.
+         */
+        PartOut: {
+            /** People */
+            people: number;
+            /** Used */
+            used: number;
+            /** Back At */
+            back_at: string | null;
+        };
         /** PassageOut */
         PassageOut: {
             /** Text */
@@ -7738,6 +7830,11 @@ export interface components {
             /** Sort */
             sort?: ("fit" | "new" | "search") | null;
         };
+        /** SecondStepOut */
+        SecondStepOut: {
+            /** Spare Made At */
+            spare_made_at: string | null;
+        };
         /** SentenceTypoIn */
         SentenceTypoIn: {
             /** Word */
@@ -7746,6 +7843,34 @@ export interface components {
             meant: string;
             /** Sentence */
             sentence: string;
+        };
+        /**
+         * ServiceOut
+         * @description One part of the app, for the page that shows whether everything runs.
+         */
+        ServiceOut: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "scheduler" | "sign_in" | "boards" | "sites" | "models" | "emails" | "copies";
+            /** Name */
+            name: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "fine" | "partly" | "out";
+            /** Says */
+            says: string;
+            /** Worked At */
+            worked_at: string | null;
+            /** Back At */
+            back_at: string | null;
+            /** Since */
+            since: string | null;
+            /** Days */
+            days: components["schemas"]["StatusDayOut"][];
         };
         /**
          * ShareOut
@@ -7781,6 +7906,7 @@ export interface components {
              * Format: date-time
              */
             renews_at: string;
+            part: components["schemas"]["PartOut"];
         };
         /**
          * SheetForOut
@@ -7957,6 +8083,16 @@ export interface components {
             /** Where */
             where: string | null;
         };
+        /** SpareCodeIn */
+        SpareCodeIn: {
+            /** Code */
+            code: string;
+        };
+        /** SpareCodeOut */
+        SpareCodeOut: {
+            /** Code */
+            code: string;
+        };
         /**
          * SpareOut
          * @description Something that a CV could do without.
@@ -8040,6 +8176,26 @@ export interface components {
              * @default []
              */
             parts: components["schemas"]["TextPart"][];
+        };
+        /** StatusDayOut */
+        StatusDayOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Share */
+            share: number | null;
+        };
+        /** StatusOut */
+        StatusOut: {
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Services */
+            services: components["schemas"]["ServiceOut"][];
         };
         /** StepOut */
         StepOut: {
@@ -8754,6 +8910,26 @@ export interface operations {
             };
         };
     };
+    status_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusOut"];
+                };
+            };
+        };
+    };
     open_demo_demo_post: {
         parameters: {
             query?: never;
@@ -9208,6 +9384,86 @@ export interface operations {
                 };
             };
             /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    read_second_step_me_second_step_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondStepOut"];
+                };
+            };
+        };
+    };
+    make_spare_code_me_second_step_spare_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpareCodeOut"];
+                };
+            };
+            /** @description The second step isn't on */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    use_spare_code_me_second_step_lost_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpareCodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description It isn't their code */
             422: {
                 headers: {
                     [name: string]: unknown;

@@ -29,6 +29,7 @@ from landswell.core.auth import CurrentUserDep, not_in_the_demo
 from landswell.core.db import SessionDep
 from landswell.core.errors import ApiError
 from landswell.core.live import Live
+from landswell.core.words import name_of
 from landswell.db import repositories
 from landswell.db.models import IS_SITE, Application, Company, EmployerSource, Job
 from landswell.db.usage import left_today
@@ -188,7 +189,7 @@ async def add_file(
     with in_plain_words():
         await service.add_file(
             state.sessionmaker, state.settings, user.id, employer.name,
-            (file.filename or "A file")[-120:], content,
+            name_of(file)[-120:] or "A file", content,
         )  # fmt: skip
     return await _out(session, employer)
 

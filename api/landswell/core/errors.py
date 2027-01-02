@@ -14,6 +14,8 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from landswell.core.db import is_gone
+
 logger = logging.getLogger(__name__)
 
 
@@ -61,8 +63,11 @@ def _field_message(raw: str) -> str:
     return raw.removeprefix("Value error, ")
 
 
-async def _validation_error(_: Request, exc: Exception) -> JSONResponse:
+async def _validation_error(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, RequestValidationError)
+    if any(err.get("loc", ())[:1] == ("path",) for err in exc.errors()):
+        # An address that can't lead anywhere, such as /jobs/first.
+        return await _http_error(request, StarletteHTTPException(404))
     fields = [
         {
             "path": ".".join(str(part) for part in err.get("loc", ()) if part != "body"),
@@ -86,6 +91,13 @@ async def _http_error(_: Request, exc: Exception) -> JSONResponse:
     return JSONResponse(status_code=exc.status_code, content=_body(code, message))
 
 
+NO_DATABASE = ApiError(
+    503,
+    "database_unavailable",
+    "We can't get to our database right now. What you've saved is still there. Try again in a "
+    "minute.",
+    retry_after=60,
+)
 SERVER_ERROR = _body("server_error", "Something went wrong on our side. Try again in a minute.")
 
 
@@ -121,7 +133,11 @@ class CatchUnexpectedErrors:
         try:
             await self.app(scope, receive, tracking_send)
         except Exception as exc:
-            reason = None if started else await self._harmless_reason(Request(scope))
+            if is_gone(exc):
+                reason = NO_DATABASE
+                logger.error("No database on %s %s: %s", scope["method"], scope["path"], exc)
+            else:
+                reason = None if started else await self._harmless_reason(Request(scope))
             if reason is None:
                 logger.error(
                     "Unhandled error on %s %s", scope.get("method"), scope.get("path"), exc_info=exc

@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const assign = vi.fn();
 const sayGoodbye = vi.fn();
-vi.mock("@/lib/auth", () => ({ sayGoodbye }));
+const signOut = vi.fn();
+vi.mock("@/lib/auth", () => ({ sayGoodbye, signOut }));
 
 /** A page that has just loaded, with its own memory. */
 async function freshPage() {
@@ -44,6 +45,21 @@ describe("leaveWhenOver", () => {
     fail("account_deleted");
     fail("account_deleted");
     expect(sayGoodbye).toHaveBeenCalledOnce();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("asks for the code from the phone, and leads back", async () => {
+    const { fail } = await freshPage();
+    fail("second_step", 403);
+    fail("second_step", 403);
+    expect(assign).toHaveBeenCalledExactlyOnceWith("/sign-in/code?next=%2Fjobs%3Fq%3Dpython");
+  });
+
+  it("signs out here too when that happened on another device", async () => {
+    const { fail } = await freshPage();
+    fail("signed_out");
+    fail("signed_out");
+    expect(signOut).toHaveBeenCalledExactlyOnceWith("/jobs?q=python");
     expect(assign).not.toHaveBeenCalled();
   });
 
