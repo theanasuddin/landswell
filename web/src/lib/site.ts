@@ -9,7 +9,15 @@ export const ABOUT =
   "Landswell reads employers' job boards every four hours, scores each opening against your CV, says why it fits, and helps with the application and the interview.";
 
 /** The pages that anyone may find. Everything else needs an account. */
-export const PUBLIC_PAGES = ["/", "/demo", "/film", "/privacy"] as const;
+export const PUBLIC_PAGES = [
+  "/",
+  "/skills",
+  "/cv-designs",
+  "/applying-in-finland",
+  "/demo",
+  "/film",
+  "/privacy",
+] as const;
 
 /** What one of them tells search engines, and the apps where people share a link to it. */
 export function publicPage(path: (typeof PUBLIC_PAGES)[number], title: string, description: string): Metadata {

@@ -116,6 +116,13 @@ New:
 - A page at /status shows whether everything runs, such as the job boards, the models and the emails, with its last
   thirty days.
 - You can correct a job that you added, or delete it.
+- Everything you have here is copied once a week, encrypted, and kept apart from the database for five weeks. Each
+  copy is opened and loaded as a test.
+- Three pages for anyone who looks for work, with no account. One shows
+  [what tech jobs in Finland ask for](https://landswell.vercel.app/skills) right now: skills, Finnish, experience and
+  pay, counted from the open jobs every hour. One has the [five CV designs](https://landswell.vercel.app/cv-designs),
+  each with an example as a PDF and as LaTeX. And one is a guide to
+  [applying for a job in Finland](https://landswell.vercel.app/applying-in-finland), with a source for each claim.
 
 Better:
 

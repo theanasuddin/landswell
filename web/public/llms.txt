@@ -7,6 +7,12 @@
 - [Film](https://landswell.vercel.app/film): the app in 100 seconds
 - [Privacy](https://landswell.vercel.app/privacy): what it keeps, who sees it and how to have it deleted
 
+## For any job search
+
+- [What tech jobs in Finland ask for right now](https://landswell.vercel.app/skills): skills, Finnish, experience and pay, counted from the open ads every hour
+- [Five CV designs](https://landswell.vercel.app/cv-designs): one-column designs that software can read, each as PDF and LaTeX, free to use
+- [Applying for a job in Finland](https://landswell.vercel.app/applying-in-finland): what to send, how to talk about pay, what nobody may ask, with a source for each claim
+
 ## The code
 
 - [Repository](https://github.com/theanasuddin/landswell): Next.js, FastAPI, Postgres and the OpenAI Agents SDK, on free plans

@@ -1,0 +1,220 @@
+% Mira Lind, CV
+% Made with Landswell, https://landswell.vercel.app
+% pdfLaTeX makes a PDF of this file, on Overleaf too.
+
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{geometry, microtype, xcolor}
+\usepackage[hidelinks]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1 % so that the text can be searched and copied, and read by software
+
+\geometry{a4paper, hmargin=1.90cm, vmargin=1.60cm, footskip=0.80cm}
+
+% The typeface, from https://ctan.org/pkg/sourcesans
+\renewcommand{\familydefault}{SourceSansThree-LF}
+\DeclareFontSeriesDefault{bf}{sb}
+\DeclareEncodingSubset{TS1}{SourceSansThree-LF}{0} % it has all the signs
+
+% The size of the text, the way from line to line, and the space between the parts
+\newlength{\cvsize}\setlength{\cvsize}{10.5pt}
+\newlength{\cvleading}\setlength{\cvleading}{13.60pt}
+\newcommand{\cvair}{1.00}
+\newcommand{\cvheading}[1]{#1}
+\AtBeginDocument{\cvfont{1}\cvragged}
+
+\definecolor{accent}{HTML}{D41F1F}
+\definecolor{quiet}{HTML}{595959}
+\definecolor{faint}{HTML}{B3B3B3}
+
+% What all styles share
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\raggedbottom
+\hyphenpenalty=10000 % no word is cut in two
+\tolerance=3000
+\emergencystretch=2em
+\widowpenalty=10000
+\clubpenalty=10000
+
+% \cvfont{1.2}: letters 1.2 times as large as the text
+\newcommand{\cvfont}[1]{\fontsize{#1\cvsize}{#1\cvleading}\selectfont\cvspaces}
+\newcommand{\cvskip}[1]{\vskip\cvair\dimexpr#1\relax}
+% The space before a heading. A page may well end here.
+\newcommand{\cvapart}[1]{\par\removelastskip\pagebreak[2]\vskip\cvair\dimexpr#1\relax plus 2pt\relax}
+\newcommand{\cvtext}[1]{\strut#1\par}
+\newcommand{\cvkind}[1]{\textbf{#1:}} % of skills
+% One of several short texts. What doesn't fit on its line goes on a little further in.
+\newcommand{\cvitem}[1]{{\cvragged\hangindent=1em\strut#1\par}}
+% What's said about a person or a project, below the line with the name
+\newcommand{\cvsaid}[1]{\cvskip{1.5pt}\strut#1\par}
+% A right edge that isn't straight, with the same space between all words. The last line gets a
+% few words if it can.
+\newcommand{\cvragged}{%
+  \rightskip=0pt plus 5em\relax \parfillskip=0pt plus .6\hsize\relax
+  \def\cvspaces{\spaceskip=\fontdimen2\font\relax}\cvspaces}
+\newcommand{\cvspaces}{}
+
+% From the second page on, a quiet line at the foot says whose page it is: \cvfoot{page}{ of }
+\makeatletter
+\newcommand{\cvfoot}[2]{\pagestyle{empty}%
+  \def\@oddfoot{\ifnum\value{page}>1
+    {\cvfont{.85}\color{quiet}#1 \thepage
+    \ifnum\@abspage@last=\maxdimen\else#2\number\@abspage@last\fi}\hfil\fi}}
+\makeatother
+
+% Something on the left and something on the right. What's too long on the left goes on in
+% the line below, beside what stands on the right.
+\newsavebox{\cvright}
+\newcommand{\cvrow}[2]{%
+  \par\sbox{\cvright}{#2}%
+  \parbox[t]{\dimexpr\linewidth-\wd\cvright-1em}{\cvragged\strut#1\strut}%
+  \hfill\usebox{\cvright}\par\prevdepth=\dp\strutbox}
+
+% A letter goes to someone, and has its own rhythm
+\newcommand{\cvto}[3]{\cvrow{\textbf{#1}}{\cvdate{#3}}\IfBlankF{#2}{{\strut\cvquiet{#2}\par}}}
+\newenvironment{cvletter}
+  {\par\cvskip{12pt}\cvfont{1.05}\setlength{\parskip}{.6\cvleading}}
+  {\par}
+% A longer text has headings of its own, and lists
+\newenvironment{cvprose}
+  {\par\cvfont{1.05}\setlength{\parskip}{.6\cvleading}}
+  {\par}
+\newcommand{\cvsubhead}[2]{\cvskip{3pt}{\cvragged\bfseries#1\par}\nobreak{\parskip=.2\cvleading#2\par}}
+\newcommand{\cvbullet}[1]{{%
+  \parskip=.15\cvleading\hangindent=1.2em\makebox[1.2em][l]{\hskip.2em\textbullet}#1\par}}
+% What goes along with a letter
+\newcommand{\cvenclosed}[2]{\cvskip{14pt}{\cvragged\strut\cvquiet{#1: #2}\par}}
+
+% A signature: how wide it is, how high, and the ink
+\newcommand{\cvink}[3]{\leavevmode
+  \hbox to #1{\vrule width 0pt height \dimexpr#2+3pt\relax\pdfliteral{q 0 g #3 f Q}\hss}}
+
+% How to reach you: in one line if it fits, or else with your links in another
+\newcommand{\cvways}[2]{%
+  \sbox0{#1\IfBlankF{#2}{\cvbar#2}}%
+  \ifdim\wd0>\linewidth#1\IfBlankF{#2}{\\#2}\else\usebox0\fi}
+% The bar between two of them. At the end of a line it's gone.
+\newcommand{\cvbar}{\unskip
+  \cleaders\hbox to 1.5em{\hfil\textcolor{faint}{\textbar}\hfil}\hskip1.5em\relax\ignorespaces}
+
+% A letter that's put together from its parts, and read as the one it is
+\newcommand{\cvmade}[2]{\leavevmode
+  \pdfliteral direct{/Span<</ActualText<FEFF#1>>>BDC}#2\pdfliteral direct{EMC}}
+
+% The few signs that only typefaces for mathematics have, such as an arrow
+\newcommand{\cvsign}[1]{{\usefont{OMS}{lmsy}{m}{n}\symbol{#1}}}
+
+% A dot that's drawn, so software that reads the page doesn't take it for a letter
+\makeatletter
+\newcommand{\cvdot}[1]{%
+  \begingroup
+  \dimen0=.99626\dimexpr#1\relax
+  \edef\r{\strip@pt\dimen0}\edef\k{\strip@pt\dimexpr.5523\dimen0\relax}%
+  \pdfliteral{q \r\space 0 m \r\space\k\space\k\space\r\space 0 \r\space c
+    -\k\space\r\space -\r\space\k\space -\r\space 0 c
+    -\r\space -\k\space -\k\space -\r\space 0 -\r\space c
+    \k\space -\r\space\r\space -\k\space\r\space 0 c f Q}%
+  \endgroup}
+\makeatother
+
+% Timeline: the dates on the left, and a line that runs past all you did
+
+\newcommand{\cvheader}[4]{{%
+  \cvragged
+  {\cvfont{2.2}\bfseries#1\par}\cvskip{1.5pt}
+  \IfBlankF{#2}{{\cvfont{1.2}\color{quiet}#2\par}\cvskip{3.5pt}}
+  {\cvfont{.93}\color{quiet}\cvways{#3}{#4}\par}}\cvskip{2pt}}
+\newcommand{\cvsection}[1]{%
+  \cvapart{13pt}
+  {\cvfont{1.15}\bfseries\cvheading{#1}\strut\par}\nobreak
+  \cvskip{4pt}\global\cvfirsttrue}
+\renewcommand{\cvkind}[1]{\cvquiet{#1:}}
+\newcommand{\cvskills}[2]{%
+  \par\hbox to \linewidth{\cvleft{#1:}\hskip2\cvgap\hskip.6pt\cvbeside{#2}\hss}}
+\newcommand{\cventry}[4]{%
+  \ifcvfirst\else\pagebreak[1]\cvpass{8pt}\fi
+  \cvtime{#4}{\cvstop}{\textbf{#1}%
+    \IfBlankF{#2#3}{\\\cvquiet{#2\IfBlankF{#3}{\IfBlankF{#2}{, }#3}}}}%
+  \global\cvtoptrue}
+\newcommand{\cvpoint}[1]{%
+  \ifcvtop\else\pagebreak[0]\fi % the first point stays with what stands over it
+  \cvpass{1.5pt}\cvtime{}{}{\hangindent=1em\makebox[1em][l]{\cvquiet{\textbullet}}#1}%
+  \global\cvtopfalse}
+\newcommand{\cvend}{}
+\renewcommand{\cvsaid}[1]{%
+  \ifcvtop\else\pagebreak[0]\fi
+  \cvpass{1.5pt}\cvtime{}{}{#1}\global\cvtopfalse}
+\newcommand{\cvline}[3]{%
+  \ifcvfirst\else\pagebreak[0]\fi
+  \cvtime{#3}{\cvstop}{\textbf{#1}\IfBlankF{#2}{, #2}}}
+\newcommand{\cvquiet}[1]{\textcolor{quiet}{#1}}
+\newcommand{\cvdate}[1]{\cvquiet{#1}}
+
+% The dates, the line, and what you did. The line is as high as what stands beside it.
+\newlength{\cvgap}\setlength{\cvgap}{1.1em}
+\newlength{\cvdates}\setlength{\cvdates}{8.4em}
+\newif\ifcvfirst
+\newif\ifcvtop
+\newcommand{\cvtime}[3]{%
+  \par\nointerlineskip
+  \hbox to \linewidth{%
+    \cvleft{#1}\hskip\cvgap
+    {\color{faint}\vrule width .6pt \ifcvfirst height .3em\fi}#2\hskip\cvgap
+    \cvbeside{#3}\hss}%
+  \global\cvfirstfalse}
+% The line alone, for so long
+\newcommand{\cvpass}[1]{%
+  \par\nointerlineskip
+  \hbox{\hskip\dimexpr\cvdates+\cvgap\relax
+    \textcolor{faint}{\vrule width .6pt height \cvair\dimexpr#1\relax}}\nobreak}
+\newcommand{\cvleft}[1]{%
+  \vtop{\hsize=\cvdates\cvragged\strut{\cvfont{.92}\cvquiet{#1}}\strut}}
+\newcommand{\cvbeside}[1]{%
+  \vtop{\hsize=\dimexpr\linewidth-\cvdates-2\cvgap-.6pt\relax\cvragged\strut#1\strut}}
+\newcommand{\cvstop}{\llap{\raisebox{.3em}{\color{accent}\cvdot{1.9pt}}\hskip.3pt}}
+
+\hypersetup{pdftitle={Mira Lind,~CV}, pdfauthor={Mira~Lind}, pdflang={en-GB}}
+\cvfoot{Mira Lind,~page}{ of }
+\begin{document}
+\cvheader{Mira~Lind}{Backend developer}%
+  {\mbox{Tampere,~Finland} \cvbar \mbox{\href{mailto:mira@example.com}{mira@example.com}}}%
+  {\mbox{\href{https://mira.example.com}{mira.example.com}} \cvbar \mbox{\href{https://code.example.com/mira}{code.example.com/mira}}}
+
+\cvsection{Summary}
+\cvtext{I~build backend services in Python and PostgreSQL, and I~like the part where a~slow page gets fast. I've written enough React to finish a~feature on my own. My Finnish gets me through a~lunch table, and I'm taking a~course to get it through a~meeting.}
+
+\cvsection{Skills}
+\cvskills{Programming}{Python, SQL, Java, TypeScript}
+\cvskills{Web and~mobile}{FastAPI, React, REST~APIs}
+\cvskills{Databases}{PostgreSQL}
+\cvskills{Cloud and~DevOps}{Docker, Git, GitHub~Actions, Linux}
+\cvskills{Languages}{English~(C1), Finnish~(A2)}
+
+\cvsection{Work experience}
+\cventry{Software Developer}{Saunavuoro~Oy}{Tampere}{Aug 2024 --~Present}
+\cvpoint{Built the booking service for shared saunas and laundry rooms in Python and FastAPI, with a~PostgreSQL database.}
+\cvpoint{Moved four services to Docker and set up tests that run on every pull~request.}
+\cvpoint{Cut the search for free times from 2~s to 300~ms with a~better~index.}
+\cvpoint{Wrote the page where residents change their own bookings, in React and TypeScript.}
+\cvend
+\cventry{Teaching Assistant}{Tampere University}{Tampere}{Sep 2023 -- May~2024}
+\cvpoint{Helped 80~students with their first Java~course.}
+\cvpoint{Wrote the exercises for its weeks on recursion and~testing.}
+\cvend
+
+\cvsection{Projects}
+\cventry{Bus times on a~map}{}{}{2024}
+\cvpoint{Shows where the buses of Tampere are, with React, TypeScript and~Leaflet.}
+\cvpoint{Reads their positions from the city's open API every ten~seconds.}
+\cvend
+
+\cvsection{Education}
+\cventry{MSc Computer~Science}{Tampere University}{}{2022 --~2024}
+\cvpoint{Thesis on finding errors in sensor data with~Python.}
+\cvend
+\cventry{BSc Computer~Science}{University of~Tartu}{}{2019 --~2022}
+\cvend
+
+\end{document}

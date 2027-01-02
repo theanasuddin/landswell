@@ -3,12 +3,10 @@ import { join } from "node:path";
 
 import type { Metadata } from "next";
 
-import { Logo } from "@/components/brand/logo";
 import { OpenDemo } from "@/components/demo/open-demo";
 import { Film } from "@/components/film/film";
+import { PublicFrame } from "@/components/public/frame";
 import { JsonLd } from "@/components/seo/json-ld";
-import { ThemeMenu } from "@/components/theme/theme-menu";
-import { Glow } from "@/components/ui/glow";
 import { filmLines } from "@/lib/film";
 import { publicPage, SITE } from "@/lib/site";
 
@@ -31,14 +29,9 @@ const THE_FILM = {
 export default function FilmPage() {
   const lines = filmLines(readFileSync(join(process.cwd(), "public/film/landswell.vtt"), "utf8"));
   return (
-    <div className="relative isolate min-h-dvh overflow-x-clip">
+    <PublicFrame here="/film">
       <JsonLd data={THE_FILM} />
-      <Glow />
-      <header className="mx-auto flex max-w-5xl items-center justify-between px-5 py-6 md:px-10">
-        <Logo />
-        <ThemeMenu align="end" />
-      </header>
-      <main className="mx-auto max-w-5xl space-y-12 px-5 pb-24 pt-6 md:px-10">
+      <div className="space-y-12 pb-20 pt-8">
         <div className="space-y-4">
           <h1 className="text-3xl font-bold tracking-tight md:text-4xl">{TITLE}</h1>
           <p className="max-w-prose leading-relaxed text-fg-muted">
@@ -60,7 +53,7 @@ export default function FilmPage() {
           </div>
           <OpenDemo>Try the demo</OpenDemo>
         </section>
-      </main>
-    </div>
+      </div>
+    </PublicFrame>
   );
 }

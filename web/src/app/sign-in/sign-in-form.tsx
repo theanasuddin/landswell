@@ -85,6 +85,8 @@ function EmailCode({ email, next }: { email: string; next: string }) {
         <CodeInput
           id="email-code"
           disabled={state.busy}
+          // As long as the one in the email.
+          placeholder="12345678"
           onCode={setCode}
           {...describedBy("email-code", { error: state.problem })}
         />
@@ -175,7 +177,7 @@ export function SignInForm() {
             <p className="font-medium text-fg">Check your inbox</p>
             <p className="leading-relaxed text-fg-muted">
               If <span className="font-medium text-fg">{status.email}</span> has an invite, a sign-in email
-              is on its way. Press the button in it. If it has a code too, you can type that here instead.
+              is on its way. Press the button in it, or type its code here.
             </p>
           </div>
         </div>

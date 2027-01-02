@@ -1,4 +1,6 @@
 /** What people see when someone shares a page, and at the top of the README. */
+import { readFileSync } from "node:fs";
+
 import { mark, RED } from "./mark.mts";
 
 /** The app's own colours. */
@@ -34,7 +36,18 @@ const style = (c: Colours) => `
   li { display: grid; grid-template-columns: 22px 1fr; gap: 12px; align-items: center }
   li svg { width: 22px; height: 22px; fill: none; stroke: ${c.good}; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
   li.lacks { color: ${c.muted} }
-  li.lacks svg { stroke: ${c.muted} }`;
+  li.lacks svg { stroke: ${c.muted} }
+  .bars { display: grid; gap: 17px }
+  .bars > div { display: grid; grid-template-columns: 165px 1fr; gap: 14px; align-items: center; font-size: 19px }
+  .frame .bars i.bar { position: static; display: block; height: 13px; border-radius: 0 4px 4px 0; background: ${c.text}; mask: none }
+  .papers { position: relative; height: 420px; margin: -28px }
+  .papers img { position: absolute; width: 268px; border-radius: 8px; box-shadow: 0 10px 40px rgb(0 0 0 / .5) }
+  .papers img:first-child { left: 14px; top: 14px; opacity: .8 }
+  .papers img:last-child { right: 14px; bottom: 14px }
+  ol.chapters { list-style: none; display: grid; gap: 16px; margin: 0; padding: 2px 0; border: 0; font-size: 21px; font-weight: 500 }
+  ol.chapters li { display: block; position: relative; padding-left: 30px }
+  ol.chapters li::before { content: ""; position: absolute; left: 0; top: 8px; width: 11px; height: 11px; border-radius: 50%; background: ${RED} }
+  ol.chapters li:not(:last-child)::after { content: ""; position: absolute; left: 4.5px; top: 24px; bottom: -20px; width: 2px; background: ${c.line} }`;
 
 const LINES = `<i style="top:0"></i><i style="bottom:0"></i><i style="left:0"></i><i style="right:0"></i>`;
 
@@ -53,6 +66,20 @@ const PICKS = [
   job("Backend Engineer", "Suopursu Systems, Helsinki", "86", "Strong"),
   job("Python Developer", "Pikkulokki Logistics, Turku", "78", "Strong"),
 ].join("");
+
+/** What ads ask for, as the page about it draws it. Without numbers, because those change every hour. */
+const SKILLS = `<div class="bars">${Object.entries({ Python: 100, AWS: 80, Azure: 62, "Machine learning": 50, "CI/CD": 40, SQL: 34 })
+  .map(([name, width]) => `<div><span>${name}</span><span class="track"><i class="bar" style="width:${width}%"></i></span></div>`)
+  .join("")}</div>`;
+
+/** Two of the designs, one over the other. */
+const DESIGNS = `<div class="papers">${["classic", "shoreline"]
+  .map((name) => `<img alt="" src="data:image/webp;base64,${readFileSync(new URL(`../public/cv-designs/${name}.webp`, import.meta.url), "base64")}">`)
+  .join("")}</div>`;
+
+const CHAPTERS = `<ol class="chapters">${["Is it worth applying?", "Jobs that never get an ad", "The CV", "The letter", "Naming your pay", "The interview", "Afterwards"]
+  .map((title) => `<li>${title}</li>`)
+  .join("")}</ol>`;
 
 /** A headline on the left and a card out of the app on the right. */
 function shared(c: Colours, size: [number, number], headline: string, says: string, card: string): string {
@@ -95,6 +122,27 @@ export const PICTURES: Record<string, string> = {
     "Look around<br>as Mira",
     "A made-up job search over real jobs. It's yours for a day, and you need no account.",
     PICKS,
+  ),
+  "web/src/app/skills/opengraph-image.png": shared(
+    DARK,
+    SHARED,
+    "What tech jobs<br>in Finland ask for",
+    "Skills, Finnish and pay, counted from the open jobs every hour.",
+    SKILLS,
+  ),
+  "web/src/app/cv-designs/opengraph-image.png": shared(
+    DARK,
+    SHARED,
+    "Five CV designs,<br>free to take",
+    "One column, as PDF and LaTeX, with every word readable by software.",
+    DESIGNS,
+  ),
+  "web/src/app/applying-in-finland/opengraph-image.png": shared(
+    DARK,
+    SHARED,
+    "Applying for a job<br>in Finland",
+    "What to send, how to talk about pay and what nobody may ask you.",
+    CHAPTERS,
   ),
   "docs/images/social.png": shared(DARK, ON_GITHUB, ...HOME),
   "docs/images/banner-dark.png": banner(DARK),

@@ -32,6 +32,15 @@ every request whatever the proxy decides.
 one match as an example, counts the open jobs (`/numbers`) and has a button for the demo and one for the
 film (`/film`). Whoever is signed in goes on to `/today`.
 
+Three more pages are for anyone who looks for work, and they're how people find the app who search for
+something else. `/skills` shows what the open tech jobs in Finland ask for. The API counts it
+(`insights/asked.py`, `/numbers/skills`) and leaves out a skill that fewer than three employers want, so
+no single employer shows through. `/cv-designs` has the five designs with files that
+`python -m landswell.scripts.cv_examples` makes with the same LaTeX as everyone's CV. `/applying-in-finland`
+is a guide whose claims link to their sources. It names the day someone last read them, so read them again
+before you change that day. All public pages stand in the same frame (`components/public/frame.tsx`), and
+Next keeps them ready made and counts again once an hour.
+
 Search engines get the pages that everyone can open (`PUBLIC_PAGES` in `src/lib/site.ts`): a sitemap,
 one address for each page, and what it's about in the form they read (`components/seo`). `llms.txt` says
 the same to assistants. The pages behind the sign-in ask not to be listed. The logo is drawn once

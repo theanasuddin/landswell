@@ -161,8 +161,18 @@ them, how that changes from month to month, and how long employers take to answe
 ### Looks after what you give it
 
 In Settings you can download everything the app keeps about you, or delete your account. Add a code from your
-phone as a second step when you sign in, and sign out all your other devices with one press.
+phone as a second step when you sign in, and sign out all your other devices with one press. An encrypted
+copy of what you have here is made once a week, and each one is opened and loaded as a test.
 [A page](https://landswell.vercel.app/status) shows whether everything runs.
+
+### Helps without an account too
+
+Three pages are for anyone who looks for work in Finland. One counts
+[what the open tech jobs ask for](https://landswell.vercel.app/skills) every hour: the skills, how many need
+Finnish, and what they pay. One has the [five CV designs](https://landswell.vercel.app/cv-designs), each with an
+example to download as a PDF and as LaTeX. And there's a guide to
+[applying for a job in Finland](https://landswell.vercel.app/applying-in-finland) that says where each claim
+comes from.
 
 ## What it won't do
 

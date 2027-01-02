@@ -1,14 +1,25 @@
 import { describe, expect, it } from "vitest";
 
+import { metadata as guide } from "@/app/applying-in-finland/page";
+import { metadata as designs } from "@/app/cv-designs/page";
 import { metadata as demo } from "@/app/demo/page";
 import { metadata as film } from "@/app/film/page";
 import { metadata as home } from "@/app/page";
 import { metadata as privacy } from "@/app/privacy/page";
+import { metadata as skills } from "@/app/skills/page";
 import sitemap from "@/app/sitemap";
 
 import { PUBLIC_PAGES, SITE } from "./site";
 
-const PAGES = { "/": home, "/demo": demo, "/film": film, "/privacy": privacy };
+const PAGES = {
+  "/": home,
+  "/skills": skills,
+  "/cv-designs": designs,
+  "/applying-in-finland": guide,
+  "/demo": demo,
+  "/film": film,
+  "/privacy": privacy,
+};
 
 describe("what search engines get", () => {
   it("lists the pages that anyone may find", () => {

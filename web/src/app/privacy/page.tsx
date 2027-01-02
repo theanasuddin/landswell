@@ -2,9 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { Logo } from "@/components/brand/logo";
-import { ThemeMenu } from "@/components/theme/theme-menu";
-import { Glow } from "@/components/ui/glow";
+import { linkClasses, PublicFrame } from "@/components/public/frame";
 import { AUTHOR, publicPage } from "@/lib/site";
 
 const page = publicPage(
@@ -14,8 +12,6 @@ const page = publicPage(
 );
 // It has no picture of its own, so it gets the one of the first page.
 export const metadata: Metadata = { ...page, openGraph: { ...page.openGraph, images: "/opengraph-image.png" } };
-
-const linkClasses = "text-fg underline decoration-dotted underline-offset-4 hover:text-accent-text";
 
 const KEPT = [
   "Your email address, and when you last had the app open, to the hour.",
@@ -94,13 +90,8 @@ function Author() {
  * see or who runs something for us changes this page too, and its date. */
 export default function PrivacyPage() {
   return (
-    <div className="relative isolate min-h-dvh overflow-x-clip">
-      <Glow />
-      <header className="mx-auto flex max-w-2xl items-center justify-between px-5 py-6">
-        <Logo />
-        <ThemeMenu align="end" />
-      </header>
-      <main className="mx-auto max-w-2xl space-y-10 px-5 pb-24 pt-8 leading-relaxed text-fg-muted">
+    <PublicFrame here="/privacy" width="text">
+      <div className="space-y-10 pb-20 pt-8 leading-relaxed text-fg-muted">
         <div className="space-y-4">
           <h1 className="text-3xl font-bold tracking-tight text-fg md:text-4xl">Privacy</h1>
           <p>
@@ -283,7 +274,7 @@ export default function PrivacyPage() {
             want to be here? Write to us too, and we take you out.
           </p>
         </Part>
-      </main>
-    </div>
+      </div>
+    </PublicFrame>
   );
 }
