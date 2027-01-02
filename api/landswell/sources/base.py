@@ -6,7 +6,7 @@ Each connector reads one employer's public job board and turns its postings into
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from typing import Any, Literal, Protocol, runtime_checkable
 
@@ -37,8 +37,13 @@ SYSTEMS: dict[Ats, str] = {
     "personio": "Personio",
 }
 # Places where many employers advertise, and that let others read what's there.
-Site = Literal["platsbanken", "himalayas"]
-SITES: dict[Site, str] = {"platsbanken": "Platsbanken", "himalayas": "Himalayas"}
+Site = Literal["platsbanken", "himalayas", "valtiolle", "kuntarekry"]
+SITES: dict[Site, str] = {
+    "platsbanken": "Platsbanken",
+    "himalayas": "Himalayas",
+    "valtiolle": "Valtiolle.fi",
+    "kuntarekry": "Kuntarekry",
+}
 Source = Ats | Site
 Region = Literal["us", "eu"]
 WorkMode = Literal["onsite", "hybrid", "remote"]
@@ -131,12 +136,14 @@ class Reading:
     read_to: datetime | None = None
     # True while there's more to read at once.
     more: bool = False
+    # How long to wait for the next one, where that's not as long as for every board.
+    rest: timedelta | None = None
 
 
 class JobSite(Protocol):
-    """A site with the jobs of many employers. Nobody asks it for everything each time: it tells
-    what has changed since `read_to`. `known` are the ads that we have from it and that were up
-    the last time, by the site's own ID, with when that was."""
+    """A site with the jobs of many employers. Most have too many to ask for everything each time
+    and tell what has changed since `read_to`. `known` are the ads that we have from it and that
+    were up the last time, by the site's own ID, with when that was."""
 
     async def read(
         self,

@@ -36,6 +36,16 @@ test("a visitor tries what the demo has to offer", async ({ page }) => {
     await expect(page.getByRole("button", { name: "Delete this search" })).toBeVisible();
   });
 
+  await test.step("the same search on other sites", async () => {
+    await page.getByRole("button", { name: "Search others too" }).click();
+    const others = page.getByRole("region", { name: "Search other job sites" });
+    await others.getByLabel("Words").fill("data engineer");
+    await expect(others.getByRole("link", { name: /^Duunitori/ })).toHaveAttribute(
+      "href",
+      "https://duunitori.fi/tyopaikat?haku=data+engineer&alue=tampere",
+    );
+  });
+
   await test.step("the agent at work", async () => {
     await goTo("Agent");
     await page.getByRole("region", { name: "Pick a goal" }).getByRole("button").first().click();
@@ -176,6 +186,15 @@ test("a visitor tries what the demo has to offer", async ({ page }) => {
     await page.getByRole("link", { name: "Settings", exact: true }).filter({ visible: true }).click();
     await expect(page.getByRole("region", { name: "Daily limits" }).getByRole("listitem").first()).toContainText("left");
     await expect(page.getByRole("region", { name: "Models" })).toContainText("The demo asks no models.");
+    const employers = page.getByRole("region", { name: "Employers" });
+    await employers.getByRole("button", { name: /^All \d+ employers$/ }).click();
+    const sites = employers.getByRole("region", { name: "Job sites" }).getByRole("listitem");
+    await expect(sites.first()).toBeVisible();
+    // Nothing fails when somebody else's site is down, but the log says which ones aren't read.
+    const unread = employers.getByRole("listitem").filter({ hasText: /Not read/ });
+    for (const line of [...(await sites.allInnerTexts()), ...(await unread.allInnerTexts())]) {
+      console.log(line.replace(/\s+/g, " "));
+    }
     const button = page.getByRole("region", { name: "Your data" }).getByRole("button", { name: "Download" });
     const everything = JSON.parse((await fileFrom(page, button)).content.toString());
     expect(everything.profiles[0].full_name).toBe("Mira Lind");

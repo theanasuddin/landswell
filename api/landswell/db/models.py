@@ -480,7 +480,7 @@ ATS_KINDS = (
 )
 # Sites where many employers advertise. Each has a row among the companies, like an employer's own
 # board, and `jobs.company_name` says whose job it is.
-SITE_KINDS = ("platsbanken", "himalayas")
+SITE_KINDS = ("platsbanken", "himalayas", "valtiolle", "kuntarekry")
 WORK_MODES = ("onsite", "hybrid", "remote")
 EMPLOYMENT_TYPES = ("full_time", "part_time", "contract", "internship", "thesis")
 TASK_STATUSES = ("queued", "running", "done", "failed")

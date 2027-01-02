@@ -97,21 +97,29 @@ that's the limit for all employers, and one alone can bring 300. Of an employer 
 only the jobs in software, data and AI come in, going by their titles (`is_tech` in
 `reading/roles.py`).
 
-Two job sites with the ads of many employers come on top: Platsbanken, the site of Sweden's public
-employment service, and Himalayas, which has remote jobs. Each has a row among the companies, and
-`jobs.company_name` says whose job it is. They tell what has changed and not all they have, so
-`companies.read_to` keeps how far we've read (`jobs/sites.py`). Of Platsbanken we take the ads in
-English in its field "Data/IT", and of Himalayas the jobs in software, data and AI that people in
-Finland may apply to. An ad there ends on a day that it names, or when the site says so. Himalayas
-only says so at the address of each ad, so 20 of them are looked at again in every reading. Why these
-two, and which ones we left out: [decision 31](decisions/0031-more-places-to-find-jobs.md).
+Four job sites with the ads of many employers come on top. Each has a row among the companies, and
+`jobs.company_name` says whose job it is (`jobs/sites.py`).
+
+- Platsbanken is the site of Sweden's public employment service. We take the ads in English in its
+  field "Data/IT". Himalayas has remote jobs, and we take those in software, data and AI that people
+  in Finland may apply to. Both tell what has changed and not all they have, so `companies.read_to`
+  keeps how far we've read. An ad ends on a day that it names, or when the site says so. Himalayas
+  only says so at the address of each ad, so 20 of them are looked at again in every reading.
+- Valtiolle.fi is the site of the Finnish state, and Kuntarekry that of cities, towns and wellbeing
+  services counties. Both run on one service, so one reader does for both
+  (`sources/public_sector.py`). Their feed has everything that's open. Each reading goes through
+  all of it, twice a day, and keeps the jobs in software, data, AI and IT, in Finnish and in English.
+
+Why these, and which ones we left out: decisions [31](decisions/0031-more-places-to-find-jobs.md) and
+[33](decisions/0033-the-public-sector-and-links-to-the-rest.md). For twelve others, such as LinkedIn and
+Duunitori, the Jobs page has links that open the same search there (`web/src/lib/other-sites.ts`).
 
 ```mermaid
 flowchart LR
   cron[Supabase Cron, every minute] -->|pg_net POST with secret| tick[/internal/tick/]
   tick -->|due boards| tasks[(tasks table)]
   tasks -->|lease with SKIP LOCKED| fetch[Fetch a board]
-  fetch -->|feed| ats[Eight systems for job boards, two job sites]
+  fetch -->|feed| ats[Eight systems for job boards, four job sites]
   fetch --> ingest[Clean, place, deduplicate]
   ingest --> jobs[(jobs and job_postings)]
 ```

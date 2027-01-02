@@ -182,6 +182,8 @@ WATCHLIST: tuple[WatchedCompany, ...] = (
         "https://arbetsformedlingen.se/platsbanken",
     ),
     WatchedCompany("himalayas", "Himalayas", "himalayas", "remote", "", "https://himalayas.app"),
+    WatchedCompany("valtiolle", "Valtiolle.fi", "valtiolle", "all", "FI", "https://valtiolle.fi"),
+    WatchedCompany("kuntarekry", "Kuntarekry", "kuntarekry", "all", "FI", "https://kuntarekry.fi"),
 )
 
 

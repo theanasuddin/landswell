@@ -7,7 +7,7 @@ import type { FoundAd, Look } from "@/lib/api/client";
 import { AddJobView } from "./add-job-view";
 
 const { api, push, address, demo } = vi.hoisted(() => ({
-  api: { POST: vi.fn(), PUT: vi.fn() },
+  api: { POST: vi.fn(), PUT: vi.fn(), GET: () => new Promise(() => {}) },
   push: vi.fn(),
   address: { params: new URLSearchParams() },
   demo: { on: false },

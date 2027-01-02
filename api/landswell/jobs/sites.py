@@ -1,7 +1,8 @@
 """Reading a job site, where many employers advertise.
 
-Only ads in English come in. The free database has room for some five thousand open jobs, and one
-in Swedish on such a site nearly always asks for Swedish too.
+From abroad only ads in English come in. The free database has room for some five thousand open
+jobs, and an ad in Swedish on such a site nearly always asks for Swedish too. The sites of the
+Finnish public sector have few ads in our fields, and most are in Finnish, so those come in as well.
 """
 
 import logging
@@ -22,6 +23,10 @@ log = logging.getLogger(__name__)
 
 # Open jobs that one site may have here.
 MOST_JOBS = 1_500
+LANGUAGES: dict[str, frozenset[str]] = {
+    "valtiolle": frozenset({"en", "fi"}),
+    "kuntarekry": frozenset({"en", "fi"}),
+}
 # While there's more to read, the next reading comes this soon. Platsbanken allows one a minute.
 SOON = timedelta(seconds=90)
 
@@ -33,7 +38,7 @@ async def read_site(
     now = now or datetime.now(UTC)
     known = await _known(session, site)
     reading = await reader_of(cast(Site, site.ats)).read(client, site.read_to, now, known)
-    wanted = [job for job in reading.jobs if in_english(job)]
+    wanted = [job for job in reading.jobs if can_be_read(job)]
     # An ad that isn't wanted any more goes, like one that was taken down.
     gone = reading.gone | {job.external_id for job in reading.jobs} - {
         job.external_id for job in wanted
@@ -49,6 +54,8 @@ async def read_site(
     site.read_to = reading.read_to
     if reading.more:
         site.next_fetch_at = now + SOON
+    elif reading.rest:
+        site.next_fetch_at = now + reading.rest
     return result
 
 
@@ -62,9 +69,10 @@ async def _known(session: AsyncSession, site: Company) -> dict[str, datetime]:
     return {number: read_at for number, read_at in rows if read_at}
 
 
-def in_english(job: NormalizedJob) -> bool:
-    """Whether the ad is, or one of its versions."""
-    return one_version(job.description_html).language == "en"
+def can_be_read(job: NormalizedJob) -> bool:
+    """Whether the ad, or one of its versions, is in a language that we take from its site."""
+    wanted = LANGUAGES.get(job.source, frozenset({"en"}))
+    return one_version(job.description_html).language in wanted
 
 
 async def _that_fit(

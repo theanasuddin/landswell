@@ -13,6 +13,7 @@ describe("employers", () => {
   it("knows a job site by a link", () => {
     expect(jobSiteOf("https://arbetsformedlingen.se/platsbanken/annonser/1")).toBe("Platsbanken");
     expect(jobSiteOf("https://www.himalayas.app/companies/a/jobs/b")).toBe("Himalayas");
+    expect(jobSiteOf("https://valtiolle.fi/en/jobs/data-analyytikko-1/")).toBe("Valtiolle.fi");
     expect(jobSiteOf("https://jobs.example.com/1")).toBeNull();
     expect(jobSiteOf("not a link")).toBeNull();
     expect(jobSiteOf(null)).toBeNull();

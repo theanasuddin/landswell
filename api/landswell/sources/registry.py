@@ -7,6 +7,7 @@ from landswell.sources.himalayas import Himalayas
 from landswell.sources.lever import LeverSource
 from landswell.sources.personio import PersonioSource
 from landswell.sources.platsbanken import Platsbanken
+from landswell.sources.public_sector import PublicSector
 from landswell.sources.recruitee import RecruiteeSource
 from landswell.sources.smartrecruiters import SmartRecruitersSource
 from landswell.sources.teamtailor import TeamtailorSource
@@ -22,7 +23,12 @@ SOURCES: dict[Ats, JobSource] = {
     "smartrecruiters": SmartRecruitersSource(),
     "personio": PersonioSource(),
 }
-READERS: dict[Site, JobSite] = {"platsbanken": Platsbanken(), "himalayas": Himalayas()}
+READERS: dict[Site, JobSite] = {
+    "platsbanken": Platsbanken(),
+    "himalayas": Himalayas(),
+    "valtiolle": PublicSector("valtiolle", "valtiolle.fi"),
+    "kuntarekry": PublicSector("kuntarekry", "kuntarekry.fi"),
+}
 
 
 def reader_of(site: Site) -> JobSite:

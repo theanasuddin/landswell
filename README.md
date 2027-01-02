@@ -23,8 +23,8 @@
   <a href="api"><img src="https://img.shields.io/badge/api-FastAPI%2C%20Python%203.13-0f0f0f" alt="API: FastAPI on Python 3.13"></a>
 </p>
 
-Landswell looks for the jobs worth applying to. Every four hours it reads the job boards of some 55
-employers in Finland and the rest of Europe, and two job sites. It scores each opening against your CV
+Landswell looks for the jobs worth applying to. Several times a day it reads the job boards of some 55
+employers in Finland and the rest of Europe, and four job sites. It scores each opening against your CV
 and tells you why it fits or doesn't. When one looks right, it helps you write the application and get ready for the
 interview. It's made for software, data and AI roles.
 

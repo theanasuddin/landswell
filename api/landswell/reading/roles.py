@@ -193,7 +193,7 @@ _ALONE: tuple[tuple[str, re.Pattern[str]], ...] = (
         r"(?:technical platform|data|technology) advisor\w*", r"professional services(?: \w+)*",
         r"gtm,? (?:ai )?engineer\w*", r"ai gtm engineer\w*", r"(?:business )?value engineer\w*",
         r"(?:technical|customer) (?:account manager|success engineer)\w*", r"tekninen konsultti\w*",
-        r"\w*konsult(?:ti|tin)?",
+        r"(?:\w*|ic?t-)konsult(?:ti|tin)?",
     )),
     ("people", _any(
         r"(?:\w+ )?recruit\w*", r"(?:\w+ )?hiring(?: \w+)*", r"talent(?: \w+)*",
@@ -268,7 +268,7 @@ _ALONE: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("project", _any(
         r"(?:\w+ )?(?:project|program|programme|delivery|release) (?:manager|lead|director|"
         r"coordinator|management)\w*", r"scrum master\w*", r"agile coach\w*", r"pmo(?: \w+)*",
-        r"projekt(?:i|ledare|in)\w*", r"(?:project|program) \w+", r"chief of staff",
+        r"(?:ic?t-)?projekt(?:i|ledare|in)\w*", r"(?:project|program) \w+", r"chief of staff",
     )),
     ("product", _any(
         r"(?:\w+ )?product (?:manager|owner|lead|director|management|specialist|operations|"
@@ -316,13 +316,15 @@ _TOGETHER: tuple[tuple[str, re.Pattern[str]], ...] = (
         r"data engineering(?: \w+)*", r"analytics engineer\w*", r"etl(?: \w+)*",
         r"databricks(?: \w+)*", r"snowflake(?: \w+)*",
         r"data (?:bootcamp|& integrations?(?: \w+)*)",
-        r"data-?(?:insinööri|arkkitehti|ingenjör|ingeniør)\w*", r"tietoalusta\w*",
+        r"data-?(?:insinööri|arkkitehti|asiantuntija|ingenjör|ingeniør)\w*", r"tietoalusta\w*",
+        r"tietovarasto\w*", r"tietokanta-?\w*",
         r"big data(?: \w+)*", r"data (?:platform|infrastructure)\w*",
     )),
     ("analytics", _any(
         r"(?:data|business|bi|product|marketing|growth|insights?|reporting|game|web|"
         r"operations) analy(?:st|tics)\w*(?: \w+)*", r"business intelligence(?: \w+)*",
-        r"(?:power )?bi[ -]?(?:developer|engineer|specialist|lead|kehittäj|utvecklare)\w*",
+        r"(?:power )?bi[ -]?(?:developer|engineer|specialist|lead|kehittäj|asiantuntij|utvecklare)"
+        r"\w*", r"(?:\w+ )*data analysis", r"tietoanaly\w*", r"analytiik\w*",
         r"analytics(?: \w+)*",
         r"analyst\w*", r"analyy\w*", r"analytik\w*", r"analyskonsult\w*",
         r"data-?analy\w*",
@@ -352,10 +354,13 @@ _TOGETHER: tuple[tuple[str, re.Pattern[str]], ...] = (
         r"(?:cloud|platform|infrastructure) engineering", r"(?:kubernetes|infrastructure)(?: \w+)*",
         r"^platform(?: teams?| org\w*)?$",
         r"finops(?: \w+)*", r"pilvi\w*", r"virtuali[sz]ation(?: \w+)*",
+        r"tieto(?:verkko|liikenne)(?!päivystä)\w*",
     )),
     ("architecture", _any(
         r"(?:software|enterprise|technical|system|systems|integration|application|chief|lead|it|"
-        r"java|\.net) " r"architect\w*", r"\w*arkkitehti\w*", r"\w*arkitekt\w*", r"architect\w*",
+        r"java|\.net) " r"architect\w*", r"\w*arkitekt\w*", r"architect\w*",
+        # Not the ones who draw towns, parks and houses
+        r"(?!(?:kaav|\w+kaav|kaupun|maisema|rakenn|sisus)[\w-]*arkkiteh)[\w-]*arkkitehti\w*",
     )),
     ("frontend", _any(
         r"front[- ]?end(?: \w+)*", r"web (?:developer|engineer|ui)\w*",
@@ -394,13 +399,26 @@ _TOGETHER: tuple[tuple[str, re.Pattern[str]], ...] = (
         r"product engineer\w*",
         r"(?:founding|lead|staff|principal|applications?|technical|growth|"
         r"automation|tooling|build|release|performance|web|core|systems?) engineer\w*",
-        r"\w*ohjelmisto\w*", r"\w*kehittäjä\w*", r"\w*utvecklare\w*", r"\w*udvikler\w*",
+        r"\w*ohjelmisto\w*", r"\w*utvecklare\w*", r"\w*udvikler\w*",
+        # "Sosiaalityön kehittäjä" and "kehittäjähoitaja" develop care.
+        r"(?<!työn )(?<!hoidon )(?<!toiminnan )(?<!osaamisen )(?<!palvelujen )(?<!palveluiden )"
+        r"\w*kehittäjä(?!sosiaal|hoita|opetta|lääk|terap)\w*",
         r"\w*entwickler\w*", r"tech(?:nical)? lead\w*", r"charm(?: \w+)*",
     )),
 )  # fmt: skip
 
-# These only decide when nothing above does.
+# These only decide when nothing above does. The first few are for the Finnish public sector, where
+# an "erityisasiantuntija" can be anyone and the field stands after the title.
 _LAST: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("ml", _any(r"tekoäly\w*", r"koneoppi\w*")),
+    ("analytics", _any(r"tietojohtami\w*", r"tiedolla johtami\w*", r"datahuone\w*")),
+    ("it", _any(
+        r"(?:\w+ )*ic?t$", r"ic?t-(?: ?(?:ja|och|and|&) )?\w+", r"tietohallin\w*",
+        r"tietojärjestelmä\w*", r"järjestelmä(?:päällik|suunnittelij|vastaav)\w*",
+        r"sovellus\w*", r"(?:mikro|lähi)tuki\w*", r"käyttöoikeus\w*", r"integraatio\w*",
+        r"(?:ohjelmisto)?roboti(?:ikka|saatio)\w*", r"systemspecialist\w*",
+        r"digi(?:talisaatio|palvelu)?-?(?:asiantuntij|päällik|suunnittelij|koordinaattor)\w*",
+    )),
     ("operations", _any(
         r"operations?(?: \w+)*",
         r"(?:\w+ )*(?:manager|coordinator|assistant|associate|supervisor|"
@@ -484,7 +502,9 @@ _TECH_WORDS = re.compile(
     r"|koneoppi|tekoäly|digital|business (?:analyst|intelligence)|\bweb|\bjava|python|\.net\b"
     r"|c\+\+|c#|\blinux|robot|analytics|information (?:security|systems)|application|sovellus"
     r"|systemutveck|(?:solution|enterprise|system)s? architect|lösningsarkitekt"
-    r"|systemarkitekt|test automation|testautomaatio|computer",
+    r"|systemarkitekt|test automation|testautomaatio|computer|tietoanaly|tietohallin"
+    r"|tietojärjestelm|tietojohtami|tiedolla johtami|analytiik"
+    r"|(?:järjestelmä|ratkaisu|palvelu|kokonais|tieto|integraatio)arkkiteh|tekninen arkkiteh",
     re.IGNORECASE,
 )
 

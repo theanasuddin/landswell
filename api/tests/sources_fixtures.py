@@ -1,5 +1,6 @@
 """Trimmed copies of what each job board sends, for tests."""
 
+from html import escape
 from typing import Any
 
 
@@ -288,6 +289,41 @@ def platsbanken_ad(number: int = 30000001, **overrides: Any) -> dict[str, Any]:
         "timestamp": 1767000000000,
         **overrides,
     }
+
+
+def public_ad(number: str = "27567", **overrides: str) -> str:
+    """One in the feed of Valtiolle.fi or Kuntarekry, which write the ad as escaped HTML."""
+    fields = {
+        "jobtitle": "Data-analyytikko",
+        "employmenttype": "Vakinainen",
+        "jobdescription": (
+            '<p class="lead">Meillä pääset rakentamaan majakoiden tilannekuvaa.</p><p>Sinulla on '
+            "kokemusta Pythonista ja SQL:stä, ja osaat kertoa tuloksista myös niille, jotka eivät "
+            "ole tilastojen ystäviä.</p>"
+        ),
+        "jobid": number,
+        "location": "Helsinki, Vaasa",
+        "organisation": "",
+        "organisationalunit": "Majakkavirasto",
+        "employmentduration": "1.3.2027 tai sopimuksen mukaan",
+        "salary": "Tehtävän palkka on noin 4 200 €/kk.",
+        "jobsalary": "",
+        "contacts": "Lisätietoja antaa Aino Esimerkki, aino.esimerkki@example.com",
+        "workremoteparamname": "Osittainen etätyömahdollisuus",
+        "taskarea": "Tieto- ja viestintätekniikka (ICT)",
+        "publicationtimestart": "2026-12-30T08:41:00+02:00",
+        "publicationtimeend": "2027-01-18T16:15:00+02:00",
+        "url": f"https://valtiolle.fi/en/jobs/data-analyytikko-{number}/",
+        "employment": "Kokoaikatyö",
+        "jobtype": "Työpaikka",
+        **overrides,
+    }
+    rest = "".join(f"<{tag}>{escape(text)}</{tag}>" for tag, text in fields.items())
+    return f"<job>{rest}</job>"
+
+
+def public_feed(*ads: str) -> str:
+    return f'<?xml version="1.0" encoding="UTF-8"?>\n<jobs>{"".join(ads)}</jobs>'
 
 
 def himalayas_job(slug: str = "data-engineer", **overrides: Any) -> dict[str, Any]:

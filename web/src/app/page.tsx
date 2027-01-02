@@ -39,7 +39,7 @@ const WHAT_IT_IS = {
       author: AUTHOR_DATA,
       sameAs: REPOSITORY,
       featureList: [
-        "Openings from employers' own job boards and from job sites, read every four hours",
+        "Openings from employers' own job boards and from job sites, read several times a day",
         "A score against your CV, with the reasons",
         "Cover letters, answers and a CV for each job, held to what's on your profile",
         "Letters in five tones, or in the way you write yourself",

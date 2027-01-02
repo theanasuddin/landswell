@@ -215,7 +215,7 @@ export function JobDetail({ id }: { id: number }) {
                 <>The ad was written for the demo. Landswell read it like any other.</>
               ) : (
                 <>
-                  Landswell last saw this ad on the employer&apos;s site{" "}
+                  Landswell last saw this ad on {job.found_on ?? "the employer's site"}{" "}
                   {minutesAgoLabel(job.last_seen_at)}. The text is the employer&apos;s own, with only
                   unsafe formatting removed.
                 </>

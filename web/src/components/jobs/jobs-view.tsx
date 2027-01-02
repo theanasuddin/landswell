@@ -14,7 +14,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { addJobHref } from "@/lib/adding";
 import { useJobFilterOptions, useJobs, useMe } from "@/lib/api/queries";
 import { useSearches } from "@/lib/api/searches";
+import { joined } from "@/lib/attachments";
 import { cn } from "@/lib/cn";
+import { goTo, onThisPage } from "@/lib/go-to";
 import {
   activeFilterCount,
   filtersToSearch,
@@ -46,6 +48,7 @@ import {
 } from "./filter-menu";
 import { JobCard } from "./job-card";
 import { KeysMenu, useJobKeys, useKeysOn } from "./job-keys";
+import { OtherSites } from "./other-sites";
 import { KeepSearch, SearchTabs } from "./saved-searches";
 import { SearchBox } from "./search-box";
 
@@ -149,7 +152,21 @@ export function JobsView() {
     <>
       <PageHeader
         title="Jobs"
-        description="Openings in Finland and across Europe, from employers' career sites and from job sites."
+        description={
+          <>
+            Openings in Finland and across Europe, from employers and from job sites.{" "}
+            <button
+              type="button"
+              onClick={() => {
+                const section = onThisPage("other-sites");
+                goTo(section?.querySelector<HTMLElement>("h2"), { section });
+              }}
+              className={linkClasses}
+            >
+              Search others too
+            </button>
+          </>
+        }
         action={
           <ButtonLink href={addJobHref()} variant="secondary" size="sm">
             <Plus aria-hidden="true" />
@@ -393,10 +410,16 @@ export function JobsView() {
         )}
       </section>
 
+      {jobs.isPending ? null : (
+        <div className="mt-12">
+          <OtherSites words={filters.q} />
+        </div>
+      )}
+
       {facets ? (
         <p className="mt-10 border-t border-line pt-4 text-xs leading-relaxed text-fg-muted">
           Landswell reads the career sites of {facets.company_count} employers
-          {facets.sites.length ? ` and the job sites ${facets.sites.join(" and ")}` : ""} every four hours.
+          {facets.sites.length ? ` and the job sites ${joined(facets.sites)}` : ""} several times a day.
           {facets.last_refreshed_at ? ` The last read finished ${minutesAgoLabel(facets.last_refreshed_at)}.` : ""}{" "}
           <Link href="/settings#employers" className={linkClasses}>
             {inDemo ? "See them all" : "See them all, or add one"}

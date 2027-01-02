@@ -270,7 +270,7 @@ _BEFORE_COUNTRY = {"co", "com", "org", "net", "ac"}
 _MANY_EMPLOYERS = {
     *("linkedin", "indeed", "glassdoor", "monster", "stepstone", "xing", "wellfound", "google"),
     *("duunitori", "jobly", "oikotie", "tyomarkkinatori", "kuntarekry", "thehub", "jobbsafari"),
-    *("arbetsformedlingen", "platsbanken"),
+    *("arbetsformedlingen", "platsbanken", "himalayas", "valtiolle"),
     *("greenhouse", "lever", "ashbyhq", "recruitee", "teamtailor", "myworkdayjobs", "workable"),
     *("smartrecruiters", "personio", "jobylon"),
 }

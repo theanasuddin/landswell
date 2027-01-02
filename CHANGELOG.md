@@ -101,6 +101,11 @@ New:
 - Two job sites with the ads of many employers. From Platsbanken, the site of Sweden's public employment
   service, you get the jobs in IT and data whose ad is in English. From Himalayas you get remote jobs that people
   in Finland may apply to.
+- Two more for Finland: Valtiolle.fi with the jobs of the state, and Kuntarekry with those of cities, towns and
+  wellbeing services counties. You get the ones in software, data, AI and IT, in Finnish and in English.
+- Search twelve other job sites from the Jobs page. LinkedIn, Duunitori, JobTeaser, Job Market Finland and the
+  others open in a new tab, most with your words filled in, and the ad you find there comes back with a link or its
+  text.
 - A job that stands in several places shows up once, with the employer's own ad and links to the others.
 - Jobs say what they pay and whom to ask, when the ad does.
 - You can correct a job that you added, or delete it.
@@ -109,6 +114,8 @@ Better:
 
 - An ad that says everything in Finnish and then in English counts as one in English. Before, it asked for
   everything twice and seemed to need Finnish.
+- Landswell knows what work a Finnish title stands for in more cases, such as "IT-ratkaisupäällikkö" and
+  "Erityisasiantuntija (tietohallinto)", so those jobs get a better score.
 - Landswell sees which documents an ad asks for when they stand in a list, and how many pages each may have.
 - A sentence that gets shortened ends where a thought ends, and a letter's question to the employer no
   longer sounds as if you worked there already.

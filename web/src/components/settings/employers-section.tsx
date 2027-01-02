@@ -24,7 +24,7 @@ export function EmployersSection({ inDemo }: { inDemo: boolean }) {
       <CardHeader
         id="employers-title"
         title="Employers"
-        description={`The jobs come from employers' own job boards and from a few job sites, read every four hours. ${
+        description={`The jobs come from employers' own job boards and from a few job sites, read several times a day. ${
           inDemo ? "With an account you can add others." : "If an employer is missing, add it."
         }`}
       />

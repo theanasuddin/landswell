@@ -19,6 +19,7 @@ import { arrivedWith, takeCarried, takeShared } from "@/lib/arrivals";
 import { exampleAd } from "@/lib/example-ad";
 
 import { JobBackLink } from "../back-link";
+import { OtherSites } from "../other-sites";
 import { AdBox } from "./ad-box";
 import { FoundAd } from "./found-ad";
 import { Ways } from "./ways";
@@ -271,6 +272,9 @@ export function AddJobView() {
             ) : null}
           </div>
           <Ways inDemo={inDemo} />
+          <div className="xl:col-span-2">
+            <OtherSites onAddPage />
+          </div>
         </div>
       )}
     </div>
