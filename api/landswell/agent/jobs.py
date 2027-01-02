@@ -35,7 +35,7 @@ from landswell.matching.evidence import Answer, Evidence
 from landswell.matching.person import Person, Places, places_of
 from landswell.matching.related import is_known, unmet
 from landswell.matching.score import POSSIBLE, STRONG, Fit, place_reason
-from landswell.matching.service import AD_COLUMNS, ad_from
+from landswell.matching.service import AD_COLUMNS, ad_without_asks
 from landswell.matching.words import Strength, limit_label, points_of, strength
 from landswell.profile.store import ProfileParts
 from landswell.reading.one_language import sections_of
@@ -113,7 +113,7 @@ async def find_jobs(session: AsyncSession, viewer: Viewer, wanted: Wanted) -> Fo
     full = {
         row[0].id: JobRow(*row)
         for row in await session.execute(
-            select_jobs(viewer.user_id).where(Job.id.in_([row.id for row in page]))
+            select_jobs(viewer.user_id, with_ads=True).where(Job.id.in_([row.id for row in page]))
         )
     }
     counts = Counter(strength(row.score) for row in rows if row.score is not None)
@@ -317,7 +317,7 @@ def _place_filter(
     there = replace(person, places=places, home=Places())
 
     def reason(row: Any) -> str | None:
-        why = place_reason(there, ad_from(row))
+        why = place_reason(there, ad_without_asks(row))
         return None if why in ("elsewhere", "unknown") else why
 
     return reason
@@ -430,7 +430,7 @@ async def read_jobs(session: AsyncSession, viewer: Viewer, ids: Iterable[int]) -
     have closed, unless they're on the person's board."""
     wanted = list(dict.fromkeys(ids))
     rows = await session.execute(
-        select_jobs(viewer.user_id).where(
+        select_jobs(viewer.user_id, with_ads=True).where(
             Job.id.in_(wanted), or_(Job.closed_at.is_(None), Application.id.is_not(None))
         )
     )

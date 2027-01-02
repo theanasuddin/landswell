@@ -163,7 +163,9 @@ async def _put_in_words(
         person, parts = viewer.matcher.person, await read_parts(session, DEMO_PERSON)
         rows = [
             JobRow(*row)
-            for row in await session.execute(select_jobs(DEMO_PERSON).where(Job.id.in_(wanted)))
+            for row in await session.execute(
+                select_jobs(DEMO_PERSON, with_ads=True).where(Job.id.in_(wanted))
+            )
         ]
         sources = {
             row.job.id: explain.read_sources(row.job, row.found, person, parts)

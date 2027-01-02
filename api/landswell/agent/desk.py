@@ -198,7 +198,7 @@ class Desk:
     async def look_ahead(self, session: AsyncSession) -> None:
         """Get to know their next interviews, as they are now."""
         self.ahead = await planned.ahead_for(session, self.user_id, self.now)
-        there = select_jobs(self.user_id).where(Application.id.in_(self.ahead))
+        there = select_jobs(self.user_id, with_ads=True).where(Application.id.in_(self.ahead))
         rows = {
             row.application.id: row
             for each in await session.execute(there)

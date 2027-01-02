@@ -28,6 +28,7 @@ from landswell.documents.redact import redact
 from landswell.employers.choose import chosen
 from landswell.employers.store import Known, read_known
 from landswell.interviews.planned import all_of
+from landswell.jobs.visible import with_the_ad
 from landswell.letters.claims import Entry, Grounds
 from landswell.letters.plan import gap_in
 from landswell.letters.stories import stories_of, that_fits
@@ -121,7 +122,7 @@ class BothSides:
 
 
 async def read_both_sides(session: AsyncSession, application: Application) -> BothSides:
-    job = await session.get_one(Job, application.job_id)
+    job = await with_the_ad(session, application.job_id)
     found = await session.get(JobRequirements, application.job_id)
     profile = await session.get_one(Profile, application.user_id)
     preferences = await session.get_one(Preferences, application.user_id)

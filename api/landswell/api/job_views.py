@@ -124,7 +124,9 @@ def skills_out(slugs: Iterable[str], viewer: Viewer) -> list[JobSkillOut]:
 
 
 async def find_job(session: AsyncSession, job_id: int, user_id: uuid.UUID) -> JobRow:
-    row = (await session.execute(select_jobs(user_id).where(Job.id == job_id))).one_or_none()
+    row = (
+        await session.execute(select_jobs(user_id, with_ads=True).where(Job.id == job_id))
+    ).one_or_none()
     if row is None:
         raise ApiError(404, "not_found", "We couldn't find that job.")
     return JobRow(*row)

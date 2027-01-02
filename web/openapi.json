@@ -134,6 +134,28 @@
         }
       }
     },
+    "/numbers/skills": {
+      "get": {
+        "tags": [
+          "numbers"
+        ],
+        "summary": "Skills",
+        "description": "What the open tech jobs in Finland ask for. The page that shows it asks once an hour.",
+        "operationId": "skills_numbers_skills_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskedForInFinlandOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/status": {
       "get": {
         "tags": [
@@ -17955,6 +17977,101 @@
         "title": "AskOut",
         "description": "A document that an ad asks for, and the sentence that does."
       },
+      "AskedForInFinlandOut": {
+        "properties": {
+          "counted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Counted At"
+          },
+          "all": {
+            "$ref": "#/components/schemas/AskedForOut"
+          },
+          "kinds": {
+            "items": {
+              "$ref": "#/components/schemas/AskedForOut"
+            },
+            "type": "array",
+            "title": "Kinds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "counted_at",
+          "all",
+          "kinds"
+        ],
+        "title": "AskedForInFinlandOut"
+      },
+      "AskedForOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "jobs": {
+            "type": "integer",
+            "title": "Jobs"
+          },
+          "employers": {
+            "type": "integer",
+            "title": "Employers"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/WantedOut"
+            },
+            "type": "array",
+            "title": "Skills"
+          },
+          "finnish": {
+            "$ref": "#/components/schemas/FinnishSplitOut"
+          },
+          "years": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Years"
+          },
+          "with_years": {
+            "type": "integer",
+            "title": "With Years"
+          },
+          "pay": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UsualPayOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "jobs",
+          "employers",
+          "skills",
+          "finnish",
+          "years",
+          "with_years",
+          "pay"
+        ],
+        "title": "AskedForOut",
+        "description": "What the open jobs in Finland ask for, in one kind of work."
+      },
       "AskedSkillOut": {
         "properties": {
           "skill": {
@@ -34166,6 +34283,30 @@
         ],
         "title": "UnaskedOut"
       },
+      "UsualPayOut": {
+        "properties": {
+          "low": {
+            "type": "integer",
+            "title": "Low"
+          },
+          "high": {
+            "type": "integer",
+            "title": "High"
+          },
+          "jobs": {
+            "type": "integer",
+            "title": "Jobs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "low",
+          "high",
+          "jobs"
+        ],
+        "title": "UsualPayOut",
+        "description": "In euros a month before tax: the middle of what these ads name as their lowest pay, and of\nwhat they name as their highest."
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -34298,6 +34439,29 @@
         ],
         "title": "WaitOut",
         "description": "An application that nobody has answered."
+      },
+      "WantedOut": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "jobs": {
+            "type": "integer",
+            "title": "Jobs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "jobs"
+        ],
+        "title": "WantedOut"
       },
       "WayOut": {
         "properties": {

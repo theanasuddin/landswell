@@ -7,6 +7,7 @@ we switch asyncpg's statement cache off and give each statement a unique name.
 
 import uuid
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Annotated, Any
 
 import asyncpg
@@ -69,6 +70,18 @@ def create_engine(database_url: str) -> AsyncEngine:
 
 def create_sessionmaker(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:
     return async_sessionmaker(engine, expire_on_commit=False)
+
+
+@asynccontextmanager
+async def on_one_connection(
+    sessionmaker: async_sessionmaker[AsyncSession],
+) -> AsyncIterator[AsyncSession]:
+    """A session that keeps its connection until the end. An ordinary one gives it back with every
+    commit, and without a pool of our own that means a new one each time. For work that commits
+    often, such as a run of the scheduler."""
+    engine: AsyncEngine = sessionmaker.kw["bind"]
+    async with engine.connect() as connection, sessionmaker(bind=connection) as session:
+        yield session
 
 
 async def get_session(request: Request) -> AsyncIterator[AsyncSession]:

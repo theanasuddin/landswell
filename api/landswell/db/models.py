@@ -29,7 +29,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR, UUID
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, undefer
 
 from landswell.db.vectors import HalfVector, Vector
 
@@ -598,8 +598,14 @@ class Job(Base):
     )
     work_mode: Mapped[str | None] = mapped_column(Text)
     employment_type: Mapped[str | None] = mapped_column(Text)
-    description_html: Mapped[str] = mapped_column(Text, server_default=text("''"), nullable=False)
-    description_text: Mapped[str] = mapped_column(Text, server_default=text("''"), nullable=False)
+    # The ad itself, twice. Together they're twenty times the rest of a job, so a query only
+    # brings them when it asks for them with `THE_AD` or `landswell.jobs.visible.with_the_ad`.
+    description_html: Mapped[str] = mapped_column(
+        Text, server_default=text("''"), nullable=False, deferred=True, deferred_raiseload=True
+    )
+    description_text: Mapped[str] = mapped_column(
+        Text, server_default=text("''"), nullable=False, deferred=True, deferred_raiseload=True
+    )
     # What the person who added the job says about it: {"closes_on", "salary", "contacts"}. It
     # goes before what rules read in the ad, and a null means there's none.
     stated: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
@@ -627,11 +633,20 @@ class Job(Base):
     reader_version: Mapped[int] = mapped_column(
         SmallInteger, server_default=text("0"), nullable=False
     )
+    # Only for searching in, so it never leaves the database.
     search_vector: Mapped[Any] = mapped_column(
-        TSVECTOR, Computed(JOB_SEARCH_VECTOR, persisted=True), nullable=False
+        TSVECTOR,
+        Computed(JOB_SEARCH_VECTOR, persisted=True),
+        nullable=False,
+        deferred=True,
+        deferred_raiseload=True,
     )
     created_at: Mapped[datetime] = _created_at()
     updated_at: Mapped[datetime] = _updated_at()
+
+
+# For a query about jobs that needs their ads as well.
+THE_AD = (undefer(Job.description_html), undefer(Job.description_text))
 
 
 class JobRequirements(Base):
@@ -705,7 +720,10 @@ class JobPosting(Base):
     external_id: Mapped[str] = mapped_column(Text, nullable=False)
     url: Mapped[str] = mapped_column(Text, nullable=False)
     content_hash: Mapped[str] = mapped_column(Text, nullable=False)
-    raw: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    # What the board said, for looking things up by hand. The app never reads it.
+    raw: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, deferred=True, deferred_raiseload=True
+    )
     first_seen_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -901,7 +919,10 @@ class MatchProfile(Base):
     source: Mapped[str] = mapped_column(Text, server_default=text("''"), nullable=False)
     # The profile as numbers, from the same model as the ads.
     model: Mapped[str | None] = mapped_column(Text)
-    embedding: Mapped[Vector | None] = mapped_column(HalfVector())
+    embedding: Mapped[Vector | None] = mapped_column(
+        HalfVector(), deferred=True, deferred_raiseload=True
+    )
+    # Set whenever there is one.
     embedding_source: Mapped[str | None] = mapped_column(Text)
     embedded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Similarities only mean something next to each other: an ordinary ad and a very close one.

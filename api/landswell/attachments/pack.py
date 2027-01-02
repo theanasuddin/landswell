@@ -32,9 +32,9 @@ from landswell.db.models import (
     Profile,
     Sheet,
 )
-from landswell.db.models import Job as JobRow
 from landswell.forms import store as forms
 from landswell.forms.shapes import Form
+from landswell.jobs.visible import with_the_ad
 from landswell.letters.around import around
 from landswell.letters.store import letter_of
 from landswell.letters.wishes import left_to_say, wishes_in
@@ -100,7 +100,7 @@ class Pack:
 
 
 async def pack_for(session: AsyncSession, application: Application) -> Pack:
-    job = await session.get_one(JobRow, application.job_id)
+    job = await with_the_ad(session, application.job_id)
     needs = await session.get(JobRequirements, application.job_id)
     profile = await session.get_one(Profile, application.user_id)
     choices = await read_choices(session, application.user_id)

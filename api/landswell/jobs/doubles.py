@@ -82,9 +82,11 @@ class Elsewhere:
         for place in self._places.get((key_for(name), fold(job.title)), ()):
             if towns and place.towns and not towns & place.towns:
                 continue
-            row = await session.get(Job, place.job_id)
-            if row is not None and _alike(row.description_text, text):
-                return row
+            theirs = await session.scalar(
+                select(Job.description_text).where(Job.id == place.job_id)
+            )
+            if theirs is not None and _alike(theirs, text):
+                return await session.get(Job, place.job_id)
         return None
 
 

@@ -35,7 +35,7 @@ from landswell.core.db import SessionDep
 from landswell.core.errors import ApiError
 from landswell.core.outside import Outside
 from landswell.db import repositories
-from landswell.db.models import Job
+from landswell.db.models import THE_AD, Job
 from landswell.db.usage import DAILY_LIMITS, give_back, use_one
 from landswell.documents.extract import UnreadableFile
 from landswell.jobs.added import NotAnAd, add_job, correct_job
@@ -262,7 +262,8 @@ async def delete(job_id: Numbered, user: CurrentUserDep, session: SessionDep) ->
 
 
 async def _own(session: SessionDep, job_id: int, user_id: uuid.UUID) -> Job:
-    job = await session.scalar(select(Job).where(Job.id == job_id, Job.added_by == user_id))
+    theirs = select(Job).options(*THE_AD).where(Job.id == job_id, Job.added_by == user_id)
+    job = await session.scalar(theirs)
     if job is None:
         raise ApiError(404, "not_found", "We couldn't find that job among the ones you added.")
     return job

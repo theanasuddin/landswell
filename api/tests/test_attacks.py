@@ -29,6 +29,8 @@ FOR_EVERYONE = {
     ("GET", "/health/emails"),
     # How many jobs and employers there are, for the front page.
     ("GET", "/numbers"),
+    # What the open jobs ask for, for the page about skills.
+    ("GET", "/numbers/skills"),
     # Whether everything runs, without saying who uses it.
     ("GET", "/status"),
     ("POST", "/demo"),

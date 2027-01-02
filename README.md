@@ -236,6 +236,7 @@ waits. [The architecture](docs/architecture.md) explains each part, and
 35. [Everyone gets an equal part of the free models once they run short](docs/decisions/0035-a-fair-share-of-the-models.md)
 36. [A second step at sign-in, for whoever wants one](docs/decisions/0036-signing-in-with-two-steps.md)
 37. [A public page shows whether everything runs](docs/decisions/0037-a-page-that-shows-what-runs.md)
+38. [Whole ads stay in the database](docs/decisions/0038-what-leaves-the-database.md)
 
 </details>
 

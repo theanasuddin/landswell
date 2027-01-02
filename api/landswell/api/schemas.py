@@ -235,6 +235,52 @@ class NumbersOut(BaseModel):
     employers: int
 
 
+class WantedOut(BaseModel):
+    slug: str
+    name: str
+    jobs: int
+
+
+class UsualPayOut(BaseModel):
+    """In euros a month before tax: the middle of what these ads name as their lowest pay, and of
+    what they name as their highest."""
+
+    low: int
+    high: int
+    jobs: int
+
+
+class FinnishSplitOut(BaseModel):
+    """How many jobs need Finnish, call it a plus or don't ask for it."""
+
+    needed: int
+    plus: int
+    not_asked: int
+
+
+class AskedForOut(BaseModel):
+    """What the open jobs in Finland ask for, in one kind of work."""
+
+    key: str
+    name: str
+    jobs: int
+    employers: int
+    # The most wanted first. None that fewer than three employers ask for.
+    skills: list[WantedOut]
+    finnish: FinnishSplitOut
+    # The middle of the years of experience, when enough ads name any.
+    years: int | None
+    with_years: int
+    pay: UsualPayOut | None
+
+
+class AskedForInFinlandOut(BaseModel):
+    counted_at: datetime
+    all: AskedForOut
+    # Only those with enough ads from enough employers.
+    kinds: list[AskedForOut]
+
+
 class StatusDayOut(BaseModel):
     day: date
     # From 0 to 1. Null when nobody looked.
@@ -2853,14 +2899,6 @@ class LanguageGapOut(BaseModel):
     code: LanguageCode
     jobs: int
     strong: int
-
-
-class FinnishSplitOut(BaseModel):
-    """How many jobs need Finnish, call it a plus or don't ask for it."""
-
-    needed: int
-    plus: int
-    not_asked: int
 
 
 class EmployerOut(BaseModel):

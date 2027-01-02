@@ -18,9 +18,10 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from landswell.core.config import Settings
-from landswell.db.models import Job, JobRequirements
+from landswell.db.models import THE_AD, Job, JobRequirements
 from landswell.jobs.visible import for_models
 from landswell.llm.router import NoModelAvailable, ask
+from landswell.matching.meaning import keep_vectors
 from landswell.reading.blocks import parse_blocks
 from landswell.reading.closing import Closing, read_closing
 from landswell.reading.one_language import OneLanguage, in_one_language, one_version, title_of
@@ -49,6 +50,7 @@ async def read_ads(
     Returns how many. The caller commits."""
     statement = (
         select(Job)
+        .options(*THE_AD)
         .where(Job.reader_version != READER_VERSION, Job.closed_at.is_(None))
         .order_by(Job.listed_at.desc(), Job.id.desc())
         .limit(limit)
@@ -93,6 +95,7 @@ async def read_ads(
         .values(reader_version=READER_VERSION)
         .execution_options(synchronize_session=False)
     )
+    await keep_vectors(session, jobs, max(row["read_at"] for row in rows))
     for job in jobs:
         right: dict[str, Any] = {}
         if languages[job.id] != job.language:
@@ -261,6 +264,7 @@ async def write_english(session: AsyncSession, settings: Settings, job_id: int) 
     row = (
         await session.execute(
             select(Job, JobRequirements)
+            .options(*THE_AD)
             .join(JobRequirements, JobRequirements.job_id == Job.id)
             .where(Job.id == job_id, Job.closed_at.is_(None), for_models())
         )

@@ -29,6 +29,7 @@ from sqlalchemy.types import Text
 
 from landswell.db.models import (
     SITE_KINDS,
+    THE_AD,
     Application,
     Company,
     Job,
@@ -137,11 +138,14 @@ def with_details[*Ts](statement: Select[*Ts], user_id: uuid.UUID) -> Select[*Ts]
     )
 
 
-def select_jobs(user_id: uuid.UUID) -> Select[*tuple[Any, ...]]:
-    """Rows with everything a JobRow holds, in its order."""
+def select_jobs(user_id: uuid.UUID, *, with_ads: bool = False) -> Select[*tuple[Any, ...]]:
+    """Rows with everything a JobRow holds, in its order. The ads are long, so they only come
+    along when they're asked for."""
     statement: Select[*tuple[Any, ...]] = select(
         Job, Company, JobRequirements, Match, JobFeedback, Application
     )
+    if with_ads:
+        statement = statement.options(*THE_AD)
     return with_details(statement, user_id).where(visible_to(user_id))
 
 

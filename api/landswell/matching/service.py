@@ -9,6 +9,7 @@ import hashlib
 import json
 import logging
 import uuid
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -30,6 +31,7 @@ from landswell.db.vectors import similarity
 from landswell.jobs.visible import visible_to
 from landswell.matching.meaning import EMBEDDER
 from landswell.matching.person import Person, describe_person
+from landswell.matching.remembered import what_they_ask
 from landswell.matching.score import SCORER_VERSION, Ad, Fit, score
 from landswell.profile.store import read_parts
 
@@ -43,6 +45,7 @@ _ENOUGH_VECTORS = 0.8
 # An ordinary ad counts as 0 and the closest few as 1.
 LOW, HIGH = 0.2, 0.99
 
+# What a query has to bring for `ads_in`, which knows the rest.
 AD_COLUMNS = (
     Job.id,
     Job.title,
@@ -52,24 +55,20 @@ AD_COLUMNS = (
     Job.location_scope,
     Job.work_mode,
     Job.employment_type,
-    JobRequirements.roles,
-    JobRequirements.seniority,
-    JobRequirements.years,
-    JobRequirements.must,
-    JobRequirements.nice,
-    JobRequirements.mentioned_skills,
-    JobRequirements.languages,
-    JobRequirements.degree,
-    JobRequirements.salary,
+    JobRequirements.read_at,
 )
+_OF_THE_JOB = {column.key for column in AD_COLUMNS} & {*Ad.__dataclass_fields__}
 
 
-_OF_THE_JOB = {column.key for column in AD_COLUMNS if column.class_ is Job}
+async def ads_in(session: AsyncSession, rows: Sequence[Any]) -> dict[int, Ad]:
+    """The ads by the ID of the job, for rows with AD_COLUMNS."""
+    asked = await what_they_ask(session, [(row.id, row.read_at) for row in rows if row.read_at])
+    return {row.id: ad_without_asks(row, **asked.get(row.id, {})) for row in rows}
 
 
-def ad_from(row: Any) -> Ad:
-    """From a row with AD_COLUMNS."""
-    return Ad(**{name: getattr(row, name) for name in Ad.__dataclass_fields__})
+def ad_without_asks(row: Any, **asks: Any) -> Ad:
+    """What the job itself says: its title, where it is and how one works there."""
+    return Ad(**{name: getattr(row, name) for name in _OF_THE_JOB}, **asks)
 
 
 def ad_of(job: Job, found: JobRequirements) -> Ad:
@@ -139,7 +138,8 @@ async def refresh_matches(session: AsyncSession, user_id: uuid.UUID) -> Matcher 
         # Never before what the scores are based on, whatever that machine's clock said.
         newest = [when for row in rows for when in (row.read_at, row.vector_at) if when]
         now = max(datetime.now(UTC), *newest)
-        values = [_values(user_id, matcher, row, source, now) for row in rows]
+        ads = await ads_in(session, rows)
+        values = [_values(user_id, matcher, row, ads[row.id], source, now) for row in rows]
         for start in range(0, len(values), CHUNK):
             await _store(session, values[start : start + CHUNK])
     return matcher
@@ -159,7 +159,7 @@ async def _match_profile(session: AsyncSession, user_id: uuid.UUID) -> MatchProf
 
 async def _scale(session: AsyncSession, known: MatchProfile) -> tuple[float | None, float | None]:
     """The similarity of an ordinary ad and of a very close one, for this person."""
-    if known.embedding is None or known.model != EMBEDDER.name:
+    if known.embedding_source is None or known.model != EMBEDDER.name:
         return None, None
     if known.low is not None and known.high is not None:
         # The column holds fewer digits than Python does, and the hash below depends on them.
@@ -213,7 +213,6 @@ def _out_of_date(user_id: uuid.UUID, source: str) -> Select[*tuple[Any, ...]]:
                 ),
                 else_=literal(None),
             ).label("similarity"),
-            JobRequirements.read_at,
             JobVector.made_at.label("vector_at"),
         )
         .join(JobRequirements, JobRequirements.job_id == Job.id)
@@ -238,9 +237,9 @@ def _out_of_date(user_id: uuid.UUID, source: str) -> Select[*tuple[Any, ...]]:
 
 
 def _values(
-    user_id: uuid.UUID, matcher: Matcher, row: Row[Any], source: str, now: datetime
+    user_id: uuid.UUID, matcher: Matcher, row: Row[Any], ad: Ad, source: str, now: datetime
 ) -> dict[str, Any]:
-    fit = matcher.fit(ad_from(row), row.similarity)
+    fit = matcher.fit(ad, row.similarity)
     return {
         "user_id": user_id,
         "job_id": row.id,

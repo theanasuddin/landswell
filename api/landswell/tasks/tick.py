@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from landswell.account.second_step import tell_of_changes
 from landswell.backup.weekly import WEEKLY_COPY, make_copy, queue_copy
 from landswell.core.config import Settings, get_settings
-from landswell.core.db import is_gone
+from landswell.core.db import is_gone, on_one_connection
 from landswell.db.repositories import write_setting
 from landswell.demo import DEMO_PERSON, ahead
 from landswell.demo.stage import DEMO_DAY, queue_demo_day, set_the_stage
@@ -233,7 +233,7 @@ async def run_tick(
             return instead
         return done
 
-    async with sessionmaker() as session:
+    async with on_one_connection(sessionmaker) as session:
         summary.watchlist_changed = await chore(sync_watchlist(session), instead=False)
         summary.queued = await chore(enqueue_due_fetches(session), 0)
         summary.rounds = await chore(queue_rounds(session, emails=settings.can_email), 0)

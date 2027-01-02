@@ -26,6 +26,7 @@ from landswell.db.models import (
     Signature,
 )
 from landswell.documents.headings import headings_in
+from landswell.jobs.visible import with_the_ad
 from landswell.letters.around import around, with_own
 from landswell.profile.store import read_parts
 from landswell.sheets.paper import Look, paper_of
@@ -155,7 +156,7 @@ async def letter_for(
     """Without the list of what goes along. `attachments.pack.letter_to_send` has that."""
     # Both have the same headline at the top, so they go together.
     cv = await cv_for(session, application)
-    job = await session.get_one(Job, application.job_id)
+    job = await with_the_ad(session, application.job_id)
     page, written = around(letter.around), language_of(letter.body)
     return LetterPaper(
         text=with_own(letter.body, page.own),

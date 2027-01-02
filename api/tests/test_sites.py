@@ -12,7 +12,7 @@ from fastapi import FastAPI
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from landswell.db.models import Company, Job, JobPosting
+from landswell.db.models import THE_AD, Company, Job, JobPosting
 from landswell.jobs.cleanup import close_unread_jobs
 from landswell.jobs.ingest import Changes, ingest_board
 from landswell.jobs.sites import read_site
@@ -237,7 +237,7 @@ async def read(session: AsyncSession, site: Company, now: datetime = NOW) -> Any
 
 
 async def jobs_now(session: AsyncSession) -> list[Job]:
-    open_now = select(Job).where(Job.closed_at.is_(None)).order_by(Job.id)
+    open_now = select(Job).options(*THE_AD).where(Job.closed_at.is_(None)).order_by(Job.id)
     return list(await session.scalars(open_now.execution_options(populate_existing=True)))
 
 

@@ -19,7 +19,7 @@ from sqlalchemy import and_, exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from landswell.core.words import without_invisible
-from landswell.db.models import SITE_KINDS, Company, Job, JobPosting
+from landswell.db.models import SITE_KINDS, THE_AD, Company, Job, JobPosting
 from landswell.employers.names import key_for
 from landswell.jobs.doubles import Elsewhere, hand_over
 from landswell.reading.one_language import one_version
@@ -273,7 +273,9 @@ async def ingest_board(
         key = item.employer, fold(item.title)
         if key not in by_title:
             rows = await session.scalars(
-                select(Job).where(
+                select(Job)
+                .options(*THE_AD)
+                .where(
                     Job.company_id == company.id,
                     Job.company_name == item.employer,
                     Job.closed_at.is_(None),

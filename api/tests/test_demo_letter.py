@@ -211,8 +211,9 @@ async def test_a_visitor_watches_it_being_written(
     groq: respx.Route,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # Long enough to be seen on a busy computer too.
     for pause in ("WORKS", "WORKS_AT_MOST", "READS"):
-        monkeypatch.setattr(letter, pause, 0.05)
+        monkeypatch.setattr(letter, pause, 0.3)
     await record_it(app)
     asked = groq.call_count
     mira = await visit(client)

@@ -30,7 +30,7 @@ from landswell.db.vectors import HalfVector, similarity
 from landswell.llm.router import EMBEDDERS, NoModelAvailable, make_vectors
 from landswell.matching.meaning import about_person
 from landswell.matching.measure import Quality, Rating, measure
-from landswell.matching.service import AD_COLUMNS, HIGH, LOW, Matcher, ad_from
+from landswell.matching.service import AD_COLUMNS, HIGH, LOW, Matcher, ads_in
 from landswell.matching.words import Strength, strength
 from landswell.profile.store import read_parts
 
@@ -186,7 +186,8 @@ async def make_report(
             .order_by(Job.listed_at.desc(), Job.id.desc())
         )
     ).all()
-    scores = {row.id: matcher.fit(ad_from(row), row.meaning).total for row in rows}
+    ads = await ads_in(session, rows)
+    scores = {row.id: matcher.fit(ads[row.id], row.meaning).total for row in rows}
     plain = Matcher(matcher.person)
 
     def way(name: WayName, value: Callable[[Any], float]) -> Way:
@@ -196,10 +197,8 @@ async def make_report(
     ways = [way("score", lambda row: scores[row.id])]
     if other_scale:
         other = Matcher(matcher.person, *other_scale)
-        ways.append(
-            way("other_model", lambda row: other.fit(ad_from(row), row.other_meaning).total)
-        )
-    ways.append(way("without_meaning", lambda row: plain.fit(ad_from(row), None).total))
+        ways.append(way("other_model", lambda row: other.fit(ads[row.id], row.other_meaning).total))
+    ways.append(way("without_meaning", lambda row: plain.fit(ads[row.id], None).total))
     ways.append(way("meaning", lambda row: row.meaning or 0.0))
     if other_scale:
         ways.append(way("other_meaning", lambda row: row.other_meaning or 0.0))

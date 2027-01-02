@@ -28,7 +28,7 @@ from landswell.jobs.search import (
 from landswell.jobs.visible import listed_for
 from landswell.matching.related import comes_from, is_known, unmet, with_wholes
 from landswell.matching.score import POSSIBLE, SPEAKS_IT, STRONG, Ad, Fit
-from landswell.matching.service import AD_COLUMNS, Matcher, ad_from
+from landswell.matching.service import AD_COLUMNS, Matcher, ads_in
 from landswell.reading.language_names import LANGUAGE_NAMES
 from landswell.reading.skills import LINES_OF_WORK, catalog, with_implied
 
@@ -100,10 +100,10 @@ async def read_openings(
     )
     known = catalog().skills
     found: list[Opening] = []
-    for row in rows:
-        if not in_place(row):
-            continue
-        ad = ad_from(row)
+    there = [row for row in rows if in_place(row)]
+    ads = await ads_in(session, there)
+    for row in there:
+        ad = ads[row.id]
         named = with_wholes(slug for slug in row.must_skills if slug in known)
         skills = frozenset(named) - LINES_OF_WORK
         fit = matcher.fit(ad, row.similarity)

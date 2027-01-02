@@ -1,10 +1,11 @@
-"""Which ads someone can see, and which ones a model can."""
+"""Which ads someone can see, which ones a model can, and how to get at their words."""
 
 import uuid
 
-from sqlalchemy import ColumnElement, and_, or_, select
+from sqlalchemy import ColumnElement, and_, inspect, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from landswell.db.models import DemoVisitor, Job
+from landswell.db.models import THE_AD, DemoVisitor, Job
 from landswell.demo import DEMO_PERSON
 
 
@@ -26,6 +27,16 @@ def visible_to(user_id: uuid.UUID) -> ColumnElement[bool]:
         Job.added_by == user_id,
         and_(Job.added_by == DEMO_PERSON, in_the_demo),
     )
+
+
+async def with_the_ad(session: AsyncSession, job_id: int) -> Job:
+    """A job with the words of its ad, which most queries leave out."""
+    job = await session.get_one(Job, job_id, options=THE_AD)
+    # The session may have had it from one of those.
+    missing = {"description_html", "description_text"} & inspect(job).unloaded
+    if missing:
+        await session.refresh(job, missing)
+    return job
 
 
 def for_models() -> ColumnElement[bool]:

@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from landswell.account.sign_ins import has_address
 from landswell.core.config import Settings
-from landswell.db.models import Application, Job, JobRequirements
+from landswell.db.models import THE_AD, Application, Job, JobRequirements
 from landswell.demo import DEMO_PERSON
 from landswell.letters.plan import Length
 from landswell.letters.review import review
@@ -48,7 +48,7 @@ class LetterCheck:
 
 async def an_ad(sessions: async_sessionmaker[AsyncSession], job_id: int | None) -> Job | None:
     """One to try things on: the newest that asks for Python, unless it's a certain one."""
-    ads = select(Job)
+    ads = select(Job).options(*THE_AD)
     if job_id is None:
         ads = (
             ads.join(JobRequirements, JobRequirements.job_id == Job.id)

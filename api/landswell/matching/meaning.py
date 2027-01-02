@@ -10,9 +10,10 @@ import hashlib
 import logging
 import re
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, datetime
 
-from sqlalchemy import or_, select, update
+from sqlalchemy import or_, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -77,6 +78,32 @@ def about_person(profile: Profile, parts: ProfileParts, preferences: Preferences
     return _SPACES.sub(" ", " ".join(redact(lines)))[:MAX_PERSON_TEXT]
 
 
+async def keep_vectors(session: AsyncSession, jobs: Sequence[Job], at: datetime) -> None:
+    """Most ads are read again because our rules have changed, not their words. Their vectors are
+    as good as new then, and with a later date `embed_ads` leaves them alone."""
+    same: list[tuple[int, str, str]] = []
+    for job in jobs:
+        try:
+            about = about_ad(job.description_html, job.description_text)
+        except Exception:
+            # One odd ad shouldn't stop the others.
+            log.exception("Could not tell what the ad of job %s is about", job.id)
+            continue
+        same += [
+            (job.id, model.name, _hash(_text_of(model, job.title, about))) for model in EMBEDDERS
+        ]
+    await session.execute(
+        update(JobVector)
+        .where(tuple_(JobVector.job_id, JobVector.model, JobVector.source).in_(same))
+        .values(made_at=at)
+        .execution_options(synchronize_session=False)
+    )
+
+
+def _text_of(model: Embedder, title: str, about: str) -> str:
+    return model.document.format(title=title, text=about)
+
+
 async def embed_ads(
     session: AsyncSession, settings: Settings, model: Embedder = EMBEDDER, *, limit: int = BATCH
 ) -> int:
@@ -114,7 +141,7 @@ async def embed_ads(
     unchanged: list[int] = []
     sources: dict[int, str] = {}
     for job_id, title, html, plain, _, earlier in rows:
-        text = model.document.format(title=title, text=about_ad(html, plain))
+        text = _text_of(model, title, about_ad(html, plain))
         sources[job_id] = _hash(text)
         if sources[job_id] == earlier:
             unchanged.append(job_id)

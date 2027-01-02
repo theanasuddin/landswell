@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from landswell.db.models import Company, Job, JobPosting
+from landswell.db.models import THE_AD, Company, Job, JobPosting
 from landswell.jobs import ingest
 from landswell.jobs.ingest import ingest_board
 from landswell.reading.one_language import OneLanguage
@@ -24,7 +24,8 @@ async def session(app: FastAPI) -> AsyncIterator[AsyncSession]:
 
 
 async def open_jobs(session: AsyncSession) -> list[Job]:
-    rows = await session.scalars(select(Job).where(Job.closed_at.is_(None)).order_by(Job.id))
+    jobs = select(Job).options(*THE_AD).where(Job.closed_at.is_(None))
+    rows = await session.scalars(jobs.order_by(Job.id))
     return list(rows)
 
 

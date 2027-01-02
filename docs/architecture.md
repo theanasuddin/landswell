@@ -80,7 +80,12 @@ schema that Supabase's public Data API doesn't expose, and row level security is
 second line of defence.
 
 The function keeps no connection pool. It connects through Supabase's transaction pooler
-(port 6543) with prepared statements off, which is what the pooler needs.
+(port 6543) with prepared statements off, which is what the pooler needs. The scheduler, which
+commits often, stays on one connection for a whole run (`core/db.py`).
+
+Supabase's free plan lets 5 GB a month out of the database, so a query takes along only what it
+needs. Ads are long and come only when they're asked for (`THE_AD`), and what they ask for stays in
+the memory of the process until they're read again (`matching/remembered.py`).
 
 All errors have one shape, `{"error": {"code", "message", "fields"}}`, with messages
 written for the person using the app. The web app shows them as they are.

@@ -98,6 +98,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/numbers/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Skills
+         * @description What the open tech jobs in Finland ask for. The page that shows it asks once an hour.
+         */
+        get: operations["skills_numbers_skills_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/status": {
         parameters: {
             query?: never;
@@ -3569,6 +3589,39 @@ export interface components {
             named: string;
             /** Is There */
             is_there: boolean;
+        };
+        /** AskedForInFinlandOut */
+        AskedForInFinlandOut: {
+            /**
+             * Counted At
+             * Format: date-time
+             */
+            counted_at: string;
+            all: components["schemas"]["AskedForOut"];
+            /** Kinds */
+            kinds: components["schemas"]["AskedForOut"][];
+        };
+        /**
+         * AskedForOut
+         * @description What the open jobs in Finland ask for, in one kind of work.
+         */
+        AskedForOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Jobs */
+            jobs: number;
+            /** Employers */
+            employers: number;
+            /** Skills */
+            skills: components["schemas"]["WantedOut"][];
+            finnish: components["schemas"]["FinnishSplitOut"];
+            /** Years */
+            years: number | null;
+            /** With Years */
+            with_years: number;
+            pay: components["schemas"]["UsualPayOut"] | null;
         };
         /**
          * AskedSkillOut
@@ -8593,6 +8646,19 @@ export interface components {
             /** Nice */
             nice: components["schemas"]["JobSkillOut"][];
         };
+        /**
+         * UsualPayOut
+         * @description In euros a month before tax: the middle of what these ads name as their lowest pay, and of
+         *     what they name as their highest.
+         */
+        UsualPayOut: {
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+            /** Jobs */
+            jobs: number;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -8636,6 +8702,15 @@ export interface components {
             employer: string;
             /** Days */
             days: number;
+        };
+        /** WantedOut */
+        WantedOut: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Jobs */
+            jobs: number;
         };
         /** WayOut */
         WayOut: {
@@ -8906,6 +8981,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NumbersOut"];
+                };
+            };
+        };
+    };
+    skills_numbers_skills_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskedForInFinlandOut"];
                 };
             };
         };
