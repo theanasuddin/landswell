@@ -258,8 +258,9 @@ async def test_when_a_recording_is_out_of_date(
             return await goals_to_record(session, at)
 
         assert await due() == []
-        # What it says about her board names days, so that one is for a day only.
-        assert await due(now + timedelta(days=1)) == [INTERVIEW, FOLLOW_UP]
+        # What it says about her board names days, so that one is for a day only. And new jobs
+        # are looked for every morning.
+        assert await due(now + timedelta(days=1)) == [SHORTLIST, INTERVIEW, FOLLOW_UP]
         assert await due(now + timedelta(days=8)) == list(GOALS)
         assert await goals_on_show(session, now + timedelta(days=1)) == [
             goal.text for goal in GOALS

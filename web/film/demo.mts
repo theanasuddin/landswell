@@ -78,8 +78,8 @@ async function walkThrough(page: Page, camera: Camera): Promise<void> {
     await page.goto("/");
     await loaded(numbers);
   });
-  const [, employers] = await numbers.getByRole("listitem").allInnerTexts();
-  await camera.say(`Landswell reads the job boards of ${parseInt(employers)} employers, and four job sites.`);
+  const [jobs, employers] = (await numbers.getByRole("listitem").allInnerTexts()).map((fact) => fact.split("\n")[0]);
+  await camera.say(`Landswell follows ${jobs} open jobs at ${employers} employers, on their own boards and four job sites.`);
   await camera.hold(0.8);
   await camera.scrollTo(numbers, 300);
   await camera.hold(1.2);

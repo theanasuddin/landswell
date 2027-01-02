@@ -39,8 +39,6 @@ from landswell.llm.router import Model
 
 log = logging.getLogger(__name__)
 
-# After this long, other jobs would come out on top.
-GETS_OLD = timedelta(days=7)
 # The tools that leave something behind without asking first.
 LETTER = "draft_cover_letter"
 _WRITES = (LETTER, "suggest_cv_changes")
@@ -54,6 +52,8 @@ class Goal:
     text: str
     # An answer about her board names days that are another day's tomorrow.
     of_the_day: bool = False
+    # After this long, other jobs would come out on top.
+    gets_old: timedelta = timedelta(days=7)
     # What a run has to have done to be of any use here. When it saves something, visitors see
     # that it asks first.
     does: str | None = None
@@ -62,6 +62,8 @@ class Goal:
 GOALS = (
     Goal(
         "Find new backend jobs in Tampere or Helsinki that don't need Finnish and shortlist five",
+        # It says which ones are new, so it looks again every morning.
+        gets_old=timedelta(hours=18),
         does="save_jobs",
     ),
     Goal("Help me get ready for my next interview", of_the_day=True, does="prepare_interview"),
@@ -96,7 +98,7 @@ async def goals_to_record(session: AsyncSession, now: datetime | None = None) ->
         return (
             run is None
             or run.story != VERSION
-            or run.made_at < now - GETS_OLD
+            or run.made_at < now - goal.gets_old
             or (goal.of_the_day and not _same_day(run.made_at, now))
             or not gone.isdisjoint(_jobs_in(run))
         )

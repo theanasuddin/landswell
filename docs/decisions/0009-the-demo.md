@@ -53,8 +53,8 @@ The token for a copy isn't one of Supabase's. It opens that copy and nothing els
 - A copy takes about half a megabyte, so there's room for 80 at a time. One address gets ten an hour,
   and each copy takes 500 changes.
 - The recordings get old. A new one is made when the story changes, after a week, and every day for the
-  questions about her applications and her interview, because their answers name days. Until the models
-  have made it, the last one plays, or the goal isn't offered.
+  questions about her applications and her interview, because their answers name days. The agent also looks
+  for new jobs every morning. Until the models have made it, the last one plays, or the goal isn't offered.
 - The letter is written again when the instructions for letters change, when a new check finds something
   in it, or after a month. So are the answers and the look at her CV. We only keep a text that the checks
   have nothing to say about, by the model that writes most people's letters. So visitors see one of the
