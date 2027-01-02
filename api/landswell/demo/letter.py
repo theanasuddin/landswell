@@ -2,30 +2,27 @@
 
 A model writes it for one of Mira's jobs the way it writes everyone's, once in each tone and with
 each way to begin, and it's kept when the checks have nothing to say about it. Visitors see the
-recording, so nobody waits for a model or uses up what others need. The real thing is over in a few
-seconds, which is too quick to follow, so it's played back slower.
+recording, so nobody waits for a model or uses up what others need.
 """
 
-import asyncio
-import time
 import uuid
-from collections.abc import Collection, Mapping, Sequence
-from dataclasses import asdict, dataclass, replace
+from collections.abc import Mapping
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
-from typing import Any, TypedDict
+from typing import Any
 
-from sqlalchemy import func, select
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from landswell.core.config import Settings
-from landswell.core.steps import Step, TellSteps
+from landswell.core.steps import TellSteps
 from landswell.db.models import Application, ApplicationText, DemoRun
 from landswell.demo import DEMO_PERSON, NotKept
+from landswell.demo.playback import Recorder, keep, last_steps, show, went_wrong
 from landswell.demo.story import HARBOURS
 from landswell.demo.versions import LETTER_VERSIONS
 from landswell.demo.visitors import application_for, own_copy
-from landswell.letters.review import RestsOn, Sentence, review
+from landswell.letters.review import RestsOn, Review, Sentence, review
 from landswell.letters.sources import BothSides, read_both_sides
 from landswell.letters.store import as_json, from_json
 from landswell.letters.write import Writer, Written
@@ -60,17 +57,6 @@ TAKES = tuple(Take(*each) for each in LETTER_VERSIONS)
 # what they don't say, such as another version of the model.
 GETS_OLD = timedelta(days=30)
 WORDS = range(120, 231)
-# Whoever watches should see a model at work, and not one that waits for its turn.
-WAITED = 15_000
-# How long a step works at least and at most, and how long there is to read what it found.
-WORKS, WORKS_AT_MOST, READS = 0.8, 2.5, 1.5
-
-
-class Frame(TypedDict):
-    # How many milliseconds after the one before.
-    after: int
-    # All the steps as they were then.
-    steps: list[dict[str, Any]]
 
 
 # Recording
@@ -88,7 +74,7 @@ async def takes_to_record(session: AsyncSession, now: datetime | None = None) ->
         if there is None or there.story != take.version or there.made_at < old:
             return True
         # The checks may have learned something since.
-        return sides is not None and _not_for_show(_written(there), sides, take) is not None
+        return sides is not None and _not_for_show(written_then(there), sides, take) is not None
 
     return [take for take in TAKES if is_due(take)]
 
@@ -104,60 +90,57 @@ async def record_letter(
 ) -> None:
     """Have it written, and keep how that went. Raises NotKept when it can't be shown, and
     NoModelAvailable. Then the one before stays."""
-    frames: list[Frame] = []
-    last = time.monotonic()
-
-    async def listen(steps: Sequence[Step]) -> None:
-        nonlocal last
-        now = time.monotonic()
-        # Copies, because the steps go on changing.
-        shown = [asdict(step) for step in steps]
-        frames.append({"after": round((now - last) * 1000), "steps": shown})
-        last = now
-
+    recorder = Recorder()
     async with own_copy(sessions) as user_id, sessions() as session:
         application = await application_for(session, user_id, FOR)
         if application is None:
             raise NotKept(f"She has nothing on her board for {FOR}.")
         sides = await read_both_sides(session, application)
-        writer = Writer(session, settings, sides.grounds, tell=listen, voice=sides.voice(take.tone))
+        voice = sides.voice(take.tone)
+        writer = Writer(session, settings, sides.grounds, tell=recorder.listen, voice=voice)
         written = await writer.letter(sides.profile.full_name, opens=take.opens)
     if wrong := _not_for_show(written, sides, take):
         raise NotKept(f"{take.tone}, {take.opens} first: {wrong}")
-    values = {
-        "frames": frames,
-        "story": take.version,
-        "answer": {
-            "text": written.body,
-            "rests_on": {sentence: as_json(basis) for sentence, basis in written.named.items()},
-            "jobs": [],
-        },
-        "models": [written.made_by],
-        "milliseconds": sum(step.milliseconds for step in written.steps),
+    await keep(
+        sessions,
+        take.goal,
+        frames=recorder.frames,
+        story=take.version,
+        answer=kept_as(written),
+        models=[written.made_by],
+        milliseconds=sum(step.milliseconds for step in written.steps),
+    )
+
+
+def kept_as(written: Written) -> dict[str, Any]:
+    return {
+        "text": written.body,
+        "rests_on": {sentence: as_json(basis) for sentence, basis in written.named.items()},
+        "jobs": [],
     }
-    async with sessions() as session:
-        await session.execute(
-            insert(DemoRun)
-            .values(goal=take.goal, **values)
-            .on_conflict_do_update(index_elements=["goal"], set_=values | {"made_at": func.now()})
-        )
-        await session.commit()
 
 
 def _not_for_show(written: Written, sides: BothSides, take: Take) -> str | None:
     """It's one of our best, and there's nothing left in it to settle."""
     voice = sides.voice(take.tone)
     found = review(written.body, sides.grounds, named=written.named, voice=voice, opens=take.opens)
-    if marked := [marks for sentence in found.sentences if (marks := _marks_on(sentence))]:
-        return " ".join(marked)
+    if marked := marks_in(found):
+        return marked
     if found.words not in WORDS:
         return f"The letter has {found.words} words."
-    if written.made_by.split(" on ")[0] != ROUTES["write_text"][0].short_name:
+    if not is_by_the_best(written):
         return f"The letter is by {written.made_by}."
-    for step in written.steps:
-        if step.status != "done" or step.milliseconds > WAITED:
-            return f"\u201c{step.title}\u201d took {step.milliseconds} ms and is {step.status}."
-    return None
+    return went_wrong(written.steps)
+
+
+def is_by_the_best(written: Written) -> bool:
+    return written.made_by.split(" on ")[0] == ROUTES["write_text"][0].short_name
+
+
+def marks_in(found: Review) -> str | None:
+    """What the person would have to settle in it."""
+    marked = [marks for sentence in found.sentences if (marks := _marks_on(sentence))]
+    return " ".join(marked) or None
 
 
 def _marks_on(sentence: Sentence) -> str | None:
@@ -167,11 +150,10 @@ def _marks_on(sentence: Sentence) -> str | None:
     return f"\u201c{sentence.text}\u201d {' '.join(marks)}" if marks else None
 
 
-def _written(kept: DemoRun) -> Written:
+def written_then(kept: DemoRun) -> Written:
     basis: Mapping[str, Any] = kept.answer["rests_on"]
     named: dict[str, RestsOn] = {sentence: from_json(lines) for sentence, lines in basis.items()}
-    steps = [Step(**step) for step in kept.frames[-1]["steps"]]
-    return Written(kept.answer["text"], named, kept.models[0], steps)
+    return Written(kept.answer["text"], named, kept.models[0], last_steps(kept))
 
 
 # Playing back
@@ -214,20 +196,8 @@ async def play(
     """Writes the text of a visitor the way it was written before."""
     take = Take(text.tone or "plain", text.opens or "them")  # type: ignore[arg-type]
     kept = await session.get_one(DemoRun, take.goal)
-    written, frames = replace(_written(kept), opens=take.opens), kept.frames
+    written, frames = replace(written_then(kept), opens=take.opens), kept.frames
     # The database has others to serve in the meantime.
     await session.commit()
-    for frame in frames:
-        steps = [Step(**step) for step in frame["steps"]]
-        await asyncio.sleep(_pause(steps, frame["after"]))
-        await tell(steps)
-    await asyncio.sleep(READS)
+    await show(frames, tell)
     return written
-
-
-def _pause(steps: Collection[Step], after: int) -> float:
-    """How many seconds to wait before showing these."""
-    *before, last = steps
-    if last.status == "working":
-        return READS if before else 0
-    return min(max(after / 1000, WORKS), WORKS_AT_MOST)

@@ -2018,6 +2018,7 @@ export interface paths {
          * Write Answer
          * @description Have a question answered, or an email written. A stream like the one for a letter. It can
          *     end in `asks`, a question to the person, when the profile doesn't have what an answer needs.
+         *     In the demo it's a recording, for the questions that the texts name under `recorded_answers`.
          */
         post: operations["write_answer_texts__text_id__draft_post"];
         delete?: never;
@@ -2476,7 +2477,8 @@ export interface paths {
          * @description Look for what to change. The answer is a stream: the whole CV again after every step.
          *     What the person accepted or skipped before stays.
          *
-         *     Closing the stream doesn't stop it. GET the CV to see how it went.
+         *     Closing the stream doesn't stop it. GET the CV to see how it went. In the demo it's a
+         *     recording, for the application that the CV names under `recorded`.
          */
         post: operations["suggest_changes_applications__application_id__cv_post"];
         /**
@@ -4414,6 +4416,7 @@ export interface components {
             a_day: number;
             /** Updated At */
             updated_at: string | null;
+            recorded?: components["schemas"]["RecordedLookOut"] | null;
         };
         /**
          * CvOwnSectionOut
@@ -7484,6 +7487,18 @@ export interface components {
             made_by: string | null;
         };
         /**
+         * RecordedAnswerOut
+         * @description In the demo: an answer that a visitor can watch being written.
+         */
+        RecordedAnswerOut: {
+            /** Question */
+            question: string;
+            /** Chars */
+            chars: number;
+            /** Own Words */
+            own_words: string | null;
+        };
+        /**
          * RecordedLetterOut
          * @description In the demo: a letter that a visitor can watch being written, and in which ways.
          */
@@ -7497,6 +7512,19 @@ export interface components {
             company: string;
             /** Takes */
             takes: components["schemas"]["TakeOut"][];
+        };
+        /**
+         * RecordedLookOut
+         * @description In the demo: the application whose CV a visitor can watch a model go through.
+         */
+        RecordedLookOut: {
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /** Company */
+            company: string;
         };
         /**
          * Referee
@@ -8514,6 +8542,11 @@ export interface components {
             /** Emails A Day */
             emails_a_day: number;
             recorded?: components["schemas"]["RecordedLetterOut"] | null;
+            /**
+             * Recorded Answers
+             * @default []
+             */
+            recorded_answers: components["schemas"]["RecordedAnswerOut"][];
         };
         /** ToneOut */
         ToneOut: {

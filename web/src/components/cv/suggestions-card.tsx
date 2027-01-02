@@ -1,9 +1,10 @@
 "use client";
 
-import { Check, ChevronRight, CircleCheck, ListChecks, LoaderCircle, RotateCw } from "lucide-react";
+import { Check, ChevronRight, CircleCheck, ListChecks, LoaderCircle, Play, RotateCw } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
 
+import { useInDemo } from "@/components/demo/use-in-demo";
 import { WritingProblem } from "@/components/letters/being-written";
 import { WritingSteps } from "@/components/letters/writing-steps";
 import { ModelButton } from "@/components/models/model-button";
@@ -51,6 +52,23 @@ function whereItStands(cv: CvForJob): { title: ReactNode; text: string } {
   return { title: "Nothing to change", text: "What this job asks for comes first already." };
 }
 
+/** What the demo says about its recording, which is for the CV of one job. */
+function InDemo({ applicationId, recorded }: { applicationId: string; recorded: CvForJob["recorded"] }) {
+  if (recorded?.application_id === applicationId) {
+    return "The demo asks no models, so this is a recording. One of them went through Mira\u2019s CV with this ad beside it, and you\u2019ll see every step.";
+  }
+  if (!recorded) return "The demo asks no models, but you can change any line of this CV yourself.";
+  return (
+    <>
+      The demo asks no models. You can change any line of this CV yourself, or{" "}
+      <Link href={`/applications/${recorded.application_id}/cv`} className={linkClasses}>
+        watch how one went through the CV for {recorded.company}
+      </Link>
+      .
+    </>
+  );
+}
+
 /** Looking for what to change on the CV, how it went, and what's still to decide. */
 export function SuggestionsCard({
   applicationId,
@@ -71,6 +89,8 @@ export function SuggestionsCard({
   const { status, open, changes, steps, left, a_day: aDay } = cv;
   const looked = wasLookedAt(cv);
   const sure = sureOnes(cv);
+  const inDemo = useInDemo();
+  const toWatch = inDemo && cv.recorded?.application_id === applicationId;
 
   const heading = (title: ReactNode, text: ReactNode) => (
     <header className="space-y-1">
@@ -81,21 +101,23 @@ export function SuggestionsCard({
       <p className="text-sm leading-relaxed text-fg-muted">{text}</p>
     </header>
   );
-  const look = (
+  const look = inDemo && !toWatch ? null : (
     <Button
       size={looked ? "sm" : "md"}
-      variant={looked ? "ghost" : "primary"}
+      variant={toWatch && looked ? "secondary" : looked ? "ghost" : "primary"}
       disabled={!left || suggest.isPending}
       onClick={() => suggest.mutate()}
     >
       {suggest.isPending ? (
         <LoaderCircle className="animate-spin" aria-hidden="true" />
+      ) : toWatch ? (
+        <Play aria-hidden="true" />
       ) : looked ? (
         <RotateCw aria-hidden="true" />
       ) : (
         <ListChecks aria-hidden="true" />
       )}
-      {looked ? "Look again" : "Suggest changes"}
+      {toWatch ? "Watch a model look at it" : looked ? "Look again" : "Suggest changes"}
     </Button>
   );
   const used = `You've had today's ${aDay} looks at a CV. You get ${aDay} more at ${timeLabel(nextDay())}.`;
@@ -107,7 +129,9 @@ export function SuggestionsCard({
           "Looking for what to change",
           <span className="flex items-start gap-2">
             <PulseDot className="relative mt-1.5 size-2" />
-            You can leave this page, and the suggestions will be here when you&apos;re back.
+            {inDemo
+              ? "A recording of a real model at work. Here it\u2019s a little slower, so you can follow."
+              : "You can leave this page, and the suggestions will be here when you\u2019re back."}
           </span>,
         )}
         <WritingSteps steps={steps} />
@@ -143,20 +167,22 @@ export function SuggestionsCard({
           "Get it ready for this job",
           `You get suggestions for what to put first${cv.new_wordings ? ", a headline, a summary and a few clearer lines" : ""}. Nothing changes until you say so, and your profile stays as it is.`,
         )}
-        <div className="flex flex-wrap items-center gap-2">
-          {look}
-          {cv.new_wordings ? <ModelButton kind="cv" /> : null}
-        </div>
+        {look ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {look}
+            {cv.new_wordings ? <ModelButton kind="cv" /> : null}
+          </div>
+        ) : null}
         <Problem error={suggest.error} />
         <p className="text-xs leading-relaxed text-fg-muted">
-          {left ? (
+          {inDemo ? (
+            <InDemo applicationId={applicationId} recorded={cv.recorded} />
+          ) : left ? (
             <>
               {cv.new_wordings
                 ? `A model reads ${withoutAnAd ? "what jobs like this ask for" : "the ad"} and your profile, without your name or your contact details. Whatever it writes is checked against your profile.`
                 : "It leaves your wording alone, because new lines would come in English and your CV isn't in it."}{" "}
-              <span className="demo:hidden">
-                {left} of {aDay} left today.
-              </span>
+              {left} of {aDay} left today.
             </>
           ) : (
             used
@@ -203,7 +229,13 @@ export function SuggestionsCard({
         ) : null}
       </div>
       <Problem error={suggest.error ?? acceptAll.error} />
-      {left ? null : <p className="text-xs leading-relaxed text-fg-muted">{used}</p>}
+      {inDemo ? (
+        <p className="text-xs leading-relaxed text-fg-muted">
+          <InDemo applicationId={applicationId} recorded={cv.recorded} />
+        </p>
+      ) : left ? null : (
+        <p className="text-xs leading-relaxed text-fg-muted">{used}</p>
+      )}
       <details className="group">
         <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-sm text-fg-muted transition-colors hover:text-fg [&::-webkit-details-marker]:hidden">
           <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden="true" />

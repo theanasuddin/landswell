@@ -49,7 +49,7 @@ const card = () => <LetterCard application={{ id: "b", stage: "saved", job } as 
 
 function setTexts(changes: Partial<WrittenText> | null, more: Partial<WrittenTexts> = {}) {
   texts = {
-    letter: changes && { ...LETTER, ...changes }, better_writer: true, answers: [], emails: [], emails_left: 12, emails_a_day: 12, can_write: true,
+    letter: changes && { ...LETTER, ...changes }, better_writer: true, answers: [], recorded_answers: [], emails: [], emails_left: 12, emails_a_day: 12, can_write: true,
     letters_left: 7, letters_a_day: 8, answers_left: 12, answers_a_day: 12,
     suits: { tone: "formal", why: "A public employer reads it." }, usual_tone: "formal", has_own_tone: false,
     wishes: { say: [], pay: null, start: null, by_hand: null, most_pages: null, length: "usual" },

@@ -2116,6 +2116,18 @@ class RecordedLetterOut(BaseModel):
     takes: list[TakeOut]
 
 
+class RecordedAnswerOut(BaseModel):
+    """In the demo: an answer that a visitor can watch being written."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    question: str
+    # How many characters it has. With less room than that there's nothing to watch.
+    chars: int
+    # What the person in the demo said first.
+    own_words: str | None
+
+
 class SuitsOut(BaseModel):
     """The tone that goes with the ad, and why: "It's a senior role, where results come first." """
 
@@ -2166,6 +2178,8 @@ class TextsOut(BaseModel):
     emails_left: int
     emails_a_day: int
     recorded: RecordedLetterOut | None = None
+    # Only those for this application.
+    recorded_answers: list[RecordedAnswerOut] = []
 
 
 class LetterIn(BaseModel):
@@ -2553,6 +2567,13 @@ class CvStartOut(BaseModel):
     roles: list[str]
 
 
+class RecordedLookOut(BaseModel):
+    """In the demo: the application whose CV a visitor can watch a model go through."""
+
+    application_id: uuid.UUID
+    company: str
+
+
 class CvOut(BaseModel):
     """The CV for one job, with what to change on it."""
 
@@ -2580,6 +2601,7 @@ class CvOut(BaseModel):
     left: int
     a_day: int
     updated_at: datetime | None
+    recorded: RecordedLookOut | None = None
 
 
 class KindOfWorkOut(BaseModel):

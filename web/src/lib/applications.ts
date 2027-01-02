@@ -112,13 +112,38 @@ export function momentPhrase(iso: string, now: Date = new Date()): string {
   return `${pastPhrase(isoDay(date), now)} at ${time}`;
 }
 
-/** When most offices in Europe are closed. Easter moves, so it isn't here. */
-const CLOSED = ["12-24", "12-25", "12-26", "01-01", "01-06", "05-01"];
+/** When most offices in Finland are closed, in a year like any other. */
+const CLOSED = ["01-01", "01-06", "05-01", "12-06", "12-24", "12-25", "12-26"];
+
+/** Easter Sunday, by the same sums as core/workdays.py in the API. */
+function easter(year: number): Date {
+  const div = (a: number, b: number) => Math.floor(a / b);
+  const century = div(year, 100);
+  const golden = year % 19;
+  let age = (century - div(century, 4) - div(century - div(century - 17, 25), 3) + 19 * golden + 15) % 30;
+  age -= div(age, 28) * (1 - div(age, 28) * div(29, age + 1) * div(21 - golden, 11));
+  const weekday = (year + div(year, 4) + age + 2 - century + div(century, 4)) % 7;
+  return new Date(year, 2, 28 + age - weekday);
+}
+
+/** Good Friday, Easter Monday, Ascension Day, and the Friday on which Finland leaves for Midsummer. */
+function movingHolidays(year: number): string[] {
+  const sunday = easter(year);
+  const after = [-2, 1, 39].map((days) => new Date(year, sunday.getMonth(), sunday.getDate() + days));
+  const midsummerEve = new Date(year, 5, 19);
+  midsummerEve.setDate(19 + ((5 - midsummerEve.getDay() + 7) % 7));
+  return [...after, midsummerEve].map(isoDay);
+}
+
+function isClosed(day: Date): boolean {
+  const iso = isoDay(day);
+  return [0, 6].includes(day.getDay()) || CLOSED.includes(iso.slice(5)) || movingHolidays(day.getFullYear()).includes(iso);
+}
 
 /** Ten days on, or the next day after that when someone is there to answer. */
 export function followUpDay(now: Date, days = 10): string {
   const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
-  while ([0, 6].includes(day.getDay()) || CLOSED.includes(isoDay(day).slice(5))) day.setDate(day.getDate() + 1);
+  while (isClosed(day)) day.setDate(day.getDate() + 1);
   return isoDay(day);
 }
 

@@ -23,6 +23,7 @@ from landswell.api.schemas import (
     LetterIn,
     MixIn,
     QuestionIn,
+    RecordedAnswerOut,
     RecordedLetterOut,
     SayAgainIn,
     SentenceTypoIn,
@@ -46,6 +47,7 @@ from landswell.core.live import Live
 from landswell.cv.wording import WORDINGS, language_of
 from landswell.db.models import Application, ApplicationText
 from landswell.db.usage import DAILY_LIMITS, left_today
+from landswell.demo import answer as recorded_answer
 from landswell.demo import letter as recording
 from landswell.letters import store
 from landswell.letters.around import Around, around, with_own
@@ -247,6 +249,12 @@ async def read_texts(
         emails_left=await left_today(session, user.id, "write_email"),
         emails_a_day=DAILY_LIMITS["write_email"],
         recorded=await _recorded(session, user),
+        recorded_answers=[
+            RecordedAnswerOut.model_validate(each)
+            for each in (
+                await recorded_answer.on_show(session, application) if user.in_demo else ()
+            )
+        ],
     )
 
 
@@ -263,6 +271,12 @@ async def _recorded(session: SessionDep, user: CurrentUserDep) -> RecordedLetter
         company=recording.FOR,
         takes=[TakeOut.model_validate(take) for take in shown.takes],
     )
+
+
+async def _recorded_answers(
+    session: SessionDep, user: CurrentUserDep, application: Application
+) -> Sequence[recorded_answer.OnShow]:
+    return await recorded_answer.on_show(session, application) if user.in_demo else ()
 
 
 async def _states(live: Live, request: Request) -> AsyncIterator[TextOut]:
@@ -351,6 +365,12 @@ async def add_question(
     return await after_a_change(session, text, application)
 
 
+_TYPE_IT = (
+    "The demo asks no models, so it can't write this. Type it yourself, and you'll see what the "
+    "checks make of it."
+)
+
+
 async def _answer_begun(
     text_id: uuid.UUID,
     body: AnswerIn,
@@ -362,9 +382,25 @@ async def _answer_begun(
         text, application = await store.find(session, user.id, text_id, to_change=True)
         if not text.question and text.purpose not in FOR_A_MODEL:
             raise store.NoSuchText
-        await store.begin_answer(session, application, text, body.own_words, body.tone)
+        if user.in_demo:
+            shown = await _recorded_answers(session, user, application)
+            if (answer := next((each for each in shown if each.fits(text)), None)) is None:
+                raise ApiError(403, "demo", _TYPE_IT)
+            await store.begin_answer(
+                session, application, text, answer.own_words, recorded_answer.TONE,
+                counts_as="watch_letter",
+            )  # fmt: skip
+        else:
+            await store.begin_answer(session, application, text, body.own_words, body.tone)
     state = request.app.state
-    async with store.write(state.sessionmaker, state.settings, text_id) as live:
+    writing = (
+        store.written_by(
+            recorded_answer.play, state.sessionmaker, text_id, counts_as="watch_letter"
+        )
+        if user.in_demo
+        else store.write(state.sessionmaker, state.settings, text_id)
+    )
+    async with writing as live:
         yield live
 
 
@@ -372,18 +408,13 @@ async def _answer_begun(
     "/texts/{text_id}/draft",
     response_class=EventSourceResponse,
     responses={**NONE, **NOT_NOW, **LIMIT},
-    dependencies=[
-        not_in_the_demo(
-            "The demo asks no models, so it can't write this. Type it yourself, and you'll see "
-            "what the checks make of it."
-        )
-    ],
 )
 async def write_answer(
     live: Annotated[Live, Depends(_answer_begun)], request: Request
 ) -> AsyncIterator[TextOut]:
     """Have a question answered, or an email written. A stream like the one for a letter. It can
-    end in `asks`, a question to the person, when the profile doesn't have what an answer needs."""
+    end in `asks`, a question to the person, when the profile doesn't have what an answer needs.
+    In the demo it's a recording, for the questions that the texts name under `recorded_answers`."""
     async for state in _states(live, request):
         yield state
 

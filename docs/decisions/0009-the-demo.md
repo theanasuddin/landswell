@@ -23,8 +23,9 @@ because made-up ads would prove nothing about the scores.
   and the same checks. Visitors can move cards, settle the one sentence in her letter that nobody can
   back up, change the profile and see the scores change.
 - No model works for a visitor. What the agent does is a recording of a real run on Mira's search,
-  played back with its steps and its question. So is the letter that they can watch being written, for
-  one of her jobs. The rest of what models wrote is there already, such as the questions for her interview
+  played back with its steps and its question. One of its goals is a letter. They can also watch a letter
+  being written for one of her jobs, two answers for that employer's form, and a model that goes through
+  her CV. The rest of what models wrote is there already, such as the questions for her interview
   and the remarks on two answers she has practised, one of them spoken. Whoever asks for something new is
   told why it needs an account.
 - The copy is gone after a day, or when they leave. We don't ask who they are.
@@ -55,9 +56,13 @@ The token for a copy isn't one of Supabase's. It opens that copy and nothing els
   questions about her applications and her interview, because their answers name days. Until the models
   have made it, the last one plays, or the goal isn't offered.
 - The letter is written again when the instructions for letters change, when a new check finds something
-  in it, or after a month. We only keep one that the checks have nothing to say about, by the model that
-  writes most people's letters. So visitors see one of the better ones, and the checks are the same that
-  everyone's letters go through.
+  in it, or after a month. So are the answers and the look at her CV. We only keep a text that the checks
+  have nothing to say about, by the model that writes most people's letters. So visitors see one of the
+  better ones, and the checks are the same that everyone's letters go through.
+- A recording that can't be kept four times in a day waits until tomorrow. Without that, one goal that no
+  model manages would eat the day that the others need.
+- Her CV is hers to change, and the rules' suggestions are worked out from it as it is now. Only the
+  model's wordings come from the recording, and one goes missing when its line has changed since.
 - The letter took a model about three seconds. That's too fast to read along, so it plays slower, and
   the page says so.
 - It's the best test we have. A robot clicks through the live demo after each deployment and once a day,

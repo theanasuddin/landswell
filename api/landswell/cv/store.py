@@ -7,10 +7,10 @@ someone accepted or skipped stays when they ask again.
 
 import logging
 import uuid
-from collections.abc import Iterable, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Sequence
 from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Literal, Protocol
 
 from sqlalchemy import ColumnElement, cast, func, inspect, select, update
 from sqlalchemy.dialects.postgresql import JSONPATH
@@ -36,8 +36,9 @@ from landswell.cv.rules import skills_not_shown, those_asked_for
 from landswell.cv.skills import best_of
 from landswell.cv.starts import Start, changes_in, start_of, versions_of, work_of
 from landswell.cv.tailor import MAX_SECONDS, Tailor
+from landswell.cv.tailor import Tell as Hears
 from landswell.db.models import Application, ApplicationCv, Profile
-from landswell.db.usage import give_back
+from landswell.db.usage import Action, give_back
 from landswell.letters.sources import BothSides, read_both_sides
 from landswell.letters.store import QUIET, EmptyProfile, Problem, StillWriting
 from landswell.llm.fair import take_one
@@ -232,7 +233,9 @@ async def _find(
 # Looking for changes
 
 
-async def begin(session: AsyncSession, application: Application) -> None:
+async def begin(
+    session: AsyncSession, application: Application, *, counts_as: Action = "suggest_cv"
+) -> None:
     """Get ready to look for changes. Those that are there stay until there are new ones.
     `application` has to be locked. Commits."""
     row = await _find(session, application, to_change=True)
@@ -240,7 +243,7 @@ async def begin(session: AsyncSession, application: Application) -> None:
     if not sides.parts.items:
         raise EmptyProfile
     row = row or _new(session, application, start)
-    await take_one(session, application.user_id, "suggest_cv")
+    await take_one(session, application.user_id, counts_as)
     row.status, row.steps = "writing", []
     row.problem = row.retry_at = None
     await session.flush()
@@ -260,6 +263,21 @@ def _new(session: AsyncSession, application: Application, start: Start) -> Appli
     return row
 
 
+class Reader(Protocol):
+    """Whoever goes through a CV. What was found counts even when the rest breaks off."""
+
+    changes: list[Change]
+    made_by: str | None
+
+    async def look(self) -> None: ...
+
+
+# Gets the CV and the job, what's settled, and whom to tell after every step.
+type Reads = Callable[
+    [AsyncSession, uuid.UUID, BothSides, Sequence[Change], Hears], Awaitable[Reader]
+]
+
+
 def write(
     sessions: async_sessionmaker[AsyncSession],
     settings: Settings,
@@ -268,17 +286,42 @@ def write(
     seconds: float = MAX_SECONDS,
 ) -> Live:
     """Has a model look for changes, in about so many seconds at most."""
+
+    async def a_model(
+        session: AsyncSession,
+        user_id: uuid.UUID,
+        sides: BothSides,
+        settled: Sequence[Change],
+        tell: Hears,
+    ) -> Tailor:
+        routes = await routes_for(session, settings, user_id, "cv")
+        return Tailor(
+            session, settings, sides, settled=settled, user_id=user_id, tell=tell, routes=routes,
+            seconds=seconds,
+        )  # fmt: skip
+
+    return read_by(a_model, sessions, application_id)
+
+
+def read_by(
+    reads: Reads,
+    sessions: async_sessionmaker[AsyncSession],
+    application_id: uuid.UUID,
+    *,
+    counts_as: Action = "suggest_cv",
+) -> Live:
+    """The same for whoever else can go through it."""
     return Live(
-        application_id, lambda tell: _write(sessions, settings, application_id, tell, seconds)
+        application_id, lambda tell: _write(reads, sessions, application_id, tell, counts_as)
     )
 
 
 async def _write(
+    reads: Reads,
     sessions: async_sessionmaker[AsyncSession],
-    settings: Settings,
     application_id: uuid.UUID,
     tell: Tell,
-    seconds: float,
+    counts_as: Action,
 ) -> None:
     async with sessions() as session:
         row = await session.get(ApplicationCv, application_id)
@@ -308,14 +351,11 @@ async def _write(
         try:
             sides, _ = await _begun_from(session, application, row)
             settled = [change for change in before if change.state != "open"]
-            tailor = Tailor(
-                session, settings, sides, settled=settled, user_id=user_id, tell=store,
-                routes=await routes_for(session, settings, user_id, "cv"), seconds=seconds,
-            )  # fmt: skip
+            reader = await reads(session, user_id, sides, settled, store)
             try:
-                await tailor.look()
+                await reader.look()
             finally:
-                found, made_by = tailor.changes, tailor.made_by
+                found, made_by = reader.changes, reader.made_by
         except NoModelAvailable as exc:
             problem = "models_busy" if exc.configured else "models_missing"
             retry_at = exc.retry_at
@@ -329,7 +369,7 @@ async def _write(
             return
         row.changes = [as_json(each) for each in merged(before, found, done=problem is None)]
         if problem:
-            await _give_up(session, user_id, row, problem, retry_at)
+            await _give_up(session, user_id, row, problem, retry_at, counts_as=counts_as)
         else:
             row.status, row.made_by = "ready", made_by
         await session.commit()
@@ -341,10 +381,12 @@ async def _give_up(
     row: ApplicationCv,
     problem: Problem,
     retry_at: datetime | None = None,
+    *,
+    counts_as: Action = "suggest_cv",
 ) -> None:
     """Nothing came from a model. What the rules found is there all the same."""
     row.status, row.problem, row.retry_at = "ready", problem, retry_at
-    await give_back(session, user_id, "suggest_cv")
+    await give_back(session, user_id, counts_as)
 
 
 def merged(before: Iterable[Change], found: Iterable[Change], *, done: bool) -> list[Change]:

@@ -16,6 +16,7 @@ import { useAddQuestion, type WriteAnswer } from "@/lib/api/texts";
 import { canBeWritten, looksLikeAForm } from "@/lib/forms";
 
 import { FormQuestions } from "./form-questions";
+import { useCanAnswer } from "./use-can-answer";
 
 const FEWEST = 20;
 const MOST = 10_000;
@@ -39,7 +40,8 @@ export function QuestionForm({
   const read = useReadForm(applicationId);
   const [question, setQuestion] = useState("");
   const [room, setRoom] = useState("");
-  const { can_write: canWrite, answers_left: left, answers_a_day: aDay } = texts;
+  const { answers_left: left, answers_a_day: aDay } = texts;
+  const canAnswer = useCanAnswer(texts);
   const inDemo = useInDemo();
   const sources = useWithoutAnAd() ? "the question and your profile" : "the question, the ad and your profile";
   const busy = add.isPending || write.isPending || read.isPending;
@@ -62,7 +64,7 @@ export function QuestionForm({
         onSuccess: (text) => {
           startOver();
           // For some it takes something they know before anyone can write.
-          if (canBeWritten(text) && canWrite && left && !inDemo) write.mutate({ id: text.id, own_words: null });
+          if (canBeWritten(text) && canAnswer(text)) write.mutate({ id: text.id, own_words: null });
         },
       },
     );

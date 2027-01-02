@@ -974,6 +974,12 @@ over the real jobs (`demo/`). Decision 9 has the reasons.
   with its checks, and they can edit it, approve it or switch back to the one from before. There are
   twelve recordings: five tones and Mira's own, each with two beginnings. Hers comes from two texts in
   `story.py`.
+- The two long questions on the same employer's form have a recorded answer each (`answer.py`), and a
+  model goes through her CV for that job (`tailoring.py`). What these three share, such as how long a
+  step stays on the screen, is in `playback.py`. The suggestions that rules make are worked out again for
+  the visitor's own copy, so they fit what someone has changed on the profile.
+- One goal of the agent is a letter. It lands on the visitor's board when the recording reaches the step
+  that wrote it.
 - Her next interview is always two working days ahead (`days.py`). Models have worded its questions and
   looked at two answers that she practised, once, the way they do it for everybody (`interview.py`). One
   of the two was spoken: a machine reads it out (`scripts/demo_voice.py`), and Whisper writes it down.

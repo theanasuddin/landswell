@@ -6,9 +6,11 @@ import hashlib
 from collections.abc import Mapping
 from typing import Any
 
+from landswell.cv import tailor
 from landswell.demo.story import (
     BOARD,
     FORMS,
+    HER_ANSWERS,
     HER_PEOPLE,
     HER_TEXTS,
     HER_VERSION,
@@ -45,8 +47,19 @@ VERSION = _version(STAGE_VERSION, (BOARD, SAVED_LATELY, MADE_UP, KNOWN, HER_WORD
 INTERVIEW_VERSION = _version(VERSION, wording.SYSTEM, coach.SYSTEM)
 
 
+# And for a look at her CV.
+CV_VERSION = _version(VERSION, tailor.SYSTEM, tailor.FIX_SYSTEM)
+_HERS = Writing(samples=tuple(text for _, text in HER_TEXTS))
+
+
+def answer_version(question: str, max_chars: int | None, own_words: str | None) -> str:
+    voice = _HERS.voice("own")
+    told = instructions.for_an_answer(voice, 0), instructions.for_a_fix(voice)
+    return _version(VERSION, told, (question, max_chars, own_words))
+
+
 def _letter_version(tone: VoiceName, opens: Opening) -> str:
-    voice = Writing(samples=tuple(text for _, text in HER_TEXTS)).voice(tone)
+    voice = _HERS.voice(tone)
     told = instructions.for_a_letter(voice, opens), instructions.for_a_fix(voice)
     return _version(VERSION, told)
 
@@ -68,5 +81,7 @@ LETTER_VERSIONS: Mapping[tuple[VoiceName, Opening], str] = {
 ON_STAGE = _version(
     LETTER_VERSIONS,
     INTERVIEW_VERSION,
-    (SEARCHES, SIGNATURE, HER_TEXTS, PAPERS, HER_PEOPLE, FORMS, HER_VERSION, SHEETS),
+    CV_VERSION,
+    answer_version("", None, None),
+    (SEARCHES, SIGNATURE, HER_TEXTS, PAPERS, HER_PEOPLE, FORMS, HER_ANSWERS, HER_VERSION, SHEETS),
 )

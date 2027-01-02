@@ -346,10 +346,13 @@ async def begin_answer(
     text: ApplicationText,
     own_words: str | None,
     tone: VoiceName | None = None,
+    *,
+    counts_as: Action | None = None,
 ) -> uuid.UUID:
     """The same for the answer to a question that's there, and for an email."""
+    counts_as = counts_as or _WRITES[text.kind]
     return await _begin(
-        session, application, text, own_words=own_words, tone=tone, counts_as=_WRITES[text.kind]
+        session, application, text, own_words=own_words, tone=tone, counts_as=counts_as
     )
 
 
@@ -370,18 +373,40 @@ async def _begin(
     if text.status == "writing":
         raise StillWriting
     await take_one(session, application.user_id, counts_as)
-    if text.body:
-        text.previous = _version(text) | {"before": text.previous}
+    _make_way(text)
     text.own_words, text.length = own_words, length or sides.wishes.length
     text.tone, text.opens = sides.voice(tone).name, opens
     text.status, text.steps = "writing", []
-    text.problem = text.retry_at = text.asks = None
     session.add(text)
     text_id = text.id
     await session.flush()
     await board.see_if_started(session, application)
     await session.commit()
     return text_id
+
+
+def _make_way(text: ApplicationText) -> None:
+    """For a new one. What's there becomes the version before it."""
+    if text.body:
+        text.previous = _version(text) | {"before": text.previous}
+    text.problem = text.retry_at = text.asks = None
+
+
+async def put_letter(
+    session: AsyncSession, application: Application, written: Written, tone: str | None, length: str
+) -> None:
+    """One that's written already, in place of the one that's there. When another is being written
+    just now, that one stays. `application` has to be locked, and the caller commits."""
+    letter = await letter_of(session, application) or new_text(application, "letter")
+    if letter.status == "writing":
+        return
+    _make_way(letter)
+    letter.own_words, letter.length, letter.tone = None, length, tone
+    letter.steps = [asdict(step) for step in written.steps]
+    _put_in(letter, written)
+    session.add(letter)
+    await session.flush()
+    await board.see_if_started(session, application)
 
 
 def new_text(

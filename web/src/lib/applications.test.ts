@@ -67,6 +67,11 @@ describe("days", () => {
     expect(followUpDay(new Date(2026, 11, 14))).toBe("2026-12-28");
     expect(followUpDay(new Date(2026, 11, 22))).toBe("2027-01-04");
     expect(followUpDay(new Date(2026, 11, 8), 7)).toBe("2026-12-15");
+    // Good Friday 2027 is on 26 March, Ascension Day on 6 May and Midsummer Eve on 25 June.
+    expect(followUpDay(new Date(2027, 2, 16))).toBe("2027-03-30");
+    expect(followUpDay(new Date(2027, 3, 26))).toBe("2027-05-07");
+    expect(followUpDay(new Date(2027, 5, 15))).toBe("2027-06-28");
+    expect(followUpDay(new Date(2026, 2, 24))).toBe("2026-04-07");
   });
 });
 

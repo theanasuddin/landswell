@@ -16,6 +16,8 @@ import type { EmployerForm, FormField, WrittenTexts } from "@/lib/api/client";
 import { useAddQuestions, useAnswerAll } from "@/lib/api/forms";
 import { asInput, canBeWritten, isOpen, isWanted, MOST_ASKED, papersIn } from "@/lib/forms";
 
+import { useCanAnswer } from "./use-can-answer";
+
 interface Picked {
   question: string;
   room: string;
@@ -155,6 +157,7 @@ export function FormQuestions({
   const add = useAddQuestions(applicationId);
   const answerAll = useAnswerAll(applicationId);
   const inDemo = useInDemo();
+  const canAnswer = useCanAnswer(texts);
 
   const isOne = (field: FormField) => isOpen(field) || (!field.added && alsoWritten.includes(field.question));
   const open = form.fields.filter(isOne);
@@ -167,8 +170,9 @@ export function FormQuestions({
   });
   const chosen = open.filter((field) => picked(field).ticked && picked(field).question.trim().length > 1);
   const papers = papersIn(form);
-  const writes = texts.can_write && texts.answers_left > 0 && !inDemo && !form.by_hand;
-  const toWrite = chosen.filter(({ part }) => part !== "you").length;
+  const toWrite = form.by_hand
+    ? 0
+    : chosen.filter((field) => field.part !== "you" && canAnswer(asInput(picked(field)))).length;
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -178,8 +182,10 @@ export function FormQuestions({
       onSuccess: ({ answers, answers_left: left }) => {
         onAdded?.();
         const asked = new Set(questions.map(({ question }) => question));
-        const ready = answers.filter((text) => asked.has(text.question ?? "") && canBeWritten(text));
-        if (writes && ready.length) answerAll.mutate(ready.slice(0, left).map(({ id }) => id));
+        const ready = answers.filter(
+          (text) => asked.has(text.question ?? "") && canBeWritten(text) && canAnswer(text),
+        );
+        if (toWrite && ready.length) answerAll.mutate(ready.slice(0, left).map(({ id }) => id));
       },
     });
   }
@@ -212,20 +218,26 @@ export function FormQuestions({
           <Button type="submit" size="sm" disabled={!chosen.length || add.isPending}>
             {add.isPending ? (
               <LoaderCircle className="animate-spin" aria-hidden="true" />
-            ) : writes && toWrite ? (
+            ) : toWrite ? (
               <PenLine aria-hidden="true" />
             ) : (
               <Plus aria-hidden="true" />
             )}
-            {chosen.length ? `${writes && toWrite ? "Answer" : "Add"} ${countOf(chosen.length, "question")}` : "Tick a question"}
+            {chosen.length ? `${toWrite ? "Answer" : "Add"} ${countOf(chosen.length, "question")}` : "Tick a question"}
           </Button>
-          {writes && toWrite ? <ModelButton kind="writing" /> : null}
+          {toWrite ? <ModelButton kind="writing" /> : null}
           {actions}
         </div>
       ) : actions ? (
         <div className="flex flex-wrap gap-2">{actions}</div>
       ) : null}
-      {writes && toWrite > texts.answers_left ? (
+      {inDemo && toWrite ? (
+        <p className="text-sm leading-relaxed text-fg-muted">
+          The demo asks no models, so you&apos;ll watch recordings of one. It had this ad and Mira&apos;s profile to go
+          by.
+        </p>
+      ) : null}
+      {toWrite > texts.answers_left ? (
         <p className="text-sm leading-relaxed text-fg-muted">
           You have {countOf(texts.answers_left, "answer")} left today. The other questions wait here.
         </p>

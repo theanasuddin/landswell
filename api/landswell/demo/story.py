@@ -367,6 +367,14 @@ FORMS: dict[str, Form] = {
         letter="optional",
     ),
 }
+# What she says herself before a model answers, where her profile doesn't have it.
+HER_ANSWERS: dict[str, str] = {
+    "It's a warm Friday in July, and a harbour calls: nobody can book. What do you do first?": (
+        "I ask what they see on the screen and since when. Then I look at what we released last "
+        "and put the old version back before I look for the reason. I ring them again within ten "
+        "minutes, even if it isn't fixed yet."
+    ),
+}
 
 WIND = Ad(
     title="Software Engineer, Data Platform",

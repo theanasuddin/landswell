@@ -160,6 +160,7 @@ Better:
 - "Your week" counts only applications that are still sent, not those you moved back to Saved.
 - Insights says why a skill counts as yours when your profile doesn't name it: "You know Linux", beside
   Ubuntu.
+- The day for a follow-up is never a holiday in Finland, Good Friday and Midsummer Eve included.
 
 ## 1.1.0, 25 December 2026
 
@@ -177,7 +178,8 @@ New:
 Better:
 
 - A letter says less that nobody can back up. Rules choose what goes into it, and a model finds the words.
-- Visitors of the demo can watch a letter being written.
+- Visitors of the demo can watch a letter being written, answers for an employer's form, and a model that goes
+  through a CV. They can also ask the agent for a letter.
 - Dates in what a model writes read the European way.
 
 ## 1.0.0, 24 December 2026

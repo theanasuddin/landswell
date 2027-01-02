@@ -1,4 +1,4 @@
-import type { EmployerForm, FormField, QuestionInput, WrittenText } from "@/lib/api/client";
+import type { EmployerForm, FormField, QuestionInput, RecordedAnswer, WrittenText, WrittenTexts } from "@/lib/api/client";
 
 /** One question fits on a line. What's longer is a form, or a part of one. */
 export function looksLikeAForm(text: string): boolean {
@@ -44,4 +44,15 @@ export function asInput({ question, room }: { question: string; room: string }):
  * the person knows, or they've answered them before. */
 export function canBeWritten(text: WrittenText): boolean {
   return !text.body && !text.only_you && !text.asks && !text.earlier && text.status !== "writing";
+}
+
+/** A question, and how many characters there are for the answer. */
+export type Asked = Pick<WrittenText, "question"> & { max_chars?: number | null };
+
+/** What the demo has for a question: an answer that a model wrote before, if it fits. */
+export function recordingOf(
+  { recorded_answers: recorded }: Pick<WrittenTexts, "recorded_answers">,
+  { question, max_chars: room }: Asked,
+): RecordedAnswer | undefined {
+  return recorded?.find((each) => each.question === question && each.chars <= (room ?? each.chars));
 }

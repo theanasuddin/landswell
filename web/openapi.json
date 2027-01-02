@@ -9939,7 +9939,7 @@
           "letters"
         ],
         "summary": "Write Answer",
-        "description": "Have a question answered, or an email written. A stream like the one for a letter. It can\nend in `asks`, a question to the person, when the profile doesn't have what an answer needs.",
+        "description": "Have a question answered, or an email written. A stream like the one for a letter. It can\nend in `asks`, a question to the person, when the profile doesn't have what an answer needs.\nIn the demo it's a recording, for the questions that the texts name under `recorded_answers`.",
         "operationId": "write_answer_texts__text_id__draft_post",
         "security": [
           {
@@ -12661,7 +12661,7 @@
           "cvs"
         ],
         "summary": "Suggest Changes",
-        "description": "Look for what to change. The answer is a stream: the whole CV again after every step.\nWhat the person accepted or skipped before stays.\n\nClosing the stream doesn't stop it. GET the CV to see how it went.",
+        "description": "Look for what to change. The answer is a stream: the whole CV again after every step.\nWhat the person accepted or skipped before stays.\n\nClosing the stream doesn't stop it. GET the CV to see how it went. In the demo it's a\nrecording, for the application that the CV names under `recorded`.",
         "operationId": "suggest_changes_applications__application_id__cv_post",
         "security": [
           {
@@ -20621,6 +20621,16 @@
               }
             ],
             "title": "Updated At"
+          },
+          "recorded": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecordedLookOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -30701,6 +30711,37 @@
         ],
         "title": "ReadingStepOut"
       },
+      "RecordedAnswerOut": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "chars": {
+            "type": "integer",
+            "title": "Chars"
+          },
+          "own_words": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Own Words"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "chars",
+          "own_words"
+        ],
+        "title": "RecordedAnswerOut",
+        "description": "In the demo: an answer that a visitor can watch being written."
+      },
       "RecordedLetterOut": {
         "properties": {
           "application_id": {
@@ -30728,6 +30769,26 @@
         ],
         "title": "RecordedLetterOut",
         "description": "In the demo: a letter that a visitor can watch being written, and in which ways."
+      },
+      "RecordedLookOut": {
+        "properties": {
+          "application_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Application Id"
+          },
+          "company": {
+            "type": "string",
+            "title": "Company"
+          }
+        },
+        "type": "object",
+        "required": [
+          "application_id",
+          "company"
+        ],
+        "title": "RecordedLookOut",
+        "description": "In the demo: the application whose CV a visitor can watch a model go through."
       },
       "Referee": {
         "properties": {
@@ -33831,6 +33892,14 @@
                 "type": "null"
               }
             ]
+          },
+          "recorded_answers": {
+            "items": {
+              "$ref": "#/components/schemas/RecordedAnswerOut"
+            },
+            "type": "array",
+            "title": "Recorded Answers",
+            "default": []
           }
         },
         "type": "object",

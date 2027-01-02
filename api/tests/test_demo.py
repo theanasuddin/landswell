@@ -542,6 +542,8 @@ async def test_what_the_demo_does_not_do(visit: Visit) -> None:
     mira.application = harbours["id"]
     application, document = f"/applications/{harbours['id']}", f"/documents/{uuid.uuid4()}"
     text = f"/texts/{(await mira.now())['id']}"
+    answers = f"{application}/answers"
+    question = (await mira.done("POST", answers, question="Why us?", max_chars=None))["id"]
     asked: list[tuple[str, str, dict[str, Any]]] = [
         ("POST", "/documents", {}),
         ("POST", f"{document}/read", {}),
@@ -563,7 +565,7 @@ async def test_what_the_demo_does_not_do(visit: Visit) -> None:
         ("POST", "/messages", {"message": "Hello", "page": "/today"}),
         ("POST", f"{application}/letter", {"length": "usual"}),
         ("POST", f"{application}/cv", {}),
-        ("POST", f"{text}/draft", {}),
+        ("POST", f"/texts/{question}/draft", {"own_words": None}),
         ("POST", f"{text}/sentences/again", {"sentence": IN_DOUBT}),
         ("POST", "/agent/runs", {"goal": "Write me a poem"}),
     ]

@@ -3,6 +3,7 @@
 import { Plus } from "lucide-react";
 import { useId, useState } from "react";
 
+import { useInDemo } from "@/components/demo/use-in-demo";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import type { ApplicationDetail, WrittenText, WrittenTexts } from "@/lib/api/client";
@@ -35,6 +36,7 @@ function Answer({
 }) {
   const titleId = useId();
   const write = useWriteAnswer(applicationId);
+  const inDemo = useInDemo();
   const [again, setAgain] = useState(false);
   const title = (
     <h3 id={titleId} className="font-medium leading-snug text-fg [overflow-wrap:anywhere]">
@@ -65,7 +67,7 @@ function Answer({
   return (
     <li aria-labelledby={titleId} className="space-y-4 py-6 first:pt-0">
       {text.status === "writing" ? (
-        <BeingWritten text={text} title={title} />
+        <BeingWritten text={text} title={title} recorded={inDemo} />
       ) : text.body ? (
         <>
           <TextView

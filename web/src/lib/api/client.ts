@@ -155,6 +155,8 @@ export type LetterLength = WrittenText["length"];
 export type WritingStep = Schemas["WritingStepOut"];
 export type SourceLine = Schemas["SourceLineOut"];
 export type LetterInput = Schemas["LetterIn"];
+/** In the demo: an answer that a visitor can watch being written. */
+export type RecordedAnswer = Schemas["RecordedAnswerOut"];
 /** How a letter sounds: one of five tones, or the person's own way. */
 export type VoiceName = WrittenTexts["usual_tone"];
 /** What a letter begins with. */

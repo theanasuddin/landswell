@@ -1,6 +1,7 @@
 """What models do for the demo ahead of time: runs of the agent to play back, and matches in
 words."""
 
+import json
 import uuid
 from collections.abc import Callable, Iterator
 from dataclasses import replace
@@ -32,7 +33,7 @@ from landswell.db.models import (
     Profile,
     Task,
 )
-from landswell.demo import DEMO_PERSON, ahead, interview, reel
+from landswell.demo import DEMO_PERSON, ahead, interview, reel, tailoring
 from landswell.demo.ahead import Turn, begin, take_turn
 from landswell.demo.letter import Take
 from landswell.demo.reel import GOALS, Goal, NotKept, goals_on_show, goals_to_record, record
@@ -42,13 +43,14 @@ from landswell.llm.router import NoModelAvailable
 from landswell.matching import explain
 from tests.agent_helpers import FERRIES, PIPELINES, SAUNAS, Opening, add_openings, calls, says
 from tests.conftest import auth
-from tests.cv_helpers import GROQ, model_reply
+from tests.cv_helpers import CLOUDFLARE, GROQ, model_reply
+from tests.letter_helpers import BUSY, code
 from tests.letter_helpers import Letters as Browser
-from tests.letter_helpers import code
+from tests.test_demo_letter import DRAFT
 
 pytestmark = [pytest.mark.db, pytest.mark.usefixtures("db")]
 
-SHORTLIST, INTERVIEW, FOLLOW_UP, LEARN, ABOUT_THEM = GOALS
+SHORTLIST, INTERVIEW, FOLLOW_UP, LEARN, ABOUT_THEM, WARMER = GOALS
 MARINA = Opening("Python Developer", ("Python", "PostgreSQL"), "Helsinki, Finland", "marina")
 # What the agent says about the two that she hasn't saved.
 NOTES = {SAUNAS: "You know Python and Docker.", PIPELINES: "You wrote your thesis on data."}
@@ -72,16 +74,39 @@ type Script = Callable[..., ScriptedModel]
 
 
 @pytest.fixture
-def script(monkeypatch: pytest.MonkeyPatch) -> Iterator[Script]:
+def script(monkeypatch: pytest.MonkeyPatch) -> Script:
     def follow(*steps: Any) -> ScriptedModel:
         model = ScriptedModel(steps)
         monkeypatch.setattr(run, "pursue", partial(pursue, model=model))
         return model
 
+    return follow
+
+
+@pytest.fixture(autouse=True)
+def letters() -> Iterator[respx.Route]:
     with respx.mock(assert_all_called=False) as net:
-        reply = model_reply({"about_work": True, "wants": []})
-        net.post(GROQ).mock(return_value=reply)
-        yield follow
+        net.post(CLOUDFLARE).mock(return_value=BUSY)
+        yield net.post(GROQ).mock(side_effect=letter_writer(DRAFT))
+
+
+def writes(harbours: int) -> tuple[Any, ...]:
+    """A run that first hears that there's a letter already, and then writes another."""
+    return (
+        calls("draft_cover_letter", "c1", id=harbours, tone="warm"),
+        calls("draft_cover_letter", "c2", id=harbours, tone="warm", again=True),
+        says("It's on your board, and the old one is still there."),
+    )
+
+
+def letter_writer(body: str) -> Callable[[httpx.Request], httpx.Response]:
+    """Says what a goal is about, and writes this when it's asked for a letter."""
+
+    def reply(request: httpx.Request) -> httpx.Response:
+        wants_json = "response_format" in json.loads(request.content)
+        return model_reply({"about_work": True, "wants": []} if wants_json else body)
+
+    return reply
 
 
 def saves(ids: dict[Opening, int]) -> tuple[Any, ...]:
@@ -144,7 +169,7 @@ async def test_a_run_is_kept(app: FastAPI, ids: dict[Opening, int], script: Scri
             ("read_jobs", "working"), ("read_jobs", "done"),
             ("save_jobs", "waiting"), ("save_jobs", "working"), ("save_jobs", "done"),
         ]  # fmt: skip
-        assert await goals_to_record(session) == [INTERVIEW, FOLLOW_UP, LEARN, ABOUT_THEM]
+        assert await goals_to_record(session) == [INTERVIEW, FOLLOW_UP, LEARN, ABOUT_THEM, WARMER]
         assert await goals_on_show(session) == [SHORTLIST.text]
     # It worked on a copy. Mira's own board has only what the story put there.
     assert await count(app, Application, Application.user_id == DEMO_PERSON) == len(BOARD) + 2
@@ -222,6 +247,7 @@ async def test_when_a_recording_is_out_of_date(
             SHORTLIST: saves(ids),
             INTERVIEW: (calls("prepare_interview", "c1"), says("Go.")),
             ABOUT_THEM: (calls("about_employer", "c1", id=await harbours(app)), says("They sail.")),
+            WARMER: writes(await harbours(app)),
         }
         script(*does.get(goal, [says("Nothing for now.")]))
         await record_it(app, goal)
@@ -243,6 +269,7 @@ async def test_when_a_recording_is_out_of_date(
             SHORTLIST.text,
             LEARN.text,
             ABOUT_THEM.text,
+            WARMER.text,
         ]
         await session.execute(update(Job).where(Job.id == ids[SAUNAS]).values(closed_at=func.now()))
         assert await due() == [SHORTLIST]
@@ -315,6 +342,57 @@ async def test_getting_ready_for_an_interview(
     path = f"/applications/{step['jobs'][0]['application_id']}/preparation"
     assert (await mira.done("GET", path))["status"] == "ready"
     assert step["found"].split(" ")[1:3] == ["likely", "questions"]
+
+
+async def test_a_letter_lands_on_the_board(
+    app: FastAPI, client: httpx.AsyncClient, ids: dict[Opening, int], script: Script
+) -> None:
+    script(*writes(await harbours(app)))
+    await record_it(app, WARMER)
+    async with app.state.sessionmaker() as session:
+        [kept] = await session.scalars(select(DemoRun))
+        assert (
+            kept.answer["letter"]["tone"] == "warm" and DRAFT[:60] in kept.answer["letter"]["text"]
+        )
+
+    mira, other = await visit(client), await visit(client)
+    for browser in (mira, other):
+        board = (await browser.done("GET", "/applications"))["items"]
+        browser.application = next(
+            each["id"] for each in board if each["job"]["company"]["name"] == HARBOURS.company
+        )
+    hers = (await mira.texts())["letter"]
+    done = (await mira.states("/agent/runs", goal=WARMER.text))[-1]
+    assert (done["status"], done["answer"]["jobs"]) == ("done", [])
+    assert [step["title"].split(" ")[0] for step in done["steps"]] == ["Read", "Drafted"]
+    letter = (await mira.texts())["letter"]
+    assert letter["body"] == kept.answer["letter"]["text"] != hers["body"]
+    assert (letter["tone"], letter["status"], letter["in_doubt"]) == ("warm", "draft", 0)
+    assert letter["made_by"] and letter["steps"] and letter["before"]
+    # They can go back to hers, and nobody else's board has changed.
+    assert (await mira.done("POST", f"/texts/{letter['id']}/previous"))["body"] == hers["body"]
+    assert (await other.texts())["letter"]["body"] == hers["body"]
+    # Someone who has taken the job off their board gets the answer all the same.
+    await other.ask("DELETE", f"/applications/{other.application}")
+    assert (await other.states("/agent/runs", goal=WARMER.text))[-1]["status"] == "done"
+
+
+async def test_a_letter_that_is_not_fit_to_be_shown(
+    app: FastAPI, ids: dict[Opening, int], script: Script, letters: respx.Route
+) -> None:
+    job = await harbours(app)
+    # It only read the one that's there.
+    script(calls("draft_cover_letter", "c1", id=job), says("You have one."))
+    with pytest.raises(NotKept, match="no new letter"):
+        await record_it(app, WARMER)
+    script(calls("draft_cover_letter", "c1", id=job, again=True), says("Here it is."))
+    with pytest.raises(NotKept, match="Nobody asked for this"):
+        await record_it(app, LEARN)
+    made_up = DRAFT.replace("I also moved", "I led twelve people and moved")
+    letters.mock(side_effect=letter_writer(made_up))
+    script(*writes(job))
+    with pytest.raises(NotKept, match=r"The letter: .+ twelve"):
+        await record_it(app, WARMER)
 
 
 async def test_saying_no_or_only_one_of_them(
@@ -409,7 +487,7 @@ async def test_first_the_runs_and_then_the_words(
         await session.commit()
 
     monkeypatch.setattr(ahead, "record", recorded)
-    for name in ("record_letter", "record_interview"):
+    for name in ("record_letter", "record_interview", "record_look"):
 
         async def kept(*_: Any, name: str = name) -> None:
             done.append(name)
@@ -422,7 +500,15 @@ async def test_first_the_runs_and_then_the_words(
     async def letters_due(*_: Any) -> list[Take]:
         return [] if "record_letter" in done else [Take()]
 
+    async def look_is_due(*_: Any) -> bool:
+        return "record_look" not in done
+
+    async def no_answers_due(*_: Any) -> list[Any]:
+        return []
+
     monkeypatch.setattr(interview, "is_due", interview_is_due)
+    monkeypatch.setattr(tailoring, "is_due", look_is_due)
+    monkeypatch.setattr(ahead, "answers_to_record", no_answers_due)
     monkeypatch.setattr(ahead, "takes_to_record", letters_due)
     monkeypatch.setattr(explain, "explain", explained)
     async with app.state.sessionmaker() as session:
@@ -440,10 +526,12 @@ async def test_first_the_runs_and_then_the_words(
             break
         turn = Turn.of(found[-1].payload)
     # Everything is done, and the one that no model had words for wasn't tried twice.
-    assert set(done[:7]) == {"record_letter", "record_interview", *GOALS}
-    on_board = set(done[7:])
-    assert len(done[7:]) == len(on_board) and ids[PIPELINES] in on_board
-    assert turn.skip == [ids[MARINA]] and turn.runs == 7
+    recorded_first = {"record_letter", "record_interview", "record_look", *GOALS}
+    runs = len(recorded_first)
+    assert set(done[:runs]) == recorded_first
+    on_board = set(done[runs:])
+    assert len(done[runs:]) == len(on_board) and ids[PIPELINES] in on_board
+    assert turn.skip == [ids[MARINA]] and turn.runs == runs
     assert ids[FERRIES] in on_board and ids[SAUNAS] in on_board
     # The ads that are gone count too, because someone may open their page.
     assert len(on_board) == len(BOARD) + 3

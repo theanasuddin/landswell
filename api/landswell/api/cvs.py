@@ -31,12 +31,13 @@ from landswell.api.schemas import (
     NoticeLeftIn,
     NoticeOut,
     NoticesOut,
+    RecordedLookOut,
     SourceLineOut,
     TypoIn,
     WritingStepOut,
 )
 from landswell.applications import board
-from landswell.core.auth import CurrentUserDep, not_in_the_demo
+from landswell.core.auth import CurrentUser, CurrentUserDep
 from landswell.core.db import SessionDep
 from landswell.core.errors import ApiError
 from landswell.core.live import Live
@@ -50,6 +51,7 @@ from landswell.cv.typos import correct
 from landswell.db import repositories
 from landswell.db.models import Application, Preferences
 from landswell.db.usage import DAILY_LIMITS, left_today
+from landswell.demo import tailoring as recording
 from landswell.profile.store import read_parts
 from landswell.typeset.store import cv_for, own_cv, read_choices
 
@@ -85,8 +87,11 @@ def _start(start: Start) -> CvStartOut:
     )
 
 
-async def _out(session: SessionDep, application: Application, found: store.Look) -> CvOut:
+async def _out(
+    session: SessionDep, user: CurrentUser, application: Application, found: store.Look
+) -> CvOut:
     row = found.row
+    shown = await recording.on_show(session, user.id) if user.in_demo else None
     return CvOut(
         status=row.status if row else "none",  # type: ignore[arg-type]
         start=_start(found.start),
@@ -105,6 +110,7 @@ async def _out(session: SessionDep, application: Application, found: store.Look)
         left=await left_today(session, application.user_id, "suggest_cv"),
         a_day=DAILY_LIMITS["suggest_cv"],
         updated_at=row.updated_at if row else None,
+        recorded=RecordedLookOut(application_id=shown.id, company=recording.FOR) if shown else None,
     )
 
 
@@ -127,19 +133,34 @@ type MineToChange = Annotated[Application, Depends(_mine_to_change)]
 
 
 @router.get("/applications/{application_id}/cv", responses=NONE)
-async def read_cv(application: Mine, session: SessionDep) -> CvOut:
+async def read_cv(application: Mine, user: CurrentUserDep, session: SessionDep) -> CvOut:
     """The CV for one job, with every change in its place."""
-    return await _out(session, application, await store.look(session, application))
+    return await _out(session, user, application, await store.look(session, application))
+
+
+_ONLY_RECORDED = (
+    "The demo asks no models. You can change any line of this CV yourself, and watch how a model "
+    f"went through the one for {recording.FOR}."
+)
 
 
 async def _begun(
-    application: MineToChange, session: SessionDep, request: Request
+    application: MineToChange, user: CurrentUserDep, session: SessionDep, request: Request
 ) -> AsyncIterator[Live]:
     application_id = application.id
-    with in_plain_words():
-        await store.begin(session, application)
-    state = request.app.state
-    async with store.write(state.sessionmaker, state.settings, application_id) as live:
+    sessions = request.app.state.sessionmaker
+    if user.in_demo:
+        shown = await recording.on_show(session, user.id)
+        if shown is None or shown.id != application_id:
+            raise ApiError(403, "demo", _ONLY_RECORDED)
+        with in_plain_words():
+            await store.begin(session, application, counts_as="watch_letter")
+        reading = store.read_by(recording.play, sessions, application_id, counts_as="watch_letter")
+    else:
+        with in_plain_words():
+            await store.begin(session, application)
+        reading = store.write(sessions, request.app.state.settings, application_id)
+    async with reading as live:
         yield live
 
 
@@ -147,86 +168,97 @@ async def _begun(
     "/applications/{application_id}/cv",
     response_class=EventSourceResponse,
     responses={**NONE, **NOT_NOW, **LIMIT},
-    dependencies=[
-        not_in_the_demo(
-            "The demo asks no models. You can change any line of this CV yourself. To see what a "
-            "model suggests, open the CV for Kaarnavene Labs."
-        )
-    ],
 )
 async def suggest_changes(
-    live: Annotated[Live, Depends(_begun)], request: Request
+    live: Annotated[Live, Depends(_begun)], user: CurrentUserDep, request: Request
 ) -> AsyncIterator[CvOut]:
     """Look for what to change. The answer is a stream: the whole CV again after every step.
     What the person accepted or skipped before stays.
 
-    Closing the stream doesn't stop it. GET the CV to see how it went.
+    Closing the stream doesn't stop it. GET the CV to see how it went. In the demo it's a
+    recording, for the application that the CV names under `recorded`.
     """
     async for _ in live.changes():
         async with request.app.state.sessionmaker() as session:
             if application := await session.get(Application, live.id):
-                yield await _out(session, application, await store.look(session, application))
+                yield await _out(session, user, application, await store.look(session, application))
 
 
 @router.put("/applications/{application_id}/cv/changes/{change_id}", responses={**NONE, **NOT_NOW})
 async def decide_on_change(
-    change_id: str, body: CvDecisionIn, application: MineToChange, session: SessionDep
+    change_id: str,
+    body: CvDecisionIn,
+    application: MineToChange,
+    user: CurrentUserDep,
+    session: SessionDep,
 ) -> CvOut:
     """Accept a change, skip it, or open it again."""
     with in_plain_words():
         found = await store.decide(session, application, change_id, body.state)
-    return await _out(session, application, found)
+    return await _out(session, user, application, found)
 
 
 @router.post("/applications/{application_id}/cv/accept", responses={**NONE, **NOT_NOW})
-async def accept_all_changes(application: MineToChange, session: SessionDep) -> CvOut:
+async def accept_all_changes(
+    application: MineToChange, user: CurrentUserDep, session: SessionDep
+) -> CvOut:
     """Accept what's still open, but for those with something that only the person can tell."""
     with in_plain_words():
         found = await store.accept_all(session, application)
-    return await _out(session, application, found)
+    return await _out(session, user, application, found)
 
 
 @router.put("/applications/{application_id}/cv/wording", responses={**NONE, **NOT_NOW})
-async def write_by_hand(body: CvWordingIn, application: MineToChange, session: SessionDep) -> CvOut:
+async def write_by_hand(
+    body: CvWordingIn, application: MineToChange, user: CurrentUserDep, session: SessionDep
+) -> CvOut:
     """A headline, a summary or a line in the person's own words, or a line less."""
     with in_plain_words():
         found = await store.write_by_hand(session, application, body.kind, body.line, body.text)
-    return await _out(session, application, found)
+    return await _out(session, user, application, found)
 
 
 @router.put("/applications/{application_id}/cv/skills", responses={**NONE, **NOT_NOW})
-async def list_skills(body: CvSkillsIn, application: MineToChange, session: SessionDep) -> CvOut:
+async def list_skills(
+    body: CvSkillsIn, application: MineToChange, user: CurrentUserDep, session: SessionDep
+) -> CvOut:
     """Which skills it names, in their order."""
     with in_plain_words():
         found = await store.list_skills(session, application, body.names)
-    return await _out(session, application, found)
+    return await _out(session, user, application, found)
 
 
 @router.put("/applications/{application_id}/cv/start", responses={**NONE, **NOT_NOW})
-async def begin_from(body: CvStartIn, application: MineToChange, session: SessionDep) -> CvOut:
+async def begin_from(
+    body: CvStartIn, application: MineToChange, user: CurrentUserDep, session: SessionDep
+) -> CvOut:
     """Begin from a version of their CV, or from their profile. What was changed for this job
     stays on top of it."""
     with in_plain_words():
         found = await store.begin_from(session, application, body.version)
-    return await _out(session, application, found)
+    return await _out(session, user, application, found)
 
 
 @router.put("/applications/{application_id}/cv/entries/{key}", responses={**NONE, **NOT_NOW})
 async def leave_out_entry(
-    key: str, body: CvEntryIn, application: MineToChange, session: SessionDep
+    key: str,
+    body: CvEntryIn,
+    application: MineToChange,
+    user: CurrentUserDep,
+    session: SessionDep,
 ) -> CvOut:
     """Do without a job, a project or a degree on this CV, or put it back."""
     with in_plain_words():
         found = await store.leave_out(session, application, key, out=body.left_out)
-    return await _out(session, application, found)
+    return await _out(session, user, application, found)
 
 
 @router.delete("/applications/{application_id}/cv", responses={**NONE, **NOT_NOW})
-async def start_over(application: MineToChange, session: SessionDep) -> CvOut:
+async def start_over(application: MineToChange, user: CurrentUserDep, session: SessionDep) -> CvOut:
     """Forget every change."""
     with in_plain_words():
         found = await store.start_over(session, application)
-    return await _out(session, application, found)
+    return await _out(session, user, application, found)
 
 
 # Their CV for no job in particular

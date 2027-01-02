@@ -1,18 +1,21 @@
 "use client";
 
-import { LoaderCircle, PenLine, Trash2 } from "lucide-react";
+import { LoaderCircle, PenLine, Play, Trash2 } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 
 import { useInDemo } from "@/components/demo/use-in-demo";
 import { Button } from "@/components/ui/button";
 import { Field, Textarea } from "@/components/ui/field";
 import { Problem } from "@/components/ui/problem";
-import type { WrittenText, WrittenTexts } from "@/lib/api/client";
+import type { RecordedAnswer, WrittenText, WrittenTexts } from "@/lib/api/client";
 import { useAddStory } from "@/lib/api/stories";
 import { useText, type WriteAnswer } from "@/lib/api/texts";
+import { recordingOf } from "@/lib/forms";
 import { charsLabel, countChars } from "@/lib/letters";
 import { postedPhrase } from "@/lib/jobs";
 import { MAX_STORY } from "@/lib/stories";
+
+import { useCanAnswer } from "./use-can-answer";
 
 /** What the person told another employer who asked the same. */
 function Earlier({ earlier, onUse }: { earlier: NonNullable<WrittenText["earlier"]>; onUse: () => void }) {
@@ -26,6 +29,35 @@ function Earlier({ earlier, onUse }: { earlier: NonNullable<WrittenText["earlier
         Start from this
       </Button>
     </figure>
+  );
+}
+
+/** What the demo has in place of a model. */
+function Recording({
+  recording: { own_words: said },
+  starting,
+  disabled,
+  onWatch,
+}: {
+  recording: RecordedAnswer;
+  starting: boolean;
+  disabled: boolean;
+  onWatch: () => void;
+}) {
+  return (
+    <div className="space-y-4">
+      <p className="text-sm leading-relaxed text-fg-muted">
+        The demo asks no models, so this is a recording. One of them answered this from the ad
+        {said ? ", Mira\u2019s profile and what she told it first:" : " and Mira\u2019s profile."}
+      </p>
+      {said ? (
+        <blockquote className="border-l border-line pl-4 text-sm leading-relaxed text-fg">{said}</blockquote>
+      ) : null}
+      <Button size="sm" disabled={disabled} onClick={onWatch}>
+        {starting ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Play aria-hidden="true" />}
+        Watch it being written
+      </Button>
+    </div>
   );
 }
 
@@ -51,11 +83,15 @@ export function AnswerStart({
 }) {
   const id = useId();
   const { edit, remove } = useText(applicationId, text.id);
-  const [words, setWords] = useState(text.own_words ?? "");
   const { only_you: onlyYou, asks, story, earlier, max_chars: room } = text;
-  // The demo asks no models, but the checks look at an answer that a visitor types.
+  // The demo asks no models. It has recordings of one, and the checks look at an answer that a
+  // visitor types.
   const inDemo = useInDemo();
-  const canDraft = !onlyYou && !byHand && !inDemo && texts.can_write && texts.answers_left > 0;
+  const canAnswer = useCanAnswer(texts)(text);
+  const canDraft = !onlyYou && !byHand && !inDemo && canAnswer;
+  const recording = inDemo && !byHand ? recordingOf(texts, text) : undefined;
+  // What was said for a recording stands above the box.
+  const [words, setWords] = useState((!recording && text.own_words) || "");
   // What they tell here may answer the same question elsewhere.
   const [keep, setKeep] = useState(false);
   const addStory = useAddStory();
@@ -89,10 +125,18 @@ export function AnswerStart({
           {asks}
         </p>
       ) : null}
+      {recording ? (
+        <Recording
+          recording={recording}
+          starting={write.isPending}
+          disabled={busy}
+          onWatch={() => write.mutate({ id: text.id, own_words: null }, { onSuccess: onStarted })}
+        />
+      ) : null}
       {earlier ? <Earlier earlier={earlier} onUse={() => setWords(earlier.body)} /> : null}
       <Field
         id={`${id}-words`}
-        label={onlyYou || !canDraft ? "Your answer" : "What would you say?"}
+        label={recording ? "Or type one yourself" : onlyYou || !canDraft ? "Your answer" : "What would you say?"}
         optional={canDraft && !asks}
         hint={canDraft ? "A few words are enough. The answer builds on them." : undefined}
       >

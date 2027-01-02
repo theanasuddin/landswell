@@ -3,7 +3,7 @@ played back for whoever gives the agent the same goal.
 
 A recording has every state of every step, so visitors watch what people with an account
 watch, only without the wait for a model. What a run saves is saved again on the visitor's own
-board, once they've said yes themselves.
+board, once they've said yes themselves, and a letter it has written is put there as well.
 """
 
 import asyncio
@@ -25,17 +25,25 @@ from landswell.agent.steps import Step, Steps
 from landswell.applications import board
 from landswell.core.config import Settings
 from landswell.core.live import Live, Tell
+from landswell.core.steps import Step as WritingStep
 from landswell.db.models import AgentRun, AgentStep, DemoRun, Job
 from landswell.demo import NotKept
 from landswell.demo.days import ZONE
+from landswell.demo.letter import FOR, marks_in
 from landswell.demo.versions import VERSION
-from landswell.demo.visitors import own_copy
+from landswell.demo.visitors import application_for, own_copy
+from landswell.letters.sources import read_both_sides
+from landswell.letters.store import from_json, letter_of, look_over, put_letter
+from landswell.letters.write import Written
 from landswell.llm.router import Model
 
 log = logging.getLogger(__name__)
 
 # After this long, other jobs would come out on top.
 GETS_OLD = timedelta(days=7)
+# The tools that leave something behind without asking first.
+LETTER = "draft_cover_letter"
+_WRITES = (LETTER, "suggest_cv_changes")
 # Nobody has to wait for a model that has answered already. The longest pause before a step
 # changes, and the longest run, in seconds.
 PAUSE, WHOLE_RUN = 2.5, 25.0
@@ -60,6 +68,7 @@ GOALS = (
     Goal("Which of my applications need a follow-up?", of_the_day=True),
     Goal("What should I learn next to get more strong matches?"),
     Goal("Tell me about Kaarnavene Labs before I write to them", does="about_employer"),
+    Goal("Write me a warmer letter to Kaarnavene Labs", does=LETTER),
 )
 
 
@@ -147,11 +156,16 @@ async def record(
                 if step.status == "waiting"
             ]
             outcome = await pursue(desk, goal.text, paused=paused, replies=replies, models=models)
+        letter = None
+        if goal.does == LETTER and outcome.status == "done":
+            letter = await _letter(sessions, user_id)
     if outcome.status != "done" or outcome.answer is None or outcome.cut_short:
         ended = outcome.cut_short or outcome.status
         raise NotKept(f"It ended early ({ended}).", outcome.retry_at)
     if wrong := _not_for_show(steps.all, goal):
         raise NotKept(wrong)
+    if goal.does == LETTER and letter is None:
+        raise NotKept(f"There's no new letter to {FOR}.")
     answers = steps.answers
     waited = sum(step.milliseconds for step in steps.all if step.kind == "wait")
     values = {
@@ -160,6 +174,7 @@ async def record(
         "answer": {
             "text": outcome.answer.text,
             "jobs": [asdict(note) for note in outcome.answer.jobs],
+            "letter": letter,
         },
         "models": list(dict.fromkeys(answer.model for answer in answers)),
         "input_tokens": sum(answer.input_tokens for answer in answers),
@@ -176,6 +191,23 @@ async def record(
         await session.commit()
 
 
+async def _letter(
+    sessions: async_sessionmaker[AsyncSession], user_id: uuid.UUID
+) -> dict[str, Any] | None:
+    """What the run has written to the employer of the recorded letters. Raises NotKept when
+    there's something left to settle in it."""
+    async with sessions() as session:
+        application = await application_for(session, user_id, FOR)
+        letter = application and await letter_of(session, application)
+        if application is None or letter is None or letter.made_by is None:
+            return None
+        found = look_over(letter, await read_both_sides(session, application))
+        if marked := marks_in(found):
+            raise NotKept(f"The letter: {marked}")
+        kept = ("rests_on", "steps", "made_by", "opens", "tone", "length")
+        return {"text": letter.body} | {name: getattr(letter, name) for name in kept}
+
+
 def _not_for_show(steps: Sequence[Step], goal: Goal) -> str | None:
     """Nothing went wrong in it, and we can do again what it did."""
     did = [step.kind for step in steps]
@@ -184,11 +216,25 @@ def _not_for_show(steps: Sequence[Step], goal: Goal) -> str | None:
             return f"\u201c{step.title}\u201d {step.status}."
         if step.proposal and step.kind != "save_jobs":
             return f"It changed something: \u201c{step.title}\u201d."
+        if step.kind in _WRITES and step.kind != goal.does:
+            return f"Nobody asked for this: \u201c{step.title}\u201d."
     if did.count("save_jobs") > 1:
         return "It asked for a yes more than once."
     if goal.does and goal.does not in did:
         return f"It never got to {goal.does}."
     return None
+
+
+def _last_done(frames: Sequence[Frame], kind: str) -> int | None:
+    """Where a tool was done for the last time."""
+    return max(
+        (
+            index
+            for index, frame in enumerate(frames)
+            if (frame["step"]["kind"], frame["step"]["status"]) == (kind, "done")
+        ),
+        default=None,
+    )
 
 
 # Playing back
@@ -217,7 +263,9 @@ async def _play(sessions: async_sessionmaker[AsyncSession], run_id: uuid.UUID, t
         recorded = await session.get_one(DemoRun, run.goal)
         answered = await steps_of(session, run_id, "approved", "declined")
     frames: Sequence[Frame] = recorded.frames  # type: ignore[assignment]
-    answer = recorded.answer
+    answer: Mapping[str, Any] = {name: recorded.answer[name] for name in ("text", "jobs")}
+    letter = recorded.answer.get("letter")
+    letter_at = _last_done(frames, LETTER) if letter else None
     begin = (run.paused or {}).get("frame", 0)
     said: dict[str, Any] = {}
     if begin and answered:
@@ -245,6 +293,8 @@ async def _play(sessions: async_sessionmaker[AsyncSession], run_id: uuid.UUID, t
             if answered and values["position"] == answered[0].position:
                 values |= said
             await store_step(session, run_id, values)
+            if letter and index == letter_at:
+                await _put_on_board(session, run, letter)
             if values["status"] == "waiting":
                 await _end(session, run_id, "waiting", paused={"frame": index + 1})
                 await session.commit()
@@ -280,6 +330,22 @@ async def _end(session: AsyncSession, run_id: uuid.UUID, status: str, **values: 
         .values(status=status, updated_at=func.now(), **values)
         .execution_options(synchronize_session=False)
     )
+
+
+async def _put_on_board(session: AsyncSession, run: AgentRun, letter: Mapping[str, Any]) -> None:
+    """The letter that the run has written, unless they've taken the job off their board."""
+    there = await application_for(session, run.user_id, FOR)
+    if there is None:
+        return
+    application = await board.find(session, run.user_id, there.id, to_change=True)
+    written = Written(
+        letter["text"],
+        {sentence: from_json(lines) for sentence, lines in letter["rests_on"].items()},
+        letter["made_by"],
+        [WritingStep(**step) for step in letter["steps"]],
+        opens=letter["opens"],
+    )
+    await put_letter(session, application, written, letter["tone"], letter["length"])
 
 
 async def _do_as_told(

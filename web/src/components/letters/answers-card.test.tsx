@@ -54,7 +54,7 @@ const show = (answers: WrittenText[] = [], changes: Partial<WrittenTexts> = {}, 
     letter: null, better_writer: false, answers, emails: [], emails_left: 12, emails_a_day: 12, can_write: true, letters_left: 8, letters_a_day: 8, answers_left: 12, answers_a_day: 12,
     suits: { tone: "plain", why: "It suits most ads." }, usual_tone: "plain", has_own_tone: false,
     wishes: { say: [], pay: null, start: null, by_hand: null, most_pages: null, length: "usual" },
-    worth_saying: [],
+    worth_saying: [], recorded_answers: [],
     ...changes,
   };
   render(<AnswersCard application={{ id: "b", stage, job: { company: { name: "Kuura Oy" } } } as ApplicationDetail} />);
@@ -115,6 +115,38 @@ describe("AnswersCard", () => {
     press("Save");
     expect(await sent(actions.edit.mutate)).toBe("I like boats.");
     inDemo.mockReturnValue(false);
+  });
+
+  describe("with recordings in the demo", () => {
+    const fast = { question: "What did you make fast?", chars: 240, own_words: null };
+    const why = { question: "Why us?", chars: 300, own_words: "I like boats." };
+    beforeEach(() => void inDemo.mockReturnValue(true));
+    afterEach(() => void inDemo.mockReturnValue(false));
+
+    it("shows how a model wrote an answer, and what it was told first", async () => {
+      show([question()], { recorded_answers: [why, fast] });
+      expect(screen.getByText("I like boats.").tagName).toBe("BLOCKQUOTE");
+      expect(screen.getByLabelText("Or type one yourself")).toBeTruthy();
+      press("Watch it being written");
+      expect(await sent(write.mutate)).toEqual({ id: "a", own_words: null });
+    });
+
+    it("plays them one after the other for the questions of a form", () => {
+      found = theirs();
+      show([], { recorded_answers: [why, fast] });
+      expect(screen.getByText(/^The demo asks no models, so you.ll watch recordings/)).toBeTruthy();
+      press("Answer 2 questions");
+      const added = [question(), question({ id: "c", question: "What did you make fast?" }), question({ id: "d", question: "And now?" })];
+      addAll.mutate.mock.lastCall?.[1]?.onSuccess?.({ ...texts, answers: added });
+      expect(answerAll.mutate.mock.lastCall?.[0]).toEqual(["a", "c"]);
+    });
+
+    it("has nothing to show when the answer needs more room", () => {
+      found = theirs({ fields: [field("Why us?", { max_chars: 100 })] });
+      show([question({ max_chars: 100 })], { recorded_answers: [why] });
+      expect(screen.queryByRole("button", { name: "Watch it being written" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Add 1 question" })).toBeTruthy();
+    });
   });
 
   it("leaves the ones to them that only they can answer, or have answered before", () => {

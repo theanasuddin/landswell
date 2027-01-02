@@ -3,7 +3,6 @@
 import { PenLine } from "lucide-react";
 import { useState } from "react";
 
-import { useInDemo } from "@/components/demo/use-in-demo";
 import { Button } from "@/components/ui/button";
 import { Problem } from "@/components/ui/problem";
 import { PulseDot } from "@/components/ui/pulse-dot";
@@ -11,14 +10,16 @@ import type { WrittenTexts } from "@/lib/api/client";
 import { stopAnswering, useAnswerAll, useAnswering } from "@/lib/api/forms";
 import { canBeWritten } from "@/lib/forms";
 
+import { useCanAnswer } from "./use-can-answer";
+
 /** How far it is with several questions, and a way to go on with the ones that are left. */
 export function AnswerAll({ applicationId, texts }: { applicationId: string; texts: WrittenTexts }) {
   const { ids: answering, error } = useAnswering(applicationId);
   const answerAll = useAnswerAll(applicationId);
-  const inDemo = useInDemo();
+  const canAnswer = useCanAnswer(texts);
   const [stopping, setStopping] = useState(false);
-  const { answers, answers_left: left, can_write: canWrite } = texts;
-  const ready = answers.filter(canBeWritten);
+  const { answers, answers_left: left } = texts;
+  const ready = answers.filter((text) => canBeWritten(text) && canAnswer(text));
 
   if (answering.length) {
     const at = answers.filter((text) => answering.includes(text.id) && !canBeWritten(text)).length;
@@ -46,7 +47,7 @@ export function AnswerAll({ applicationId, texts }: { applicationId: string; tex
     );
   }
   // One question has its own button, and one that's being written says so itself.
-  if (ready.length < 2 || !canWrite || !left || inDemo || answers.some(({ status }) => status === "writing")) return null;
+  if (ready.length < 2 || answers.some(({ status }) => status === "writing")) return null;
   return (
     <div className="mb-6 space-y-3">
       <Button

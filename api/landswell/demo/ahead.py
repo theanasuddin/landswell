@@ -1,9 +1,10 @@
-"""What models do for the demo ahead of time: the agent's runs and the letters to play back, the
-questions for Mira's next interview, and her matches in words. So nobody who looks around has to
-wait for a model, or uses up what others need.
+"""What models do for the demo ahead of time: the agent's runs, the letters, the answers and the
+look at a CV to play back, the questions for Mira's next interview, and her matches in words. So
+nobody who looks around has to wait for a model, or uses up what others need.
 
 It's one thing at a time, a few minutes apart, and it goes on until there's nothing left to do
-that day. When no model is free, the rest waits until one is.
+that day. When no model is free, the rest waits until one is. What can't be kept a few times in a
+row waits until tomorrow.
 """
 
 from collections.abc import Collection
@@ -16,12 +17,14 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from landswell.core.config import Settings
 from landswell.db.models import Application, DemoRun, Job, MatchExplanation
-from landswell.demo import DEMO_PERSON, NotKept, interview
+from landswell.demo import DEMO_PERSON, NotKept, interview, tailoring
+from landswell.demo.answer import Ask, answers_to_record, record_answer
 from landswell.demo.days import ZONE
 from landswell.demo.interview import record_interview
 from landswell.demo.letter import TAKES, Take, record_letter, takes_to_record
 from landswell.demo.reel import Goal, goals_to_record, record
 from landswell.demo.stage import HER_HOUR
+from landswell.demo.tailoring import record_look
 from landswell.demo.versions import ON_STAGE
 from landswell.jobs.search import JobRow, read_viewer, select_jobs
 from landswell.llm.router import NoModelAvailable
@@ -39,6 +42,9 @@ APART = timedelta(minutes=3)
 LATER = timedelta(minutes=30)
 # A recording that couldn't be kept is tried again, but not all day.
 MOST_RUNS = 20
+# So often that it's the recording's own fault, and what it asks of the models is better spent
+# on people.
+MOST_TRIES = 4
 MOST_THINGS = 60
 # The letters that come before everything else. The other tones can wait.
 FIRST_LETTERS = TAKES[:3]
@@ -46,7 +52,7 @@ FIRST_LETTERS = TAKES[:3]
 BEST = 8
 
 
-type _Recording = Goal | Take | Literal["interview"]
+type _Recording = Goal | Take | Ask | Literal["interview", "cv"]
 
 
 @dataclass(frozen=True)
@@ -62,6 +68,8 @@ class Turn:
     skip: list[int] = field(default_factory=list)
     # What couldn't be kept in this round. The others go first.
     tried: list[str] = field(default_factory=list)
+    # How often each of them was tried and turned out badly.
+    failed: dict[str, int] = field(default_factory=dict)
     # Why recordings weren't kept, for whoever looks after the app.
     not_kept: list[str] = field(default_factory=list)
 
@@ -104,27 +112,40 @@ async def take_turn(
             to_record += [take for take in letters if take in FIRST_LETTERS]
             if await interview.is_due(session, now):
                 to_record.append("interview")
+            to_record += await answers_to_record(session, now)
+            if await tailoring.is_due(session, now):
+                to_record.append("cv")
             to_record += await goals_to_record(session, now)
             to_record += [take for take in letters if take not in FIRST_LETTERS]
+    to_record = [each for each in to_record if turn.failed.get(_name_of(each), 0) < MOST_TRIES]
     wait_until = now + APART
     done = replace(turn, number=turn.number + 1)
+    name = ""
     try:
         if to_record:
             left = [each for each in to_record if _name_of(each) not in turn.tried]
             next_one = (left or to_record)[0]
-            tried = [*(turn.tried if left else ()), _name_of(next_one)]
+            name = _name_of(next_one)
+            tried = [*(turn.tried if left else ()), name]
             done = replace(done, runs=turn.runs + 1, tried=tried)
             match next_one:
                 case Take() as take:
                     await record_letter(sessions, settings, take)
+                case Ask() as ask:
+                    await record_answer(sessions, settings, ask)
                 case Goal() as goal:
                     await record(sessions, settings, goal)
+                case "cv":
+                    await record_look(sessions, settings)
                 case "interview":
                     await record_interview(sessions, settings)
         elif not await _put_in_words(sessions, settings, turn.skip):
             return
     except NotKept as exc:
         done = replace(done, not_kept=[*turn.not_kept, str(exc)])
+        if exc.retry_at is None:
+            failed = turn.failed | {name: turn.failed.get(name, 0) + 1}
+            done = replace(done, failed=failed)
         wait_until = max(wait_until, exc.retry_at or wait_until)
     except NoModelAvailable as exc:
         wait_until = max(wait_until, exc.retry_at or now + LATER)
@@ -135,9 +156,9 @@ async def take_turn(
         await session.commit()
 
 
-def _name_of(recording: Goal | Take | str) -> str:
+def _name_of(recording: Goal | Take | Ask | str) -> str:
     match recording:
-        case Take():
+        case Take() | Ask():
             return recording.goal
         case Goal():
             return recording.text

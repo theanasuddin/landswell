@@ -2,6 +2,7 @@
 done again, and what they see of it."""
 
 from collections.abc import Iterator
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -17,8 +18,9 @@ from landswell.core.limits import Limiter
 from landswell.core.steps import Step
 from landswell.db.models import DemoRun, DemoVisitor, Task
 from landswell.db.usage import DAILY_LIMITS
-from landswell.demo import ahead, letter
+from landswell.demo import ahead, letter, playback
 from landswell.demo.ahead import Turn, take_turn
+from landswell.demo.answer import ASKS, Ask
 from landswell.demo.letter import FOR, GOAL, TAKES, Take, record_letter, takes_to_record
 from landswell.demo.reel import GOALS, Goal, NotKept
 from landswell.demo.stage import ZONE, set_the_stage
@@ -62,7 +64,7 @@ WATCHED = [
 async def stage(db: None, app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(route, "_copies", Limiter(100, 60))
     for pause in ("WORKS", "WORKS_AT_MOST", "READS"):
-        monkeypatch.setattr(letter, pause, 0)
+        monkeypatch.setattr(playback, pause, 0)
     async with app.state.sessionmaker() as session:
         await add_openings(session, SAUNAS)
         await set_the_stage(session, datetime.now(ZONE).date())
@@ -184,11 +186,22 @@ async def test_the_letter_takes_turns_with_the_runs(
         tried.append("the interview")
         raise NotKept("It heard nothing in the recording.")
 
+    async def no_answer(_sessions: Any, _settings: Any, ask: Ask) -> None:
+        tried.append(ask.goal)
+        raise NotKept("It asks: Since when?")
+
+    async def no_look(*_: Any) -> None:
+        tried.append("the CV")
+        raise NotKept("1 new wordings.")
+
     monkeypatch.setattr(ahead, "record", no_run)
+    monkeypatch.setattr(ahead, "record_answer", no_answer)
+    monkeypatch.setattr(ahead, "record_look", no_look)
+    monkeypatch.setattr(ahead, "MOST_RUNS", 100)
     monkeypatch.setattr(ahead, "record_letter", no_letter)
     monkeypatch.setattr(ahead, "record_interview", no_interview)
     turn = Turn(datetime.now(ZONE).date().isoformat())
-    count = len(TAKES) + 1 + len(GOALS)
+    count = len(TAKES) + len(ASKS) + 2 + len(GOALS)
     for _ in range(count + 1):
         await take_turn(app.state.sessionmaker, settings, turn)
         async with app.state.sessionmaker() as session:
@@ -198,8 +211,16 @@ async def test_the_letter_takes_turns_with_the_runs(
     letters = [take.goal for take in TAKES]
     assert letters[:3] == [GOAL, f"{GOAL}, own, them first", f"{GOAL}, own, work first"]
     goals = [goal.text for goal in GOALS]
-    assert tried == [*letters[:3], "the interview", *goals, *letters[3:], letters[0]]
+    asks = [ask.goal for ask in ASKS]
+    first = [*letters[:3], "the interview", *asks, "the CV", *goals, *letters[3:]]
+    assert tried == [*first, letters[0]]
     assert turn.runs == count + 1
+    # What's never fit to be shown isn't tried all day. A busy model is another matter.
+    assert turn.failed == dict.fromkeys(["interview", *asks, "cv", *goals], 1)
+    given_up = {name: ahead.MOST_TRIES for name in turn.failed}
+    tried.clear()
+    await take_turn(app.state.sessionmaker, settings, replace(turn, tried=letters, failed=given_up))
+    assert tried == [letters[0]]
 
 
 # Watching
@@ -213,7 +234,7 @@ async def test_a_visitor_watches_it_being_written(
 ) -> None:
     # Long enough to be seen on a busy computer too.
     for pause in ("WORKS", "WORKS_AT_MOST", "READS"):
-        monkeypatch.setattr(letter, pause, 0.3)
+        monkeypatch.setattr(playback, pause, 0.3)
     await record_it(app)
     asked = groq.call_count
     mira = await visit(client)
@@ -284,7 +305,7 @@ async def test_enough_of_them_for_a_day(
     assert (await mira.states(two=True))[-1]["opens"] == "them"
     refused = await mira.ask("POST", f"/applications/{mira.application}/letter", two=True)
     assert code(refused) == (429, "daily_limit")
-    assert "watched 3 letters" in refused.json()["error"]["message"]
+    assert "watched 3 recordings" in refused.json()["error"]["message"]
 
 
 async def test_the_checks_go_by_what_the_profile_says_now(
@@ -314,9 +335,9 @@ async def test_there_is_one_letter_to_watch(app: FastAPI, client: httpx.AsyncCli
 
 async def test_people_can_follow_it(monkeypatch: pytest.MonkeyPatch) -> None:
     for name, seconds in (("WORKS", 1), ("WORKS_AT_MOST", 3), ("READS", 2)):
-        monkeypatch.setattr(letter, name, seconds)
+        monkeypatch.setattr(playback, name, seconds)
     begun, over = Step("read", "Reading the ad"), Step("read", "Read the ad", "done")
-    pause = letter._pause  # pyright: ignore[reportPrivateUsage]
+    pause = playback.pause
     assert pause([begun], 0) == 0
     # There's time to read what came of a step before the next one begins.
     assert pause([over, begun], 0) == 2

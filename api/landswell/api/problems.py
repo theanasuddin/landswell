@@ -190,7 +190,7 @@ _LIMITS: dict[Action, str] = {
     "run_agent": "You've used today's {limit} questions to the agent. Try again tomorrow.",
     "explain_match": "You've had {limit} matches explained today. Try again tomorrow.",
     "write_letter": "You've had today's {limit} letters. Try again tomorrow, or write it yourself.",
-    "watch_letter": "You've watched {limit} letters being written today. Come back tomorrow.",
+    "watch_letter": "You've watched {limit} recordings today. Come back tomorrow.",
     "write_answer": "You've had today's {limit} answers. Try again tomorrow, or write it yourself.",
     "write_email": "You've had today's {limit} emails. Try again tomorrow, or use the plain one.",
     "write_sentence": "You've had {limit} sentences written again today. Edit this one yourself.",
