@@ -1074,11 +1074,17 @@ def says_again(sentence: str, earlier: Iterable[str]) -> bool:
     )
 
 
+_HOW_IT_IS_NOW = re.compile(r"\W*(?:now|today|these days),? (?:it|they|that|the)\b", re.IGNORECASE)
+
+
 def has_the_numbers(sentence: str, earlier: Iterable[str]) -> bool:
     """Whether one of the sentences before this one had two of its numbers together: "from 2 s to
-    300 ms"."""
+    300 ms". After that, "now it's 300 ms" says nothing new either."""
     numbers = _numbers_in(sentence)
-    return len(numbers) > 1 and any(len(numbers & _numbers_in(each)) > 1 for each in earlier)
+    now = len(numbers) == 1 and _HOW_IT_IS_NOW.match(sentence)
+    return any(
+        len(numbers & there) > 1 or (now and numbers < there) for there in map(_numbers_in, earlier)
+    )
 
 
 def _entries_named(sentence: str, entries: Iterable[Entry]) -> list[Entry]:

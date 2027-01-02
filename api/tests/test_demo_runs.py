@@ -90,11 +90,10 @@ def letters() -> Iterator[respx.Route]:
         yield net.post(GROQ).mock(side_effect=letter_writer(DRAFT))
 
 
-def writes(harbours: int) -> tuple[Any, ...]:
-    """A run that first hears that there's a letter already, and then writes another."""
+def writes() -> tuple[Any, ...]:
+    """A run that begins with a number it has made up. What she asked for says which job it is."""
     return (
-        calls("draft_cover_letter", "c1", id=harbours, tone="warm"),
-        calls("draft_cover_letter", "c2", id=harbours, tone="warm", again=True),
+        calls("draft_cover_letter", "c1", id=1),
         says("It's on your board, and the old one is still there."),
     )
 
@@ -247,7 +246,7 @@ async def test_when_a_recording_is_out_of_date(
             SHORTLIST: saves(ids),
             INTERVIEW: (calls("prepare_interview", "c1"), says("Go.")),
             ABOUT_THEM: (calls("about_employer", "c1", id=await harbours(app)), says("They sail.")),
-            WARMER: writes(await harbours(app)),
+            WARMER: writes(),
         }
         script(*does.get(goal, [says("Nothing for now.")]))
         await record_it(app, goal)
@@ -347,7 +346,7 @@ async def test_getting_ready_for_an_interview(
 async def test_a_letter_lands_on_the_board(
     app: FastAPI, client: httpx.AsyncClient, ids: dict[Opening, int], script: Script
 ) -> None:
-    script(*writes(await harbours(app)))
+    script(*writes())
     await record_it(app, WARMER)
     async with app.state.sessionmaker() as session:
         [kept] = await session.scalars(select(DemoRun))
@@ -364,7 +363,8 @@ async def test_a_letter_lands_on_the_board(
     hers = (await mira.texts())["letter"]
     done = (await mira.states("/agent/runs", goal=WARMER.text))[-1]
     assert (done["status"], done["answer"]["jobs"]) == ("done", [])
-    assert [step["title"].split(" ")[0] for step in done["steps"]] == ["Read", "Drafted"]
+    [step] = done["steps"]
+    assert step["title"] == f"Drafted a letter for {HARBOURS.title} at {HARBOURS.company}"
     letter = (await mira.texts())["letter"]
     assert letter["body"] == kept.answer["letter"]["text"] != hers["body"]
     assert (letter["tone"], letter["status"], letter["in_doubt"]) == ("warm", "draft", 0)
@@ -380,17 +380,17 @@ async def test_a_letter_lands_on_the_board(
 async def test_a_letter_that_is_not_fit_to_be_shown(
     app: FastAPI, ids: dict[Opening, int], script: Script, letters: respx.Route
 ) -> None:
-    job = await harbours(app)
-    # It only read the one that's there.
-    script(calls("draft_cover_letter", "c1", id=job), says("You have one."))
-    with pytest.raises(NotKept, match="no new letter"):
+    # It only looked at what's there.
+    script(calls("list_applications", "c1"), says("You have one."))
+    with pytest.raises(NotKept, match=r"never got to draft_cover_letter, only to list_app"):
         await record_it(app, WARMER)
+    job = await harbours(app)
     script(calls("draft_cover_letter", "c1", id=job, again=True), says("Here it is."))
     with pytest.raises(NotKept, match="Nobody asked for this"):
         await record_it(app, LEARN)
     made_up = DRAFT.replace("I also moved", "I led twelve people and moved")
     letters.mock(side_effect=letter_writer(made_up))
-    script(*writes(job))
+    script(*writes())
     with pytest.raises(NotKept, match=r"The letter: .+ twelve"):
         await record_it(app, WARMER)
 

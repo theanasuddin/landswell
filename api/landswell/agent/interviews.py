@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from landswell.agent.desk import Desk
 from landswell.agent.jobs import read_jobs
+from landswell.agent.named import find_job
 from landswell.agent.papers import NO_SUCH_JOB, on_their_board
 from landswell.agent.stages import KINDS, day_label, interview_in_words, when_label
 from landswell.db.models import Application, Interview, InterviewQuestion, Profile
@@ -373,15 +374,15 @@ _HOW_TO_ANSWER = (
 async def get_ready(desk: Desk, why: str, job_id: int | None, *, again: bool) -> str:
     """Have the questions for an interview put together, unless they're there. Returns what the
     agent hears."""
-    desk.tried.add(KIND)
     async with desk.sessions() as session:
         job_id = job_id or await _which_one(session, desk)
         if job_id is None:
+            desk.tried.add(KIND)
             return _NO_INTERVIEW
-        rows = await read_jobs(session, desk.viewer, [job_id])
-        if not rows:
+        if (row := await find_job(session, desk, job_id)) is None:
             return NO_SUCH_JOB
-        desk.saw(rows)
+        desk.tried.add(KIND)
+        job_id = row.job.id
         application = await on_their_board(session, desk, job_id)
         there = await store.read(session, application)
         await session.commit()

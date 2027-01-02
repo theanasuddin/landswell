@@ -943,6 +943,9 @@ def test_two_numbers_are_told_once() -> None:
     first, second = review(f"{search}\n\n{show}", grounds()).sentences
     assert not first.habits
     assert "The letter has these numbers already" in str(second.habits[-1])
+    # So is the last of them, when it's told as news.
+    _, now = review(f"{search} Now it's 200 ms, and nobody waits.", grounds()).sentences
+    assert "The letter has these numbers already" in str(now.habits)
     # One of them may come again, and other numbers may come at any time.
     for fine in ("The 200 ms have held since then.", "I run 40 pipelines, and 2 people read them."):
         found = review(f"{search}\n\n{fine}", grounds()).sentences[1]

@@ -161,6 +161,8 @@ Better:
 - Insights says why a skill counts as yours when your profile doesn't name it: "You know Linux", beside
   Ubuntu.
 - The day for a follow-up is never a holiday in Finland, Good Friday and Midsummer Eve included.
+- Ask the agent for a letter to an employer on your board, and it finds the job by their name. When you ask for a
+  warmer or a shorter one, you get a new letter, and the one before it is still there.
 - Something you've just saved stays on the page. Now and then it looked gone until you loaded the page again,
   although it was kept.
 

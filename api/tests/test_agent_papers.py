@@ -14,11 +14,13 @@ from fastapi import FastAPI
 from sqlalchemy import func, select, update
 
 from landswell.agent import papers
-from landswell.agent.answer import best_so_far, check_answer
+from landswell.agent.answer import best_so_far, check_answer, not_done
 from landswell.agent.deadline import Deadline
 from landswell.agent.desk import Desk
+from landswell.agent.named import find_job, tone_named, wants_another
 from landswell.agent.run import pursue
 from landswell.agent.steps import Step
+from landswell.applications import board
 from landswell.db.models import (
     Application,
     ApplicationCv,
@@ -206,6 +208,80 @@ async def test_a_letter_that_is_there_already(
     await call(desk, "draft_cover_letter", id=ids[PIPELINES], short=True, again=True)
     assert models.call_count > asked
     assert (await one(app, ApplicationText)).status == "draft"
+
+
+async def saved(app: FastAPI, user_id: uuid.UUID, *job_ids: int) -> None:
+    async with app.state.sessionmaker() as session:
+        for job_id in job_ids:
+            await board.keep(session, user_id, job_id)
+        await session.commit()
+
+
+async def test_a_number_that_the_model_made_up(
+    app: FastAPI, desk: Desk, user_id: uuid.UUID, ids: dict[Opening, int], models: respx.Route
+) -> None:
+    """It hasn't looked yet, and what they wrote says which job they mean."""
+    models.mock(return_value=GOOD_DRAFT)
+    await saved(app, user_id, ids[JOB])
+    desk.they_wrote = ["Write me a letter to Kuura, please"]
+    for guess in (ids[PIPELINES], max(ids.values()) + 40):
+        desk.seen.clear()
+        said = await call(desk, "draft_cover_letter", id=guess, again=True)
+        assert said.startswith("The draft is on the application's page.")
+        assert desk.steps.all[-1].title == "Drafted a letter for Data Engineer at Kuura"
+        assert desk.steps.all[-1].jobs == [ids[JOB]]
+    # What a tool has told it of isn't a guess.
+    await call(desk, "read_jobs", ids=[ids[PIPELINES]])
+    await call(desk, "draft_cover_letter", id=ids[PIPELINES])
+    assert desk.steps.all[-1].title == "Drafted a letter for Data Engineer at Acme"
+
+
+async def test_which_of_two_jobs_at_one_employer(
+    app: FastAPI, desk: Desk, user_id: uuid.UUID, ids: dict[Opening, int]
+) -> None:
+    await saved(app, user_id, ids[PIPELINES], ids[FERRIES])
+    made_up = max(ids.values()) + 40
+    desk.they_wrote = ["Get my CV ready for the Backend Developer job at Acme"]
+    async with app.state.sessionmaker() as session:
+        found = await find_job(session, desk, made_up)
+        assert found and found.job.id == ids[FERRIES]
+        desk.seen.clear()
+        desk.they_wrote = ["Get my CV ready for Acme"]
+        assert await find_job(session, desk, made_up) is None
+    # Until it has found the job, it hasn't done what they asked for.
+    desk.wants = frozenset({"suggest_cv_changes"})
+    assert await call(desk, "suggest_cv_changes", id=made_up) == papers.NO_SUCH_JOB
+    assert not_done(desk) == ["suggest_cv_changes"]
+
+
+async def test_another_letter_than_the_one_there(
+    app: FastAPI, desk: Desk, ids: dict[Opening, int], models: respx.Route
+) -> None:
+    models.mock(return_value=GOOD_DRAFT)
+    await call(desk, "draft_cover_letter", id=ids[JOB])
+    assert (await one(app, ApplicationText)).tone == "plain"
+    asked = models.call_count
+    desk.they_wrote = ["Write me a warmer letter to Kuura"]
+    await call(desk, "draft_cover_letter", id=ids[JOB])
+    assert models.call_count > asked
+    assert (await one(app, ApplicationText)).tone == "warm"
+
+
+@pytest.mark.parametrize(
+    ("asked", "another", "tone"),
+    [
+        ("Write me a warmer letter to Kuura", True, "warm"),
+        ("Write me a letter to Kuura", False, None),
+        ("Make it shorter and less formal", True, None),
+        ("Draft a new cover letter for the job at Kuura", True, None),
+        ("Write a formal letter to Kuura", False, "formal"),
+        ("It's too stiff. Write it again, friendly but confident", True, None),
+        ("I've found a new job, can you write the letter?", False, None),
+    ],
+)
+async def test_what_kind_of_letter(desk: Desk, asked: str, another: bool, tone: str | None) -> None:
+    desk.they_wrote = [asked]
+    assert (wants_another(desk), tone_named(desk)) == (another, tone)
 
 
 async def test_a_letter_with_something_in_doubt(

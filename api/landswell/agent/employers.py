@@ -5,7 +5,7 @@ import time
 
 from landswell.agent.deadline import ROOM_TO_ANSWER
 from landswell.agent.desk import Desk
-from landswell.agent.jobs import read_jobs
+from landswell.agent.named import find_job
 from landswell.agent.papers import NO_SUCH_JOB
 from landswell.agent.steps import Step
 from landswell.core.outside import Outside
@@ -37,11 +37,9 @@ def about_employers(desk: Desk) -> bool:
 async def about_employer(desk: Desk, why: str, job_id: int) -> str:
     """Their notes, after a look around when nobody has read up on them yet."""
     async with desk.sessions() as session:
-        rows = await read_jobs(session, desk.viewer, [job_id])
-        desk.saw(rows)
-        if not rows:
+        if (row := await find_job(session, desk, job_id)) is None:
             return NO_SUCH_JOB
-        name = rows[0].job.company_name
+        job_id, name = row.job.id, row.job.company_name
         known = await read_known(session, desk.user_id, name)
     async with desk.steps.working(KIND, f"Looking up {name}", f"Looked up {name}", why) as step:
         step.jobs = [job_id]

@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from landswell.agent.deadline import ROOM_TO_ANSWER
 from landswell.agent.desk import Desk
-from landswell.agent.jobs import read_jobs
+from landswell.agent.named import find_job, tone_named, wants_another
 from landswell.agent.steps import Step
 from landswell.applications import board
 from landswell.attachments.asked import Wanted
@@ -37,7 +37,10 @@ from landswell.voice.voice import VoiceName
 
 # With less time than this there'd be a draft, but nobody would have checked it.
 LEAST_SECONDS = 60.0
-NO_SUCH_JOB = "There's no open job with this id. Use ids from search_jobs or list_applications."
+NO_SUCH_JOB = (
+    "There's no open job with this id. Get it from search_jobs or list_applications, and call this "
+    "again."
+)
 NO_TIME = (
     "There's no time left for that in this run. Tell them to ask you again, or to use the button "
     "on the application's page."
@@ -62,13 +65,15 @@ async def draft_letter(
     tone: VoiceName | None = None,
 ) -> str:
     """Have a letter written, unless there is one. Returns what the agent hears."""
-    desk.tried.add(kind := "draft_cover_letter")
+    kind = "draft_cover_letter"
     async with desk.sessions() as session:
-        if (row := await _job(session, desk, job_id)) is None:
+        if (row := await find_job(session, desk, job_id)) is None:
             return NO_SUCH_JOB
         there = row.application and await letters.letter_of(session, row.application)
+    desk.tried.add(kind)
+    job_id = row.job.id
     job = desk.seen[job_id]
-    if there and there.body and not again:
+    if there and there.body and not (again or wants_another(desk)):
         reading, read = f"Reading your letter for {job}", f"Read your letter for {job}"
         async with desk.steps.working(kind, reading, read, why) as step:
             step.jobs = [job_id]
@@ -91,7 +96,7 @@ async def draft_letter(
                     session,
                     application,
                     own_words=own_words or None,
-                    tone=tone,
+                    tone=tone or tone_named(desk),
                     length="short" if short else None,
                 )
         except tuple(_NOT_NOW) as exc:
@@ -112,12 +117,14 @@ async def draft_letter(
 
 async def tailor_cv(desk: Desk, why: str, job_id: int, *, again: bool) -> str:
     """Have the CV looked at for one job, unless that was done. Returns what the agent hears."""
-    desk.tried.add(kind := "suggest_cv_changes")
+    kind = "suggest_cv_changes"
     async with desk.sessions() as session:
-        if (row := await _job(session, desk, job_id)) is None:
+        if (row := await find_job(session, desk, job_id)) is None:
             return NO_SUCH_JOB
         there = await cvs.look(session, row.application) if row.application else None
         along = await _goes_along(session, row.application) if row.application else []
+    desk.tried.add(kind)
+    job_id = row.job.id
     job = desk.seen[job_id]
     if there and there.changes and not again:
         reading, read = f"Reading your CV for {job}", f"Read your CV for {job}"
@@ -150,12 +157,6 @@ async def tailor_cv(desk: Desk, why: str, job_id: int, *, again: bool) -> str:
             return _gave_up(step)
         step.found = "\n".join(filter(None, [step.found, _how_many(look)]))
         return desk.tells(f"They're on the application's CV page.\n{_about_cv(look, along)}")
-
-
-async def _job(session: AsyncSession, desk: Desk, job_id: int) -> JobRow | None:
-    rows = await read_jobs(session, desk.viewer, [job_id])
-    desk.saw(rows)
-    return rows[0] if rows else None
 
 
 async def on_their_board(session: AsyncSession, desk: Desk, job_id: int) -> Application:

@@ -221,7 +221,7 @@ def _not_for_show(steps: Sequence[Step], goal: Goal) -> str | None:
     if did.count("save_jobs") > 1:
         return "It asked for a yes more than once."
     if goal.does and goal.does not in did:
-        return f"It never got to {goal.does}."
+        return f"It never got to {goal.does}, only to {', '.join(did) or 'an answer'}."
     return None
 
 

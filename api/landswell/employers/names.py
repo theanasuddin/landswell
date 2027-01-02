@@ -24,10 +24,15 @@ _LEGAL = re.compile(
 
 def key_for(name: str) -> str:
     """`kaarnavene-labs` for "Kaarnavene Labs Oy". It stands in the address of their page."""
-    if key := re.sub(r"[^a-z0-9]+", "-", key_of(name)).strip("-"):
+    if key := with_dashes(name):
         return _LEGAL.sub("", key)[:80].strip("-")
     # A name in letters that we can't write with ours.
     return f"x-{hashlib.sha256(name.strip().lower().encode()).hexdigest()[:12]}"
+
+
+def with_dashes(text: str) -> str:
+    """Its words in plain letters, a dash between them."""
+    return re.sub(r"[^a-z0-9]+", "-", key_of(text)).strip("-")
 
 
 async def names_with(session: AsyncSession, user_id: uuid.UUID, key: str) -> list[str]:
