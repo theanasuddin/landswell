@@ -1,6 +1,8 @@
 """What the agent can look up, what it hears back, and what it may ask to change."""
 
+import re
 import uuid
+from dataclasses import asdict
 from datetime import UTC, datetime
 from typing import Any
 
@@ -10,10 +12,12 @@ from sqlalchemy import select, update
 
 from landswell.agent.changes import Proposal, changed_title
 from landswell.agent.desk import Desk
+from landswell.agent.instructions import instructions
 from landswell.agent.tools import TOOLS, best_to_learn, propose
 from landswell.applications import board
-from landswell.db.models import Application, Job, Profile
+from landswell.db.models import Application, Job, JobRequirements, Profile
 from landswell.insights.market import Gap
+from landswell.reading.salary import salary_said
 from tests.agent_helpers import (
     BERLIN,
     FERRIES,
@@ -483,3 +487,20 @@ def test_the_tools_say_little_to_the_model() -> None:
         assert tool.params_json_schema["required"][0] == "why"
     gated = {tool.name for tool in TOOLS if tool.needs_approval}
     assert gated == {"add_job", "save_jobs", "update_application", "change_preferences"}
+
+
+async def test_no_model_hears_what_someone_wants_to_earn(app: FastAPI, user_id: uuid.UUID) -> None:
+    ids = await set_up(app, user_id, PIPELINES, lowest_salary=5432)
+    async with app.state.sessionmaker() as session:
+        pay = asdict(salary_said("€3,200 to €3,800 a month"))
+        await session.execute(update(JobRequirements).values(salary=pay))
+        await session.commit()
+    desk = await desk_of(app, user_id)
+    told = [
+        instructions(desk),
+        await call(desk, "search_jobs", work="data jobs"),
+        await call(desk, "read_jobs", ids=[ids[PIPELINES]]),
+        await call(desk, "read_profile"),
+    ]
+    assert "Pays less than you want" in told[1]
+    assert not re.search(r"5[,. ]?432", "\n".join(told))

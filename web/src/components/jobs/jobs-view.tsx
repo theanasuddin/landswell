@@ -35,7 +35,15 @@ import type { Strength, Verdict } from "@/lib/match";
 import { newSinceLabel, suggestName } from "@/lib/searches";
 
 import { JOB_BACK_KEY } from "./back-link";
-import { LinkedFilter, MultiFilterMenu, PlacesToggle, SetPlaces, SingleFilterMenu, SortMenu } from "./filter-menu";
+import {
+  LinkedFilter,
+  MultiFilterMenu,
+  PayToggle,
+  PlacesToggle,
+  SetPlaces,
+  SingleFilterMenu,
+  SortMenu,
+} from "./filter-menu";
 import { JobCard } from "./job-card";
 import { KeysMenu, useJobKeys, useKeysOn } from "./job-keys";
 import { KeepSearch, SearchTabs } from "./saved-searches";
@@ -127,7 +135,8 @@ export function JobsView() {
   const secondInUse = filters.country.length + filters.work_mode.length + filters.finnish.length > 0;
   const thirdInUse =
     filters.employment_type.length + filters.company.length + filters.language.length + filters.feedback.length > 0 ||
-    filters.posted_within !== null;
+    filters.posted_within !== null ||
+    filters.names_pay;
   const sorts: JobSort[] = [...(scored ? (["fit"] as const) : []), "new", ...(filters.q.trim() ? (["search"] as const) : [])];
 
   const showElsewhere = (
@@ -228,6 +237,7 @@ export function JobsView() {
                 value={filters.posted_within ? String(filters.posted_within) : null}
                 onChange={(value) => apply({ ...filters, posted_within: value ? Number(value) : null })}
               />
+              <PayToggle pressed={filters.names_pay} onChange={(names_pay) => apply({ ...filters, names_pay })} />
               <MultiFilterMenu
                 label="Type"
                 options={facets?.employment_types ?? []}

@@ -117,6 +117,7 @@ async def test_places_and_verdicts_count(
 async def test_without_a_profile(client: httpx.AsyncClient, me: dict[str, str]) -> None:
     assert await insights(client, me) == {
         "market": None,
+        "trends": None,
         "progress": {
             "saved": 0,
             "applied": 0,

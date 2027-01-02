@@ -21,6 +21,12 @@ test("a visitor tries what the demo has to offer", async ({ page }) => {
     const results = page.getByRole("region", { name: /^\d.* jobs?/ });
     const count = results.getByRole("heading", { level: 2 });
     const all = await count.innerText();
+    await page.getByRole("button", { name: "More filters" }).click();
+    await page.getByRole("button", { name: "Pay in the ad" }).click();
+    await expect(count).not.toHaveText(all);
+    await expect(results.getByRole("listitem").first()).toContainText(/ (an hour|a day|a month|a year)/);
+    await page.getByRole("button", { name: "Pay in the ad" }).click();
+    await expect(count).toHaveText(all);
     await page.getByRole("searchbox", { name: "Search jobs" }).fill("python");
     await expect(count).not.toHaveText(all);
     await expect(results.getByRole("listitem").first()).toBeVisible();

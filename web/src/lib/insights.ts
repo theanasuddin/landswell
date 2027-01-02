@@ -1,4 +1,4 @@
-import type { Market } from "@/lib/api/client";
+import type { Market, Trends } from "@/lib/api/client";
 import { filtersToSearch, NO_FILTERS } from "@/lib/jobs";
 import { languageName } from "@/lib/languages";
 
@@ -15,6 +15,33 @@ export function days(count: number): string {
 
 export function moreMatches(count: number): string {
   return `${count.toLocaleString("en")} more strong ${count === 1 ? "match" : "matches"}`;
+}
+
+/** "December", "Dec" or "December 2026". The month comes as its first day. */
+export function monthName(firstDay: string, how: "long" | "short" | "with year" = "long"): string {
+  const [year, month] = firstDay.split("-").map(Number);
+  return new Date(year, month - 1, 1).toLocaleDateString("en-GB", {
+    month: how === "short" ? "short" : "long",
+    year: how === "with year" ? "numeric" : undefined,
+  });
+}
+
+/** "67 employers and 2 job sites" */
+export function sourcesLabel({ employers, sites }: Pick<Trends, "employers" | "sites">): string {
+  const counted = (count: number, one: string) => (count ? [`${count} ${one}${count === 1 ? "" : "s"}`] : []);
+  return [...counted(employers, "employer"), ...counted(sites, "job site")].join(" and ");
+}
+
+/** How many ads say what the job pays, and how many did the month before. */
+export function paySentence(pay: Trends["pay"]): string | null {
+  const now = pay.at(-1);
+  if (!now) return null;
+  const said = `In ${monthName(now.month)}, ${now.share}% of the new ads in Finland named the pay`;
+  const before = pay.at(-2);
+  if (!before) return `${said}.`;
+  const than = `in ${monthName(before.month)}`;
+  if (now.share === before.share) return `${said}, as many as ${than}.`;
+  return `${said}, ${now.share > before.share ? "up" : "down"} from ${before.share}% ${than}.`;
 }
 
 /** What learning a language would change, in a sentence. */

@@ -22,6 +22,7 @@ from landswell.matching.score import (
 )
 from landswell.reading.language_names import LANGUAGE_NAMES
 from landswell.reading.roles import ROLES
+from landswell.reading.salary import is_rough
 from landswell.reading.skills import catalog
 from landswell.sources.locations import country_name
 
@@ -97,7 +98,10 @@ def explain_part(part: Part, fit: Fit, ad: Ad, person: Person) -> str:
 
 
 def explain_limit(limit: Limit, fit: Fit) -> str:
-    """What holds a score down."""
+    """What holds a score down. The lowest salary someone wants is for nobody else to know, so the
+    amount isn't named: this text can end up with a model."""
+    if limit.name == "pay":
+        return _too_little(limit, fit)
     if limit.name == "language":
         verb = "needs" if limit.certain else "probably needs"
         return f"The job {verb} {_missing_language(fit)}."
@@ -124,7 +128,32 @@ def limit_label(limit: Limit, fit: Fit) -> str:
         return "Far below your level"
     if limit.name == "role":
         return "Another line of work" if limit.certain else "May be another line of work"
+    if limit.name == "pay":
+        return _pays_less(limit, fit)
     return "You have few of its skills" if limit.certain else "You have under half of its skills"
+
+
+def _pays_less(limit: Limit, fit: Fit) -> str:
+    assert fit.pay is not None
+    if limit.certain:
+        return "Pays less than you want"
+    how = "Probably pays" if is_rough(fit.pay.salary) else "Pays a little"
+    return f"{how} less than you want"
+
+
+def _too_little(limit: Limit, fit: Fit) -> str:
+    assert fit.pay is not None
+    salary = fit.pay.salary
+    said = f"It pays {salary}"
+    if salary.per != "month" or salary.currency != "EUR":
+        said += f", which comes to about €{round(fit.pay.most, -1):,.0f}"
+        said += " a month" if salary.per != "month" else ""
+        said += " at most" if salary.low != salary.high else ""
+    if limit.certain:
+        return f"{said}. That's less than you want."
+    if is_rough(salary):
+        return f"{said}. That's probably less than you want."
+    return f"{said}. That's a little less than you want."
 
 
 def _missing_language(fit: Fit) -> str:

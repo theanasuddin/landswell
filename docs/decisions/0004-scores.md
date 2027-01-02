@@ -30,6 +30,10 @@ When the ad leaves room for doubt the limit is 20 to 30 points higher. From 75 a
 strong match and from 55 a possible one. Everyone can change the weights and switch limits
 off.
 
+A fifth limit came on 2 January 2027: pay below the lowest salary that someone names (50, or 70 when
+it's close). It isn't a part with points of its own, because most ads don't name the pay, and a job
+shouldn't score higher or lower for that.
+
 Meaning is compared with vectors from an embedding model, bge-m3 on Cloudflare, and decides 6
 of the 100 points. It recognises related work that shares no skill names, but it can't say
 why two texts are close, so it doesn't get more than that. It also settles what a title

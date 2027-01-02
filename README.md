@@ -156,8 +156,8 @@ worth your time and what's coming up. A new job that fits very well gets an emai
 does a saved one that closes tomorrow. On Fridays you can read how your week went.
 
 The Insights page shows what the jobs within your reach ask for, which skill would bring you more of
-them, and how long employers take to answer. In Settings you can download everything the app keeps about
-you, or delete your account.
+them, how that changes from month to month, and how long employers take to answer. In Settings you can
+download everything the app keeps about you, or delete your account.
 
 ## What it won't do
 

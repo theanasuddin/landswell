@@ -1,7 +1,7 @@
 "use client";
 
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { ArrowUpDown, Check, ChevronDown, MapPin, X } from "lucide-react";
+import { ArrowUpDown, Banknote, Check, ChevronDown, MapPin, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 
 import { menuContentClasses, menuItemClasses } from "@/components/ui/menu";
@@ -137,8 +137,18 @@ export function SingleFilterMenu({
   );
 }
 
-/** Narrows the list to the places from Settings, or widens it again. */
-export function PlacesToggle({ pressed, onChange }: { pressed: boolean; onChange: (pressed: boolean) => void }) {
+/** A filter that's on or off. */
+function FilterToggle({
+  pressed,
+  onChange,
+  icon: Icon,
+  children,
+}: {
+  pressed: boolean;
+  onChange: (pressed: boolean) => void;
+  icon: LucideIcon;
+  children: string;
+}) {
   return (
     <button
       type="button"
@@ -149,10 +159,30 @@ export function PlacesToggle({ pressed, onChange }: { pressed: boolean; onChange
       {pressed ? (
         <Check className="size-3.5 text-accent-text" aria-hidden="true" />
       ) : (
-        <MapPin className="size-3.5" aria-hidden="true" />
+        <Icon className="size-3.5" aria-hidden="true" />
       )}
-      In my places
+      {children}
     </button>
+  );
+}
+
+type Toggle = { pressed: boolean; onChange: (pressed: boolean) => void };
+
+/** Narrows the list to the places from Settings, or widens it again. */
+export function PlacesToggle(toggle: Toggle) {
+  return (
+    <FilterToggle icon={MapPin} {...toggle}>
+      In my places
+    </FilterToggle>
+  );
+}
+
+/** Leaves the ads that say what the job pays. */
+export function PayToggle(toggle: Toggle) {
+  return (
+    <FilterToggle icon={Banknote} {...toggle}>
+      Pay in the ad
+    </FilterToggle>
   );
 }
 

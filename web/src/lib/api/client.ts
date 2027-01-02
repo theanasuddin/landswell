@@ -221,6 +221,7 @@ export type Notice = Schemas["NoticeOut"];
 export type DesignReadingInput = Schemas["ReadingIn"];
 /** What the jobs within reach ask for, and how far applications got. */
 export type Market = Schemas["MarketOut"];
+export type Trends = Schemas["TrendsOut"];
 export type Progress = Schemas["ProgressOut"];
 /** What the Agent page starts with: earlier chats, goals to begin with, and how many are left. */
 export type AgentStart = Schemas["AgentOut"];

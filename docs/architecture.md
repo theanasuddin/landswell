@@ -275,7 +275,7 @@ preferences and `job_requirements`, so it needs no model and can say what each p
 
 ```mermaid
 flowchart LR
-  ads[(job_requirements)] --> score[Six parts and four limits]
+  ads[(job_requirements)] --> score[Six parts and five limits]
   profile[(Profile and preferences)] --> score
   ads --> vectors[Vectors of ads and profile]
   profile --> vectors
@@ -283,6 +283,12 @@ flowchart LR
   score --> matches[(matches)]
   matches --> pages[Jobs, Today and job pages]
 ```
+
+The fifth limit is pay. Someone can name the lowest salary they want, in euros a month. A job whose
+ad names less stays at 50 points or below, or at 70 when it's within a tenth of it. Ads that don't
+name the pay score as before. Pay by the hour or the year and in other currencies is turned into euros a
+month, which is a guess, so there the limit sets in later. The amount never goes to a model: the
+sentences in `matching/words.py` only say that a job pays less than they want.
 
 Scores are stored in `matches`. Each person's row in `match_profiles` holds a hash of what the
 scores were made from, and each score the time it was made. When a page asks for jobs, the API
@@ -889,13 +895,20 @@ applications are going. No model takes part.
 
 `market.py` looks at the jobs within reach: in the person's places and line of work, at their level and
 in languages they speak. A skill they lack doesn't put a job out of reach, because those skills are what
-the page is about. For each one it has the scorer count again as if they knew it, and tells how many
+the page is about. Neither does pay below what they want. For each skill it has the scorer count again as if they knew it, and tells how many
 more strong matches there would be. It does the same for languages. When someone asks the agent what
 to learn next, the answer comes from here too.
 
 `progress.py` goes by the history of each application. One that got an interview and then a no counts
 as an interview. It also tells how many days employers usually took to answer, and which application
 has waited longest.
+
+`months.py` shows how things change from month to month: how many jobs came up in the kinds of work they
+want, which skills are asked for more often or less, and how many ads in Finland name the pay. Ads are
+deleted 90 days after they close, so the counts are kept in a table of their own, `market_months`, with
+one row a month and nothing about any person. The scheduler counts the last three months again once a
+day. [Decision 32](decisions/0032-months-side-by-side.md) says how it keeps a change in what we read from
+looking like a change in the market.
 
 Each number links to the list of jobs or applications it counts, made by the same rules.
 

@@ -112,6 +112,7 @@ class Preferences(Base):
     __table_args__ = (
         CheckConstraint("alert_threshold between 0 and 100", name="alert_threshold_range"),
         CheckConstraint("digest_hour between 0 and 23", name="digest_hour_range"),
+        CheckConstraint("lowest_salary between 100 and 50000", name="lowest_salary_range"),
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
@@ -125,6 +126,8 @@ class Preferences(Base):
     employment_types: Mapped[list[str]] = _text_list()
     seniority: Mapped[str | None] = mapped_column(Text)
     excluded_companies: Mapped[list[str]] = _text_list()
+    # In euros a month before tax. No model is told.
+    lowest_salary: Mapped[int | None] = mapped_column(Integer)
     # How much each part of the score counts, for the parts someone changed.
     weights: Mapped[dict[str, int]] = mapped_column(
         JSONB, server_default=text("'{}'::jsonb"), nullable=False
@@ -1413,6 +1416,18 @@ class InternalSetting(Base):
     key: Mapped[str] = mapped_column(Text, primary_key=True)
     value: Mapped[str] = mapped_column(Text, nullable=False)
     updated_at: Mapped[datetime] = _updated_at()
+
+
+class MarketMonth(Base):
+    """What the ads of one month asked for, kept after the ads are gone. See
+    landswell.insights.months."""
+
+    __tablename__ = "market_months"
+
+    # Its first day.
+    month: Mapped[date] = mapped_column(Date, primary_key=True)
+    counts: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    counted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
 class ScoutedJob(Base):

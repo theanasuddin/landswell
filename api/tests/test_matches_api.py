@@ -2,6 +2,7 @@
 
 import json
 import uuid
+from dataclasses import asdict
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
@@ -13,6 +14,7 @@ from sqlalchemy import func, select, update
 
 from landswell.db.models import Job, JobRequirements, MatchExplanation, ModelCall
 from landswell.db.usage import DAILY_LIMITS
+from landswell.reading.salary import salary_said
 from tests.conftest import TokenFactory, auth
 from tests.matching_helpers import add_ads, add_person
 
@@ -514,6 +516,40 @@ async def test_weights_and_limits_change_the_scores(
     # Saving what they look for leaves this alone.
     await client.put("/me/preferences", json={"job_titles": ["Data Engineer"]}, headers=headers)
     assert (await get(client, headers, "/me"))["scoring"]["weights"] == place_only
+
+
+async def test_the_lowest_salary_someone_wants(
+    app: FastAPI, client: httpx.AsyncClient, headers: dict[str, str], jobs: dict[str, int]
+) -> None:
+    pay = asdict(salary_said("€3,200 to €3,800 a month"))
+    async with app.state.sessionmaker() as session:
+        await session.execute(
+            update(JobRequirements)
+            .where(JobRequirements.job_id == jobs["Data Engineer"])
+            .values(salary=pay)
+        )
+        await session.commit()
+    before = (await get(client, headers, "/jobs"))["items"][0]
+    assert (before["title"], before["match"]["strength"]) == ("Data Engineer", "strong")
+    assert titles(await get(client, headers, "/jobs", names_pay=True)) == ["Data Engineer"]
+
+    wishes = {"job_titles": ["Data Engineer"], "locations": ["Helsinki"], "lowest_salary": 4500}
+    saved = await client.put("/me/preferences", json=wishes, headers=headers)
+    assert saved.json()["lowest_salary"] == 4500
+    after = await get(client, headers, f"/jobs/{jobs['Data Engineer']}")
+    assert after["match"]["score"] <= 50
+    assert (after["match"]["limited_by"], after["match"]["note"]) == (
+        "pay",
+        "Pays less than you want",
+    )
+    assert [limit["text"] for limit in after["breakdown"]["limits"]] == [
+        "It pays €3,200 to €3,800 a month. That's less than you want."
+    ]
+    # They could still get it, so it stays within reach.
+    assert "Data Engineer" in titles(await get(client, headers, "/jobs", within_reach=True))
+
+    odd = await client.put("/me/preferences", json={"lowest_salary": 12}, headers=headers)
+    assert odd.status_code == 422
 
 
 async def test_jobs_everywhere_can_be_the_usual_choice(

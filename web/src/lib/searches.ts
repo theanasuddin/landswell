@@ -96,6 +96,7 @@ export function suggestName(filters: JobFilters, options?: JobFilterOptions): st
       filled([filled(what, ", ") || (place && "jobs"), place], " "),
       ...filters.finnish.map((choice) => FINNISH[choice]),
       language.length ? `ads in ${few(language.map((code) => label("languages", code)), "languages")}` : "",
+      filters.names_pay ? "pay in the ad" : "",
       posted?.label.toLowerCase() ?? "",
     ],
     ", ",

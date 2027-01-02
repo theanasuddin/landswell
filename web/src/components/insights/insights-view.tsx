@@ -14,6 +14,7 @@ import { FinnishCard } from "./finnish-card";
 import { ProgressCard } from "./progress-card";
 import { AskedSkills, WorthLearning } from "./skill-cards";
 import { Tiles } from "./tiles";
+import { TrendsCard } from "./trends-card";
 
 function NoProfile() {
   return (
@@ -61,6 +62,7 @@ export function InsightsView() {
                     <EmployersCard employers={insights.data.market.employers} />
                   </>
                 ) : null}
+                {insights.data.trends ? <TrendsCard trends={insights.data.trends} /> : null}
                 <ProgressCard progress={insights.data.progress} />
               </div>
             </>

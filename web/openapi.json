@@ -4003,6 +4003,16 @@
             }
           },
           {
+            "name": "names_pay",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Names Pay"
+            }
+          },
+          {
             "name": "posted_within",
             "in": "query",
             "required": false,
@@ -19506,6 +19516,27 @@
         ],
         "title": "CompanyRef"
       },
+      "ComparedOut": {
+        "properties": {
+          "before": {
+            "type": "string",
+            "format": "date",
+            "title": "Before"
+          },
+          "now": {
+            "type": "string",
+            "format": "date",
+            "title": "Now"
+          }
+        },
+        "type": "object",
+        "required": [
+          "before",
+          "now"
+        ],
+        "title": "ComparedOut",
+        "description": "Two months, by their first days."
+      },
       "ConditionOut": {
         "properties": {
           "kind": {
@@ -23921,6 +23952,16 @@
               }
             ]
           },
+          "trends": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrendsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "progress": {
             "$ref": "#/components/schemas/ProgressOut"
           }
@@ -23928,6 +23969,7 @@
         "type": "object",
         "required": [
           "market",
+          "trends",
           "progress"
         ],
         "title": "InsightsOut"
@@ -26558,7 +26600,8 @@
               "role",
               "language",
               "level",
-              "skills"
+              "skills",
+              "pay"
             ],
             "title": "Name"
           },
@@ -26954,7 +26997,8 @@
                   "role",
                   "language",
                   "level",
-                  "skills"
+                  "skills",
+                  "pay"
                 ]
               },
               {
@@ -27392,6 +27436,56 @@
         ],
         "title": "MomentOut",
         "description": "A day and a time that an invitation names."
+      },
+      "MonthOut": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date",
+            "title": "Month"
+          },
+          "finland": {
+            "type": "integer",
+            "title": "Finland"
+          },
+          "elsewhere": {
+            "type": "integer",
+            "title": "Elsewhere"
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "finland",
+          "elsewhere",
+          "complete"
+        ],
+        "title": "MonthOut",
+        "description": "The jobs of one kind of work that came up in a month."
+      },
+      "NamedPayOut": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date",
+            "title": "Month"
+          },
+          "share": {
+            "type": "integer",
+            "title": "Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "share"
+        ],
+        "title": "NamedPayOut",
+        "description": "Of a hundred ads in Finland, how many say what the job pays."
       },
       "NewJobOut": {
         "properties": {
@@ -28899,6 +28993,19 @@
             "maxItems": 50,
             "title": "Excluded Companies",
             "default": []
+          },
+          "lowest_salary": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 50000.0,
+                "minimum": 100.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lowest Salary"
           }
         },
         "type": "object",
@@ -28970,6 +29077,17 @@
             "type": "array",
             "title": "Excluded Companies"
           },
+          "lowest_salary": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lowest Salary"
+          },
           "updated_at": {
             "type": "string",
             "format": "date-time",
@@ -28984,6 +29102,7 @@
           "employment_types",
           "seniority",
           "excluded_companies",
+          "lowest_salary",
           "updated_at"
         ],
         "title": "PreferencesOut"
@@ -31409,6 +31528,11 @@
             "title": "Within Reach",
             "default": false
           },
+          "names_pay": {
+            "type": "boolean",
+            "title": "Names Pay",
+            "default": false
+          },
           "posted_within": {
             "anyOf": [
               {
@@ -31994,6 +32118,35 @@
           "group"
         ],
         "title": "SkillOut"
+      },
+      "SkillShareOut": {
+        "properties": {
+          "skill": {
+            "type": "string",
+            "title": "Skill"
+          },
+          "known": {
+            "type": "boolean",
+            "title": "Known"
+          },
+          "now": {
+            "type": "integer",
+            "title": "Now"
+          },
+          "before": {
+            "type": "integer",
+            "title": "Before"
+          }
+        },
+        "type": "object",
+        "required": [
+          "skill",
+          "known",
+          "now",
+          "before"
+        ],
+        "title": "SkillShareOut",
+        "description": "How many of a hundred ads ask for a skill, and how many did the month before."
       },
       "SkillsIn": {
         "properties": {
@@ -33193,6 +33346,106 @@
           "example"
         ],
         "title": "ToneOut"
+      },
+      "TrendOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "software",
+              "data",
+              "cloud",
+              "security",
+              "testing",
+              "hardware",
+              "solutions",
+              "leading",
+              "design",
+              "business"
+            ],
+            "title": "Kind"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/MonthOut"
+            },
+            "type": "array",
+            "title": "Months"
+          },
+          "compared": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComparedOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "more": {
+            "items": {
+              "$ref": "#/components/schemas/SkillShareOut"
+            },
+            "type": "array",
+            "title": "More"
+          },
+          "less": {
+            "items": {
+              "$ref": "#/components/schemas/SkillShareOut"
+            },
+            "type": "array",
+            "title": "Less"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "label",
+          "months",
+          "compared",
+          "more",
+          "less"
+        ],
+        "title": "TrendOut"
+      },
+      "TrendsOut": {
+        "properties": {
+          "kinds": {
+            "items": {
+              "$ref": "#/components/schemas/TrendOut"
+            },
+            "type": "array",
+            "title": "Kinds"
+          },
+          "employers": {
+            "type": "integer",
+            "title": "Employers"
+          },
+          "sites": {
+            "type": "integer",
+            "title": "Sites"
+          },
+          "pay": {
+            "items": {
+              "$ref": "#/components/schemas/NamedPayOut"
+            },
+            "type": "array",
+            "title": "Pay"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kinds",
+          "employers",
+          "sites",
+          "pay"
+        ],
+        "title": "TrendsOut",
+        "description": "Month by month, for the kinds of work someone wants."
       },
       "TryIn": {
         "properties": {

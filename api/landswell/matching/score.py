@@ -24,6 +24,7 @@ from landswell.matching.related import (
 from landswell.reading.degrees import DEGREES
 from landswell.reading.requirements import title_skills
 from landswell.reading.roles import closeness
+from landswell.reading.salary import Salary, is_rough, most_a_month
 from landswell.reading.skills import catalog, find_skills
 
 # Raise this when the arithmetic or a table it uses changes, so every score is made again.
@@ -31,7 +32,7 @@ SCORER_VERSION = 5
 
 Part = Literal["skills", "experience", "role", "languages", "place", "education"]
 PARTS: tuple[Part, ...] = ("skills", "experience", "role", "languages", "place", "education")
-LimitName = Literal["role", "language", "level", "skills"]
+LimitName = Literal["role", "language", "level", "skills", "pay"]
 
 STRONG = 75
 POSSIBLE = 55
@@ -41,6 +42,7 @@ CAPS: dict[LimitName, tuple[int, int]] = {
     "language": (40, 60),
     "level": (50, 70),
     "skills": (50, 70),
+    "pay": (50, 70),
 }
 # Two jobs under the same limit still differ by this much of what they'd have without it.
 _SHOWS_THROUGH = 0.2
@@ -65,6 +67,8 @@ class Ad:
     location_scope: str = "unknown"
     work_mode: str | None = None
     employment_type: str | None = None
+    # A landswell.reading.salary.Salary, when the ad says what the job pays.
+    salary: Mapping[str, Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -151,6 +155,17 @@ class EducationFit:
 
 
 @dataclass(frozen=True)
+class PayFit:
+    """What the ad says the job pays, next to the lowest salary someone wants. It brings no
+    points, because most ads say nothing about it."""
+
+    salary: Salary
+    # The most it comes to in a month, in euros.
+    most: float
+    obstacle: Obstacle
+
+
+@dataclass(frozen=True)
 class Limit:
     name: LimitName
     # The most the job can get because of it.
@@ -169,6 +184,8 @@ class Fit:
     languages: LanguagesFit
     place: PlaceFit
     education: EducationFit
+    # None when the person named no lowest salary, or the ad no pay to hold next to it.
+    pay: PayFit | None
     # What holds the score down, the strictest first.
     limits: tuple[Limit, ...]
 
@@ -185,6 +202,7 @@ def score(person: Person, ad: Ad, meaning: float | None = None) -> Fit:
     languages = _languages(person, ad)
     place = _place(person, ad)
     education = _education(person, ad)
+    pay = _pay(person, ad)
     values = {
         "skills": skills.value,
         "experience": experience.value,
@@ -202,6 +220,7 @@ def score(person: Person, ad: Ad, meaning: float | None = None) -> Fit:
         "language": languages.obstacle,
         "level": experience.obstacle,
         "skills": skills.obstacle,
+        "pay": pay.obstacle if pay else "no",
     }
     limits = _limits(obstacles, person.limits)
     caps = [limit.cap - _SHOWS_THROUGH * (100 - points) for limit in limits]
@@ -214,6 +233,7 @@ def score(person: Person, ad: Ad, meaning: float | None = None) -> Fit:
         languages=languages,
         place=place,
         education=education,
+        pay=pay,
         limits=limits,
     )
 
@@ -561,3 +581,25 @@ def _education(person: Person, ad: Ad) -> EducationFit:
 
 
 __all__ = ["CAPS", "PARTS", "Ad", "Fit", "level_after", "level_of", "score"]
+
+
+# Pay
+
+# From how much too little on it may be in the way, and from how much on it is. There's often some
+# room to talk, and a rate or a number of hours that we guessed can be off by more than that.
+_TOO_LITTLE = (0.0, 0.1)
+_TOO_LITTLE_ROUGHLY = (0.05, 0.2)
+
+
+def _pay(person: Person, ad: Ad) -> PayFit | None:
+    if person.lowest_salary is None or ad.salary is None:
+        return None
+    salary = Salary(**ad.salary)
+    if ad.employment_type == "part_time" and salary.per in ("month", "year"):
+        return None  # It's for fewer hours than the person had in mind.
+    most = most_a_month(salary)
+    if most is None:
+        return None
+    short = 1 - most / person.lowest_salary
+    some, much = _TOO_LITTLE_ROUGHLY if is_rough(salary) else _TOO_LITTLE
+    return PayFit(salary, most, "no" if short <= some else "maybe" if short < much else "yes")

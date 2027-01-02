@@ -377,6 +377,7 @@ export function useJobs(filters: JobFilters) {
               feedback: filters.feedback,
               skill: filters.skill,
               within_reach: filters.within_reach || undefined,
+              names_pay: filters.names_pay || undefined,
               posted_within: filters.posted_within ?? undefined,
               new_since: filters.new_since ?? undefined,
               places: filters.places ?? undefined,

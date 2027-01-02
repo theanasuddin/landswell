@@ -160,6 +160,7 @@ class JobFilters:
     feedback: list[Verdict] = field(default_factory=list)
     # Names, as someone would write them. A job has to ask for all of them as a must.
     skills: list[str] = field(default_factory=list)
+    names_pay: bool = False
     posted_within: int | None = None
     # Only what the job boards brought since then.
     new_since: datetime | None = None
@@ -199,6 +200,8 @@ class JobFilters:
             found.append(JobRequirements.finnish.in_(verdicts))
         if self.skills:
             found.append(asks_for(self.skills))
+        if self.names_pay:
+            found.append(JobRequirements.salary.is_not(None))
         if self.kinds:
             found.append(of_kinds(role for kind in self.kinds for role in KINDS[kind][1]))
         if self.fits:

@@ -1,12 +1,15 @@
 """What we make of a person, and how the score of a job comes about."""
 
+from dataclasses import asdict
 from datetime import date
+from typing import Any
 
 import pytest
 
 from landswell.matching.person import DEFAULT_WEIGHTS, level_after
 from landswell.matching.related import nearest
-from landswell.matching.score import POSSIBLE, STRONG, score
+from landswell.matching.score import POSSIBLE, STRONG, Ad, score
+from landswell.reading.salary import salary_said
 from tests.matching_helpers import TODAY, ad, item, parts, person
 
 # The person
@@ -149,6 +152,46 @@ def test_a_language_someone_does_not_speak(line: str, name: str | None, cap: int
     fit = score(person(), ad(must=["Python", "SQL", "Spark", line]))
     assert fit.total <= cap
     assert [limit.name for limit in fit.limits] == ([name] if name else [])
+
+
+def pays(text: str, **fields: Any) -> Ad:
+    return ad(must=["Python", "SQL", "Spark"], salary=asdict(salary_said(text)), **fields)
+
+
+@pytest.mark.parametrize(
+    ("text", "certain"),
+    [
+        ("€3,200 to €3,800 a month", True),
+        # Within a tenth there's often room to talk.
+        ("€3,500 to €4,200 a month", False),
+        ("€4,000 to €5,000 a month", None),
+        # It may well be enough.
+        ("from €3,000 a month", None),
+        ("up to €3,500 a month", True),
+        ("€42,000 a year", True),
+        ("€54,000 a year", None),
+        # A rate that we guessed may be off.
+        ("48,000 SEK a month", None),
+        ("43,000 SEK a month", False),
+        ("30,000 SEK a month", True),
+        ("€20 an hour", True),
+        ("By the collective agreement", None),
+    ],
+)
+def test_pay_below_what_someone_wants(text: str, certain: bool | None) -> None:
+    fit = score(person(lowest_salary=4500), pays(text))
+    found = [(limit.name, limit.certain) for limit in fit.limits]
+    assert found == ([] if certain is None else [("pay", certain)])
+    assert fit.total <= (100 if certain is None else 50 if certain else 70)
+    # Somebody who named no amount never hears of it.
+    assert score(person(), pays(text)).limits == ()
+    assert score(person(), pays(text)).points == fit.points
+
+
+def test_half_the_hours_for_half_the_pay() -> None:
+    someone = person(lowest_salary=4500)
+    assert score(someone, pays("€2,300 a month", employment_type="part_time")).limits == ()
+    assert score(someone, pays("€15 an hour", employment_type="part_time")).limits != ()
 
 
 def test_an_ad_in_finnish_may_need_finnish() -> None:

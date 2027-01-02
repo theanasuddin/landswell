@@ -48,6 +48,8 @@ class Search(BaseModel):
     skill: Annotated[list[Word], Field(max_length=10)] = []
     # Only the jobs that the Insights page counts.
     within_reach: bool = False
+    # Only ads that say what the job pays.
+    names_pay: bool = False
     posted_within: Annotated[int | None, Field(ge=1, le=90)] = None
     places: Places | None = None
     sort: JobSort | None = None
@@ -115,6 +117,7 @@ class Lists:
             fits=search.fit,
             feedback=search.feedback,
             skills=search.skill,
+            names_pay=search.names_pay,
             posted_within=search.posted_within,
             new_since=new_since,
         )

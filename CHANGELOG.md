@@ -92,6 +92,12 @@ New:
   employers keep their job boards on, so more of the ones you add yourself are found. Workable, SmartRecruiters
   and Personio are new.
 - Of a very large employer, such as AFRY, only the jobs in software, data and AI come in.
+- Name the lowest salary you want in Settings. A job whose ad names less gets a lower score and says why.
+  Only you see the amount, and no language model is told. On the Jobs page, "Pay in the ad" leaves only the
+  jobs that say what they pay.
+- Insights goes month by month: how many jobs came up in your line of work, which skills ads ask for more
+  often than a month ago and which less, and how many of them name the pay. It began to count in December
+  2026, so the comparisons come as the months go by.
 - Two job sites with the ads of many employers. From Platsbanken, the site of Sweden's public employment
   service, you get the jobs in IT and data whose ad is in English. From Himalayas you get remote jobs that people
   in Finland may apply to.

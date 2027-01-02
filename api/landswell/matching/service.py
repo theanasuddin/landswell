@@ -60,6 +60,7 @@ AD_COLUMNS = (
     JobRequirements.mentioned_skills,
     JobRequirements.languages,
     JobRequirements.degree,
+    JobRequirements.salary,
 )
 
 

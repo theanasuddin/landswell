@@ -200,7 +200,10 @@ export default function PrivacyPage() {
             nothing of a question and learn nothing from it. For that we go by what OpenRouter says about each. Your
             CV and the ads are still read by the usual ones.
           </p>
-          <p>The score of a job comes from fixed rules. No model has a say in it.</p>
+          <p>
+            The score of a job comes from fixed rules. No model has a say in it, and none is told the lowest
+            salary you name.
+          </p>
         </Part>
 
         <Part title="When you add an ad">

@@ -66,7 +66,9 @@ class Person:
     employment_types: frozenset[str] = frozenset()
     weights: Mapping[str, int] = field(default_factory=lambda: DEFAULT_WEIGHTS)
     # Which limits are on, from landswell.matching.score.
-    limits: frozenset[str] = frozenset({"role", "language", "level", "skills"})
+    limits: frozenset[str] = frozenset({"role", "language", "level", "skills", "pay"})
+    # In euros a month before tax.
+    lowest_salary: int | None = None
 
 
 def describe_person(
@@ -81,6 +83,8 @@ def describe_person(
         "level": preferences.limit_level,
         "role": preferences.limit_role,
         "skills": preferences.limit_skills,
+        # Whoever doesn't want this one leaves the lowest salary empty.
+        "pay": True,
     }
     return Person(
         skills=skills_of(parts),
@@ -96,6 +100,7 @@ def describe_person(
         employment_types=frozenset(preferences.employment_types),
         weights=DEFAULT_WEIGHTS | (preferences.weights or {}),
         limits=frozenset(name for name, on in limits.items() if on),
+        lowest_salary=preferences.lowest_salary,
     )
 
 

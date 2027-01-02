@@ -2,8 +2,9 @@
 
 Within reach are the jobs in their places and their line of work, at their level and in
 languages they speak. A skill they lack doesn't put a job out of reach, because those skills are
-what this is about. Everything is counted by the rules that make the scores, so the numbers
-agree with the rest of the app. The agent's question about skills to learn is answered here too.
+what this is about, and neither does pay below what they want, because they could still get it.
+Everything is counted by the rules that make the scores, so the numbers agree with the rest of
+the app. The agent's question about skills to learn is answered here too.
 """
 
 from collections import Counter
@@ -36,6 +37,7 @@ FLUENT = "c1"
 # A skill is often asked for when this share of the jobs does. With fewer jobs than this, one or two
 # would decide it.
 OFTEN, ENOUGH = 0.03, 40
+_STILL_WITHIN_REACH = frozenset({"skills", "pay"})
 
 
 @dataclass(frozen=True)
@@ -54,7 +56,7 @@ class Opening:
 
     @property
     def within_reach(self) -> bool:
-        return _held_back_by(self.fit) <= {"skills"}
+        return _held_back_by(self.fit) <= _STILL_WITHIN_REACH
 
 
 def _held_back_by(fit: Fit) -> set[str]:
@@ -217,7 +219,7 @@ def worth_speaking(viewer: Viewer, openings: Iterable[Opening], most: int) -> li
     limited = [
         opening
         for opening in openings
-        if _held_back_by(opening.fit) <= {"language", "skills"}
+        if _held_back_by(opening.fit) <= {"language", *_STILL_WITHIN_REACH}
         and any(limit.name == "language" for limit in opening.fit.limits)
     ]
     asked = Counter(
@@ -236,7 +238,7 @@ def worth_speaking(viewer: Viewer, openings: Iterable[Opening], most: int) -> li
         jobs = strong = 0
         for opening in limited:
             fit = fluent.fit(opening.ad, opening.similarity)
-            if _held_back_by(fit) <= {"skills"}:
+            if _held_back_by(fit) <= _STILL_WITHIN_REACH:
                 jobs += not opening.within_reach
                 strong += fit.total >= STRONG
         if jobs:
@@ -251,7 +253,7 @@ def finnish_split(openings: Iterable[Opening]) -> dict[FinnishChoice, int]:
     counts = Counter(
         opening.finnish
         for opening in openings
-        if _held_back_by(opening.fit) <= {"language", "skills"}
+        if _held_back_by(opening.fit) <= {"language", *_STILL_WITHIN_REACH}
     )
     return {
         choice: sum(counts[verdict] for verdict in verdicts)

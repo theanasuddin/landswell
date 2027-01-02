@@ -14,7 +14,7 @@ import { canPick } from "@/components/today/setup-checklist";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { MultiChoiceChips, SingleChoiceChips } from "@/components/ui/choice-chips";
-import { Field, FieldError } from "@/components/ui/field";
+import { describedBy, Field, FieldError, Input } from "@/components/ui/field";
 import { TagInput } from "@/components/ui/tag-input";
 import { useOnLeave } from "@/components/ui/use-on-leave";
 import type { Preferences, Schemas } from "@/lib/api/client";
@@ -47,6 +47,12 @@ const SENIORITY: { value: Seniority; label: string }[] = [
   { value: "lead", label: "Lead" },
 ];
 
+/** "4,500", "4 500 €" and "4500" are all the same. Nothing typed is nothing asked. */
+function amount(typed: string): number | null {
+  const digits = typed.replace(/[\s.,'’€]|eur(os?)?/gi, "");
+  return digits ? Number(digits) : null;
+}
+
 const item = z.string().trim().min(1).max(80, "Keep each one under 80 characters.");
 
 const preferencesSchema = z.object({
@@ -55,6 +61,10 @@ const preferencesSchema = z.object({
   work_modes: z.array(z.enum(["onsite", "hybrid", "remote"])),
   employment_types: z.array(z.enum(["full_time", "part_time", "contract", "internship", "thesis"])),
   seniority: z.enum(["junior", "mid", "senior", "lead"]).nullable(),
+  lowest_salary: z.string().refine((typed) => {
+    const euros = amount(typed);
+    return euros === null || (Number.isInteger(euros) && euros >= 100 && euros <= 50_000);
+  }, "Type an amount for a month, such as 4,000."),
   excluded_companies: z.array(item).max(50, "Up to 50 companies."),
 });
 
@@ -66,6 +76,7 @@ const FIELDS = [
   "work_modes",
   "employment_types",
   "seniority",
+  "lowest_salary",
   "excluded_companies",
 ] as const;
 
@@ -76,6 +87,7 @@ function toValues(preferences: Preferences): PreferencesValues {
     work_modes: preferences.work_modes,
     employment_types: preferences.employment_types,
     seniority: preferences.seniority ?? null,
+    lowest_salary: preferences.lowest_salary?.toLocaleString("en") ?? "",
     excluded_companies: preferences.excluded_companies,
   };
 }
@@ -92,6 +104,7 @@ export function PreferencesForm({ preferences }: { preferences: Preferences }) {
   const stored = useMemo(() => toValues(preferences), [preferences]);
   const {
     control,
+    register,
     handleSubmit,
     reset,
     setError,
@@ -106,7 +119,7 @@ export function PreferencesForm({ preferences }: { preferences: Preferences }) {
   async function onSubmit(values: PreferencesValues) {
     setFormError(null);
     try {
-      const now = await save.mutateAsync(values);
+      const now = await save.mutateAsync({ ...values, lowest_salary: amount(values.lowest_salary) });
       reset(toValues(now));
       flashSaved();
       if (profile && !canPick(profile, preferences)) setAllSet(canPick(profile, now));
@@ -247,6 +260,25 @@ export function PreferencesForm({ preferences }: { preferences: Preferences }) {
           <p className="text-xs text-fg-muted">Leave all unticked if any is fine.</p>
           <FieldError>{errors.employment_types?.message}</FieldError>
         </div>
+
+        <Field
+          id="lowest_salary"
+          label="Lowest salary"
+          optional
+          hint="In euros a month, before tax. A job whose ad names less gets a lower score. Ads that don't name the pay score as before, and no language model is told what you put here."
+          error={errors.lowest_salary?.message}
+        >
+          <Input
+            id="lowest_salary"
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="4,000"
+            maxLength={12}
+            className="max-w-40"
+            {...describedBy("lowest_salary", { hint: true, error: errors.lowest_salary })}
+            {...register("lowest_salary")}
+          />
+        </Field>
 
         <Field
           id="excluded_companies"

@@ -42,7 +42,7 @@ from landswell.interviews.topics import Focus as InterviewFocus
 from landswell.interviews.topics import Topic as QuestionTopic
 from landswell.jobs.finding import WhyNoAd
 from landswell.jobs.listing import JobSort, Places, Search
-from landswell.jobs.search import EmploymentType, Verdict, WorkMode
+from landswell.jobs.search import EmploymentType, KindChoice, Verdict, WorkMode
 from landswell.letters.around import Around
 from landswell.letters.plan import Length as LetterLength
 from landswell.letters.store import Decision, Problem
@@ -168,6 +168,8 @@ class PreferencesIn(BaseModel):
     employment_types: list[EmploymentType] = []
     seniority: Seniority | None = None
     excluded_companies: Annotated[list[ShortItem], Field(max_length=50)] = []
+    # In euros a month before tax.
+    lowest_salary: Annotated[int, Field(ge=100, le=50_000)] | None = None
 
     @field_validator("job_titles", "locations", "excluded_companies")
     @classmethod
@@ -224,6 +226,7 @@ class PreferencesOut(BaseModel):
     employment_types: list[EmploymentType]
     seniority: Seniority | None
     excluded_companies: list[str]
+    lowest_salary: int | None
     updated_at: datetime
 
 
@@ -2842,6 +2845,73 @@ class MarketOut(BaseModel):
     employers: list[EmployerOut]
 
 
+class MonthOut(BaseModel):
+    """The jobs of one kind of work that came up in a month."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    # Its first day.
+    month: date
+    finland: int
+    elsewhere: int
+    complete: bool
+
+
+class SkillShareOut(BaseModel):
+    """How many of a hundred ads ask for a skill, and how many did the month before."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    skill: str
+    known: bool
+    now: int
+    before: int
+
+
+class ComparedOut(BaseModel):
+    """Two months, by their first days."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    before: date
+    now: date
+
+
+class TrendOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    kind: KindChoice
+    label: str
+    months: list[MonthOut]
+    # The two months whose ads were compared. Null while there are too few ads.
+    compared: ComparedOut | None
+    more: list[SkillShareOut]
+    less: list[SkillShareOut]
+
+
+class NamedPayOut(BaseModel):
+    """Of a hundred ads in Finland, how many say what the job pays."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    month: date
+    share: int
+
+
+class TrendsOut(BaseModel):
+    """Month by month, for the kinds of work someone wants."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    kinds: list[TrendOut]
+    # Only what we've read for all of these months counts, or every new employer would look like
+    # a rise.
+    employers: int
+    sites: int
+    # The last two months with enough ads, the earlier one first.
+    pay: list[NamedPayOut]
+
+
 class WaitOut(BaseModel):
     """An application that nobody has answered."""
 
@@ -2872,6 +2942,8 @@ class ProgressOut(BaseModel):
 class InsightsOut(BaseModel):
     # Null while the profile has nothing to compare.
     market: MarketOut | None
+    # Null while we don't know what work they want.
+    trends: TrendsOut | None
     progress: ProgressOut
 
 

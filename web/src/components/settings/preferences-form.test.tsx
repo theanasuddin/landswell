@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Preferences } from "@/lib/api/client";
@@ -11,7 +11,7 @@ const put = vi.fn();
 vi.mock("@/lib/api/client", () => ({ getApi: () => ({ PUT: put }) }));
 
 const NOTHING_SAID: Preferences = {
-  job_titles: [], locations: [], work_modes: [], employment_types: [], seniority: null, excluded_companies: [], updated_at: "2026-12-24T07:00:00Z",
+  job_titles: [], locations: [], work_modes: [], employment_types: [], seniority: null, lowest_salary: null, excluded_companies: [], updated_at: "2026-12-24T07:00:00Z",
 };
 const JUDE = {
   headline: "Data engineer", city: "Berlin", country: "Germany", skills: [{ name: "SQL" }],
@@ -56,6 +56,29 @@ describe("PreferencesForm", () => {
     press("Save changes");
     expect(await screen.findByText("Saved")).toBeTruthy();
     expect(screen.queryByText(/^That's all it needs/)).toBeNull();
+  });
+
+  it("takes the lowest salary the way people write it", async () => {
+    show(NOTHING_SAID);
+    const field = screen.getByLabelText<HTMLInputElement>(/^Lowest salary/);
+    fireEvent.change(field, { target: { value: "4 500 €" } });
+    press("Save changes");
+    expect(await screen.findByText("Saved")).toBeTruthy();
+    expect(put.mock.calls[0][1].body.lowest_salary).toBe(4500);
+    expect(field.value).toBe("4,500");
+    // Without an amount no job is held back for its pay.
+    fireEvent.change(field, { target: { value: "" } });
+    press("Save changes");
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(2));
+    expect(put.mock.calls[1][1].body.lowest_salary).toBeNull();
+  });
+
+  it("asks for an amount that can be one for a month", async () => {
+    show(NOTHING_SAID);
+    fireEvent.change(screen.getByLabelText(/^Lowest salary/), { target: { value: "55k" } });
+    press("Save changes");
+    expect(await screen.findByText("Type an amount for a month, such as 4,000.")).toBeTruthy();
+    expect(put).not.toHaveBeenCalled();
   });
 
   it("suggests nothing to someone who has said what they want", () => {

@@ -1,7 +1,7 @@
 """What the job page says: which line of a profile answers which line of an ad, and why a
 score is what it is."""
 
-from dataclasses import replace
+from dataclasses import asdict, replace
 
 import pytest
 
@@ -16,6 +16,7 @@ from landswell.matching.words import (
     strength,
 )
 from landswell.reading.requirements import years_in
+from landswell.reading.salary import salary_said
 from tests.matching_helpers import LANGUAGES, ad, item, parts, person
 
 
@@ -288,6 +289,37 @@ def test_limits_in_words() -> None:
     )
     few = limits(ad(must=["Kotlin", "COBOL", "C++", "Ruby on Rails"]))
     assert few[0] == ("You have few of its skills", "You have few of its must-have skills.")
+
+
+@pytest.mark.parametrize(
+    ("text", "label", "said"),
+    [
+        (
+            "€3,200 to €3,800 a month",
+            "Pays less than you want",
+            "It pays €3,200 to €3,800 a month. That's less than you want.",
+        ),
+        (
+            "€45,000 to €52,000 a year",
+            "Pays a little less than you want",
+            "It pays €45,000 to €52,000 a year, which comes to about €4,330 a month at most. "
+            "That's a little less than you want.",
+        ),
+        (
+            "43,000 SEK a month",
+            "Probably pays less than you want",
+            "It pays 43,000 SEK a month, which comes to about €3,910. "
+            "That's probably less than you want.",
+        ),
+    ],
+)
+def test_too_little_pay_in_words(text: str, label: str, said: str) -> None:
+    wants = person(lowest_salary=4500)
+    fit = score(wants, ad(must=["Python"], salary=asdict(salary_said(text))))
+    limit = next(limit for limit in fit.limits if limit.name == "pay")
+    assert (limit_label(limit, fit), explain_limit(limit, fit)) == (label, said)
+    # These words can reach a model, and the amount someone named is their own business.
+    assert "4,500" not in said
 
 
 def test_points_add_up_to_the_score() -> None:

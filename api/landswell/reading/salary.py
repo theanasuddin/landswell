@@ -52,6 +52,24 @@ class Salary:
         return f"{sign}{number}" if sign else f"{number} {self.currency}"
 
 
+# About how many hours, days and years of pay there are in a month.
+_A_MONTH: dict[Per, float] = {"hour": 160, "day": 21, "month": 1, "year": 1 / 12}
+
+
+def most_a_month(salary: Salary) -> float | None:
+    """The most it can come to in a month, in euros, before tax. None when the ad names no upper
+    end, or when it's in a currency we have no rate for."""
+    worth = _CURRENCIES.get(salary.currency)
+    if salary.high is None or worth is None:
+        return None
+    return salary.high / worth[1] * _A_MONTH[salary.per]
+
+
+def is_rough(salary: Salary) -> bool:
+    """Whether that took a guess at a rate or at the hours."""
+    return salary.currency != "EUR" or salary.per in ("hour", "day")
+
+
 _A: dict[Per, str] = {"hour": "an hour", "day": "a day", "month": "a month", "year": "a year"}
 _SIGNS = {"EUR": "€", "GBP": "£", "USD": "$"}
 

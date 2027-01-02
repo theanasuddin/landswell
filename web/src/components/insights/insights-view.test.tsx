@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import type { Market, Progress } from "@/lib/api/client";
+import type { Market, Progress, Trends } from "@/lib/api/client";
 
 import { InsightsView } from "./insights-view";
 
@@ -51,8 +51,8 @@ vi.mock("@/lib/api/client", async (original) => ({
   getApi: () => ({ GET: get }),
 }));
 
-function show(data: { market: Market | null; progress: Progress }) {
-  get.mockResolvedValue({ data, response: new Response() });
+function show(data: { market: Market | null; progress: Progress; trends?: Trends }) {
+  get.mockResolvedValue({ data: { trends: null, ...data }, response: new Response() });
   render(
     <QueryClientProvider client={new QueryClient()}>
       <InsightsView />
@@ -94,4 +94,53 @@ it("tells someone new what to do first", async () => {
   expect(await screen.findByRole("link", { name: "Upload your CV" })).toBeTruthy();
   expect(screen.getByRole("link", { name: "Save a job you like" })).toBeTruthy();
   expect(screen.queryByText("Applications sent")).toBeNull();
+});
+
+it("shows how the months differ, for one kind of work at a time", async () => {
+  const month = (day: string, finland: number, elsewhere: number, complete = true) => ({
+    month: day, finland, elsewhere, complete,
+  });
+  show({
+    market,
+    progress,
+    trends: {
+      employers: 67,
+      sites: 1,
+      kinds: [
+        {
+          kind: "data",
+          label: "Data and AI",
+          months: [month("2026-12-01", 14, 30), month("2027-01-01", 20, 41, false)],
+          compared: { before: "2026-12-01", now: "2027-01-01" },
+          more: [{ skill: "dbt", known: false, now: 25, before: 10 }],
+          less: [],
+        },
+        {
+          kind: "software",
+          label: "Software",
+          months: [month("2026-12-01", 1, 0)],
+          compared: null,
+          more: [],
+          less: [],
+        },
+      ],
+      pay: [
+        { month: "2026-12-01", share: 9 },
+        { month: "2027-01-01", share: 21 },
+      ],
+    },
+  });
+
+  expect(await screen.findByText("New jobs in Data and AI, at the 67 employers and 1 job site we've read all that time.")).toBeTruthy();
+  expect(screen.getByText("January 2027 so far: 61 jobs, 20 in Finland and 41 elsewhere")).toBeTruthy();
+  const more = screen.getByRole("heading", { name: "Asked for more often in January" });
+  expect(more.nextElementSibling?.textContent).toBe("dbt (not on your profile)25% up from 10%");
+  expect(screen.queryByRole("heading", { name: /^Asked for less often/ })).toBeNull();
+  expect(screen.getByText(/^In January, 21% of the new ads in Finland named the pay, up from 9% in December\./)).toBeTruthy();
+  expect(link(/^See them$/).getAttribute("href")).toBe("/jobs?country=FI&pay=1");
+
+  fireEvent.click(screen.getByRole("radio", { name: "Software" }));
+  expect(screen.getByText("December 2026: 1 job, 1 in Finland and 0 elsewhere")).toBeTruthy();
+  expect(screen.getByText(/^Once two months have enough ads to compare/)).toBeTruthy();
+  expect(link(/^See the ones that are open$/).getAttribute("href")).toBe("/jobs?kind=software");
 });

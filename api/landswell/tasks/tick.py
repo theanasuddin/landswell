@@ -31,6 +31,7 @@ from landswell.emails.week import WEEK_NOTE, put_week, queue_weeks
 from landswell.emails.welcome import put_welcomes
 from landswell.employers.ahead import READ_EMPLOYER
 from landswell.employers.service import read_behind
+from landswell.insights.months import count_months
 from landswell.interviews import store as interviews
 from landswell.jobs.cleanup import close_unread_jobs, delete_old_jobs
 from landswell.jobs.reading import ENGLISH_AD, read_ads, write_english
@@ -272,6 +273,8 @@ async def run_tick(
 
         summary.pruned = await prune(session) + await prune_emails(session)
         summary.jobs_closed = await close_unread_jobs(session)
+        # Before the old ones go, so that no month misses them.
+        await count_months(session)
         summary.jobs_deleted = await delete_old_jobs(session)
         # Whoever watches from outside can see that it got through to the end.
         await write_setting(session, LAST_TICK, datetime.now(UTC).isoformat())

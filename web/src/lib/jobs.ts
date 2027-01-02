@@ -75,6 +75,8 @@ export type JobFilters = {
   skill: string[];
   /** Only the jobs that the Insights page counts. */
   within_reach: boolean;
+  /** Only ads that say what the job pays. */
+  names_pay: boolean;
   posted_within: number | null;
   /** Only the jobs that came since this moment. The numbers beside saved searches link to them. */
   new_since: string | null;
@@ -97,6 +99,7 @@ export const NO_FILTERS: JobFilters = {
   feedback: [],
   skill: [],
   within_reach: false,
+  names_pay: false,
   posted_within: null,
   new_since: null,
   places: null,
@@ -123,6 +126,7 @@ export function parseFilters(params: URLSearchParams): JobFilters {
     feedback: pick(params.getAll("said"), VERDICTS),
     skill: [...new Set(params.getAll("skill").map((name) => name.trim()))].filter(Boolean).slice(0, 10),
     within_reach: params.get("reach") === "1",
+    names_pay: params.get("pay") === "1",
     posted_within: POSTED_OPTIONS.some((option) => option.value === posted) ? posted : null,
     new_since: Number.isNaN(since) ? null : new Date(since).toISOString(),
     places: pick(params.getAll("places"), ["mine", "all"] as const)[0] ?? null,
@@ -144,6 +148,7 @@ export function filtersToSearch(filters: JobFilters): string {
   for (const verdict of filters.feedback) params.append("said", verdict);
   for (const name of filters.skill) params.append("skill", name);
   if (filters.within_reach) params.set("reach", "1");
+  if (filters.names_pay) params.set("pay", "1");
   if (filters.posted_within) params.set("posted", String(filters.posted_within));
   if (filters.new_since) params.set("since", filters.new_since);
   if (filters.places) params.set("places", filters.places);
@@ -166,6 +171,7 @@ export function activeFilterCount(filters: JobFilters): number {
     filters.feedback.length +
     filters.skill.length +
     (filters.within_reach ? 1 : 0) +
+    (filters.names_pay ? 1 : 0) +
     (filters.posted_within ? 1 : 0) +
     (filters.new_since ? 1 : 0)
   );

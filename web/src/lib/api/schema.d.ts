@@ -4008,6 +4008,22 @@ export interface components {
             /** Website */
             website: string | null;
         };
+        /**
+         * ComparedOut
+         * @description Two months, by their first days.
+         */
+        ComparedOut: {
+            /**
+             * Before
+             * Format: date
+             */
+            before: string;
+            /**
+             * Now
+             * Format: date
+             */
+            now: string;
+        };
         /** ConditionOut */
         ConditionOut: {
             /**
@@ -5465,6 +5481,7 @@ export interface components {
         /** InsightsOut */
         InsightsOut: {
             market: components["schemas"]["MarketOut"] | null;
+            trends: components["schemas"]["TrendsOut"] | null;
             progress: components["schemas"]["ProgressOut"];
         };
         /**
@@ -6135,7 +6152,7 @@ export interface components {
              * Name
              * @enum {string}
              */
-            name: "role" | "language" | "level" | "skills";
+            name: "role" | "language" | "level" | "skills" | "pay";
             /** Cap */
             cap: number;
             /** Certain */
@@ -6261,7 +6278,7 @@ export interface components {
              */
             strength: "strong" | "possible" | "weak";
             /** Limited By */
-            limited_by: ("role" | "language" | "level" | "skills") | null;
+            limited_by: ("role" | "language" | "level" | "skills" | "pay") | null;
             /** Note */
             note: string | null;
             /** In My Places */
@@ -6396,6 +6413,36 @@ export interface components {
             at: string | null;
             /** Minutes */
             minutes: number | null;
+        };
+        /**
+         * MonthOut
+         * @description The jobs of one kind of work that came up in a month.
+         */
+        MonthOut: {
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /** Finland */
+            finland: number;
+            /** Elsewhere */
+            elsewhere: number;
+            /** Complete */
+            complete: boolean;
+        };
+        /**
+         * NamedPayOut
+         * @description Of a hundred ads in Finland, how many say what the job pays.
+         */
+        NamedPayOut: {
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /** Share */
+            share: number;
         };
         /**
          * NewJobOut
@@ -6884,6 +6931,8 @@ export interface components {
              * @default []
              */
             excluded_companies: string[];
+            /** Lowest Salary */
+            lowest_salary?: number | null;
         };
         /** PreferencesOut */
         PreferencesOut: {
@@ -6899,6 +6948,8 @@ export interface components {
             seniority: ("junior" | "mid" | "senior" | "lead") | null;
             /** Excluded Companies */
             excluded_companies: string[];
+            /** Lowest Salary */
+            lowest_salary: number | null;
             /**
              * Updated At
              * Format: date-time
@@ -7675,6 +7726,11 @@ export interface components {
              * @default false
              */
             within_reach: boolean;
+            /**
+             * Names Pay
+             * @default false
+             */
+            names_pay: boolean;
             /** Posted Within */
             posted_within?: number | null;
             /** Places */
@@ -7874,6 +7930,20 @@ export interface components {
             name: string;
             /** Group */
             group: string | null;
+        };
+        /**
+         * SkillShareOut
+         * @description How many of a hundred ads ask for a skill, and how many did the month before.
+         */
+        SkillShareOut: {
+            /** Skill */
+            skill: string;
+            /** Known */
+            known: boolean;
+            /** Now */
+            now: number;
+            /** Before */
+            before: number;
         };
         /** SkillsIn */
         SkillsIn: {
@@ -8229,6 +8299,37 @@ export interface components {
             suits: string;
             /** Example */
             example: string;
+        };
+        /** TrendOut */
+        TrendOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "software" | "data" | "cloud" | "security" | "testing" | "hardware" | "solutions" | "leading" | "design" | "business";
+            /** Label */
+            label: string;
+            /** Months */
+            months: components["schemas"]["MonthOut"][];
+            compared: components["schemas"]["ComparedOut"] | null;
+            /** More */
+            more: components["schemas"]["SkillShareOut"][];
+            /** Less */
+            less: components["schemas"]["SkillShareOut"][];
+        };
+        /**
+         * TrendsOut
+         * @description Month by month, for the kinds of work someone wants.
+         */
+        TrendsOut: {
+            /** Kinds */
+            kinds: components["schemas"]["TrendOut"][];
+            /** Employers */
+            employers: number;
+            /** Sites */
+            sites: number;
+            /** Pay */
+            pay: components["schemas"]["NamedPayOut"][];
         };
         /** TryIn */
         TryIn: {
@@ -11438,6 +11539,7 @@ export interface operations {
                 feedback?: ("good" | "bad")[];
                 skill?: string[];
                 within_reach?: boolean;
+                names_pay?: boolean;
                 posted_within?: number | null;
                 places?: ("mine" | "all") | null;
                 sort?: ("fit" | "new" | "search") | null;
