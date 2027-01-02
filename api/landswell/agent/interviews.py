@@ -24,6 +24,7 @@ from landswell.agent.jobs import read_jobs
 from landswell.agent.papers import NO_SUCH_JOB, on_their_board
 from landswell.agent.stages import KINDS, day_label, interview_in_words, when_label
 from landswell.db.models import Application, Interview, InterviewQuestion, Profile
+from landswell.db.usage import LimitReached
 from landswell.interviews import planned, store
 from landswell.interviews.day import points_of
 from landswell.interviews.invitation import Invitation, Moment, read_invitation, time_in
@@ -31,7 +32,6 @@ from landswell.interviews.planned import Details, clock, is_a_link, is_one, plac
 from landswell.interviews.store import Preparation
 from landswell.interviews.topics import Topic
 from landswell.jobs.search import JobRow
-from landswell.letters.store import LimitReached
 from landswell.sources.text import fold
 
 _DETAILS = TypeAdapter(Details)

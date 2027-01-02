@@ -25,10 +25,12 @@ from landswell.cv import store as cvs
 from landswell.cv.changes import Change, ChangeKind
 from landswell.cv.rules import either, listing
 from landswell.db.models import Application, ApplicationCv, ApplicationText
+from landswell.db.usage import LimitReached
 from landswell.jobs.search import JobRow
 from landswell.letters import store as letters
 from landswell.letters.sources import read_both_sides
 from landswell.letters.wishes import left_to_say
+from landswell.llm.fair import PartUsed
 from landswell.llm.plain import tidy_line
 from landswell.reading.language_names import LANGUAGE_NAMES
 from landswell.voice.voice import VoiceName
@@ -43,7 +45,8 @@ NO_TIME = (
 # What the person reads when nothing could be written.
 _NOT_NOW: dict[type[Exception], str] = {
     letters.EmptyProfile: "Your profile has no work or projects to write about yet.",
-    letters.LimitReached: "You've had today's share of these. There are new ones tomorrow.",
+    LimitReached: "You've had today's share of these. There are new ones tomorrow.",
+    PartUsed: PartUsed.in_short,
     letters.StillWriting: "One is being written right now, on the application's page.",
 }
 

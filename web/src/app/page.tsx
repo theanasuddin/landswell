@@ -143,6 +143,9 @@ export default function LandingPage() {
             <Link href="/privacy" className={linkClasses}>
               Privacy
             </Link>
+            <Link href="/status" className={linkClasses}>
+              Status
+            </Link>
           </nav>
         </div>
       </footer>

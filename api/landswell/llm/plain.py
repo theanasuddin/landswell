@@ -9,6 +9,11 @@ _PLAIN = str.maketrans({"\u2011": "-", "\u00a0": " ", "\u202f": " ", "\u2019": "
 _LINK = re.compile(
     r"https?://\S*|www\.\S+|(?<![\w.+-])[\w.+-]++@[\w-]++\.\w[\w.]*|\]\([^)]*\)", re.IGNORECASE
 )
+# "harbour.example/pay", and not "Next.js/React" or "ASP.NET/C#".
+_ADDRESS = re.compile(
+    r"(?<![\w.+/@-])(?:[\w-]+\.)++(?<!\bsocket\.)(?!(?:jsx?|tsx?|net|py)\b)[a-z]{2,}/[\w?#]",
+    re.IGNORECASE,
+)
 # "(ad 3)" or "[lines 3, 4]", which some models add to a sentence.
 _CITED = re.compile(
     r"(?<!\s)\s*+[(\[](?:(?:ad|profile|lines?|and|[,;&]|\d{1,2})\s*)+[)\]]", re.IGNORECASE
@@ -32,7 +37,7 @@ _A_BEFORE = re.compile(rf"\b([Aa])(?= (?:{_SAID_WITH_AN})\b)")
 
 
 def has_link(text: str) -> bool:
-    return _LINK.search(text) is not None
+    return _LINK.search(text) is not None or _ADDRESS.search(text) is not None
 
 
 def links_in(text: str) -> list[str]:

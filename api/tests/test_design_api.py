@@ -245,7 +245,7 @@ async def test_files_look_the_way_they_chose(desk: Desk, app: FastAPI) -> None:
         tex = await desk.ask("GET", f"{where}/latex")
         assert tex.headers["content-disposition"].endswith(f"''{name}.tex")
         assert "XCharter-TLF" in tex.text and "% Compact:" in tex.text
-    assert (await desk.ask("GET", "/profile/cv/odt")).status_code == 422
+    assert (await desk.ask("GET", "/profile/cv/odt")).status_code == 404
 
 
 async def test_the_name_of_a_file(desk: Desk, app: FastAPI, client: httpx.AsyncClient) -> None:

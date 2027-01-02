@@ -1,8 +1,10 @@
 """What can go wrong with letters, answers, CVs, interviews, samples of someone's writing and the
 models they pick, in plain words."""
 
+import math
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from typing import Any
 
 from landswell.api.schemas import ErrorOut
@@ -11,13 +13,14 @@ from landswell.core.errors import ApiError
 from landswell.core.outside import CannotOpen
 from landswell.cv import versions
 from landswell.cv.store import NoSuchChange, NoSuchVersion
-from landswell.db.usage import DAILY_LIMITS, Action
+from landswell.db.usage import DAILY_LIMITS, Action, LimitReached
 from landswell.employers import service as employers
 from landswell.employers.store import MOST_OWN_SOURCES
 from landswell.interviews import speech
 from landswell.interviews import store as preparing
 from landswell.letters import store
 from landswell.llm import openrouter, own
+from landswell.llm.fair import TAKES_A_MODEL, PartUsed
 from landswell.llm.router import NoModelAvailable
 from landswell.outreach import people
 from landswell.outreach import store as emails
@@ -184,6 +187,8 @@ _PROBLEMS: dict[type[Exception], tuple[int, str, str]] = {
     ),
 }
 _LIMITS: dict[Action, str] = {
+    "run_agent": "You've used today's {limit} questions to the agent. Try again tomorrow.",
+    "explain_match": "You've had {limit} matches explained today. Try again tomorrow.",
     "write_letter": "You've had today's {limit} letters. Try again tomorrow, or write it yourself.",
     "watch_letter": "You've watched {limit} letters being written today. Come back tomorrow.",
     "write_answer": "You've had today's {limit} answers. Try again tomorrow, or write it yourself.",
@@ -203,13 +208,29 @@ NOT_NOW: Responses = {409: {"model": ErrorOut, "description": "Not in the state 
 LIMIT: Responses = {429: {"model": ErrorOut, "description": "Today's are used up"}}
 
 
+def used_up(exc: LimitReached) -> ApiError:
+    """What to say when somebody has had all they get for now."""
+    if not isinstance(exc, PartUsed) or exc.part.back_at is None:
+        said = _LIMITS[exc.action].format(limit=DAILY_LIMITS[exc.action])
+        return ApiError(429, "daily_limit", said)
+    wait = max((exc.part.back_at - datetime.now(UTC)).total_seconds(), 60)
+    hours = math.ceil(wait / 3600)
+    when = f"about {hours} hours" if hours > 1 else "about an hour"
+    said = (
+        f"{exc.part.people} people share the free models, and you've had your part for now. "
+        f"There's more for you in {when}."
+    )
+    if TAKES_A_MODEL[exc.action]:
+        said += " With a model of your own, from Settings, you don't have to wait."
+    return ApiError(429, "part_used", said, retry_after=wait)
+
+
 @contextmanager
 def in_plain_words() -> Iterator[None]:
     try:
         yield
-    except store.LimitReached as exc:
-        said = _LIMITS[exc.action].format(limit=DAILY_LIMITS[exc.action])
-        raise ApiError(429, "daily_limit", said) from exc
+    except LimitReached as exc:
+        raise used_up(exc) from exc
     except (CannotOpen, employers.NothingToRead) as exc:
         # These say themselves what's wrong.
         raise ApiError(422, "cannot_read", str(exc)) from exc

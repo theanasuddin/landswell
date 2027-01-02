@@ -4,6 +4,7 @@ from fastapi import APIRouter
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
+from landswell.api.addresses import Numbered
 from landswell.api.problems import NONE, Responses
 from landswell.api.schemas import (
     ERROR_RESPONSES,
@@ -69,7 +70,7 @@ async def save_search(
 
 
 @router.post("/{search_id}/looked", status_code=204, responses=NONE)
-async def looked(search_id: int, user: CurrentUserDep, session: SessionDep) -> None:
+async def looked(search_id: Numbered, user: CurrentUserDep, session: SessionDep) -> None:
     """They've opened the new jobs in it, so from now on others are new."""
     seen = await session.execute(
         update(SavedSearch)
@@ -82,7 +83,7 @@ async def looked(search_id: int, user: CurrentUserDep, session: SessionDep) -> N
 
 
 @router.delete("/{search_id}", status_code=204, responses=NONE)
-async def delete_search(search_id: int, user: CurrentUserDep, session: SessionDep) -> None:
+async def delete_search(search_id: Numbered, user: CurrentUserDep, session: SessionDep) -> None:
     gone = await session.execute(
         delete(SavedSearch)
         .where(SavedSearch.id == search_id, SavedSearch.user_id == user.id)

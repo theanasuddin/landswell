@@ -17,8 +17,10 @@ from landswell.tasks.errors import TaskError
 from landswell.tasks.queue import enqueue
 
 SEND_EMAIL = "send_email"
-# The last two go to whoever looks after the app, whatever people's settings say.
-Kind = Literal["welcome", "daily", "alert", "closing", "interview", "week", "owner", "message"]
+# "owner" and "message" go to whoever looks after the app, whatever people's settings say.
+Kind = Literal[
+    "welcome", "daily", "alert", "closing", "interview", "week", "owner", "message", "account"
+]
 TO_THE_OWNER = ("owner", "message")
 # Those that someone can do without, and what switches each of them off.
 SWITCHES: dict[Kind, str] = {
@@ -33,7 +35,7 @@ PRIORITY = 8
 # This morning's jobs are no news in the evening.
 GOOD_FOR = timedelta(hours=12)
 # These are as good a few days later.
-KEEP_WELL = ("welcome", "message")
+KEEP_WELL = ("welcome", "message", "account")
 WORTH_IT = timedelta(days=14)
 KEEP = timedelta(days=30)
 

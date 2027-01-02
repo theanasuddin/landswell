@@ -38,18 +38,21 @@ from landswell.api import (
     profile,
     ratings,
     searches,
+    second_step,
     sheets,
+    status,
     texts,
     unasked,
     writing,
 )
-from landswell.core.auth import left_meanwhile
+from landswell.core.auth import Standings, left_meanwhile
 from landswell.core.config import Settings, get_settings
 from landswell.core.db import create_engine, create_sessionmaker
 from landswell.core.errors import CatchUnexpectedErrors, register_error_handlers
 from landswell.core.headers import SafeHeaders
 from landswell.core.limits import LimitAddresses, Limiter
 from landswell.core.report import Reporter, ReportFirst
+from landswell.core.words import CleanWords
 from landswell.llm.catalog import Catalog
 
 
@@ -75,10 +78,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.sessionmaker = create_sessionmaker(engine)
     app.state.per_person = Limiter(settings.requests_per_person, 60)
+    app.state.standings = Standings()
     app.state.catalog = Catalog(settings)
 
     # Starlette runs the last middleware added first. CORS wraps whatever can answer with an
     # error, or the browser wouldn't let the web app read it.
+    app.add_middleware(CleanWords)
     app.add_middleware(CatchUnexpectedErrors, explain=left_meanwhile)
     app.add_middleware(LimitAddresses, limiter=Limiter(settings.requests_per_address, 60))
     app.add_middleware(
@@ -98,9 +103,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(health.router)
     app.include_router(numbers.router)
+    app.include_router(status.router)
     app.include_router(demo.router)
     app.include_router(invitations.router)
     app.include_router(me.router)
+    app.include_router(second_step.router)
     app.include_router(profile.router)
     app.include_router(documents.router)
     app.include_router(attachments.router)

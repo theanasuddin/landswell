@@ -139,14 +139,25 @@ async def db(migrated_database: str, app: FastAPI) -> AsyncIterator[None]:
         await connection.execute(
             text(
                 "truncate app.preferences, app.profiles, app.job_postings, app.jobs, "
-                "app.market_months, app.model_calls, app.daily_usage, app.demo_runs, "
-                "app.companies, app.employers, app.tasks cascade"
+                "app.market_months, app.service_days, app.model_calls, app.daily_usage, "
+                "app.demo_runs, app.companies, app.employers, app.tasks cascade"
             )
         )
         await connection.execute(
             text("delete from app.internal_settings where key not in ('tick_secret', 'tick_url')")
         )
     yield
+
+
+@pytest.fixture(autouse=True)
+def nobody_looks_around(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A round of the scheduler asks the sign-in service whether it's there. Tests of other things
+    don't want to hear about it, and tests/test_status.py puts it back."""
+
+    async def no_look(*_: Any) -> int:
+        return 0
+
+    monkeypatch.setattr("landswell.tasks.tick.look_around", no_look)
 
 
 def auth(token: str) -> dict[str, str]:

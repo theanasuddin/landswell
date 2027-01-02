@@ -5,9 +5,11 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Problem } from "@/components/ui/problem";
 import { Skeleton } from "@/components/ui/skeleton";
 import { timeLabel } from "@/lib/agent";
-import type { ModelUse, Share } from "@/lib/api/client";
+import type { ModelUse, Part, Share } from "@/lib/api/client";
 import { useModels, useShares } from "@/lib/api/shares";
+import { momentPhrase } from "@/lib/applications";
 import { cn } from "@/lib/cn";
+import { percent } from "@/lib/status";
 
 /** What each of them is called, in the order they're shown. */
 const NAMES: Record<Share["what"], string> = {
@@ -43,13 +45,13 @@ export function LimitsSection({ inDemo }: { inDemo: boolean }) {
             : "The language models are free, and everyone here shares them. So there's only this much per day."
         }
       />
-      <Shares />
+      <Shares inDemo={inDemo} />
       {inDemo ? null : <Models />}
     </Card>
   );
 }
 
-function Shares() {
+function Shares({ inDemo }: { inDemo: boolean }) {
   const { data, error, refetch } = useShares();
   if (!data) {
     if (!error) return <Skeleton className="h-52 rounded-lg" />;
@@ -84,10 +86,19 @@ function Shares() {
         ))}
       </ul>
       <p className="mt-6 text-xs leading-relaxed text-fg-muted">
-        All of it is back at {timeLabel(new Date(data.renews_at))}.
+        All of it is back at {timeLabel(new Date(data.renews_at))}. {inDemo ? null : partWords(data.part)}
       </p>
     </>
   );
+}
+
+/** How the free models are shared, once someone else is here. */
+function partWords({ people, used, back_at }: Part): string {
+  if (people === 1) return "Nobody else has used the models in the last three days, so they're all yours.";
+  const shared = `${people} people share the models these days.`;
+  if (back_at) return `${shared} You've had your part for now, and there's more for you ${momentPhrase(back_at)}.`;
+  const had = used >= 1 ? "You've had more than your part, and there's still enough" : `You've had ${percent(used)} of your part`;
+  return `${shared} ${had}. It only counts when they're getting full.`;
 }
 
 const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });

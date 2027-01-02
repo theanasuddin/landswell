@@ -103,7 +103,7 @@ class TestProfile:
         response = await client.put(
             "/profile/items/hobbies", json={"items": []}, headers=auth(make_token())
         )
-        assert response.status_code == 422
+        assert response.status_code == 404
 
     async def test_skills_and_languages(
         self, client: httpx.AsyncClient, make_token: TokenFactory

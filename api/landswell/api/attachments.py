@@ -41,6 +41,7 @@ from landswell.core.auth import CurrentUserDep, not_in_the_demo
 from landswell.core.config import Settings
 from landswell.core.db import SessionDep
 from landswell.core.errors import ApiError
+from landswell.core.words import base_name, name_of
 from landswell.cv.document import language_written
 from landswell.db import repositories
 from landswell.db.models import Attachment, Profile
@@ -245,9 +246,10 @@ async def add_attachment(
     await _use_one(session, user)
     today = await board.today_for(session, user.id)
     settings: Settings = request.app.state.settings
+    name = base_name(file_name) or name_of(files[0])
     with in_plain_words():
         attachment, is_new = await service.add(
-            session, settings, storage, user.id, file_name or files[0].filename or "", parts, today
+            session, settings, storage, user.id, name, parts, today
         )
     detail = await _detail(session, user, attachment)
     return AttachmentAddedOut(**detail.model_dump(), was_there=not is_new)
@@ -268,7 +270,7 @@ async def add_large_attachment(
     settings: Settings = request.app.state.settings
     with in_plain_words():
         attachment, is_new = await service.add_arrived(
-            session, settings, storage, user.id, body.name, body.file_name, today
+            session, settings, storage, user.id, body.name, base_name(body.file_name), today
         )
     detail = await _detail(session, user, attachment)
     return AttachmentAddedOut(**detail.model_dump(), was_there=not is_new)

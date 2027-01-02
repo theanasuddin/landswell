@@ -4,11 +4,15 @@ Supabase signs access tokens with the project's signing keys and publishes the p
 as a JWKS document. We fetch that document, cache it, and verify every token locally, so a
 request never waits on Supabase unless a key is new to us.
 
+A token is good for an hour, and a lot can happen in an hour: someone signs out on all devices, or
+turns on the second step. So once a minute we ask the database, where Supabase keeps its sessions.
+
 Visitors of the demo have no account. They bring a token of ours, which the database knows.
 """
 
 import time
 import uuid
+from collections import OrderedDict
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -18,8 +22,10 @@ import httpx
 import jwt
 from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from landswell.account import sign_ins
+from landswell.account.sign_ins import Standing
 from landswell.core.config import Settings, get_settings
 from landswell.core.db import SessionDep
 from landswell.core.errors import ApiError
@@ -40,6 +46,10 @@ class CurrentUser:
     # Supabase Storage checks it again, so files are only reachable by their owner.
     access_token: str = field(default="", repr=False)
     in_demo: bool = False
+    # Which of their sessions it is. Supabase has a row for each.
+    session_id: uuid.UUID | None = None
+    # Whether they've typed a code from their phone in this session.
+    both_steps: bool = False
 
 
 JwksFetcher = Callable[[], Awaitable[dict[str, Any]]]
@@ -153,9 +163,42 @@ class TokenVerifier:
             raise AuthError("Token subject is not a user ID") from exc
 
         email = claims.get("email")
+        try:
+            session_id = uuid.UUID(str(claims["session_id"])) if "session_id" in claims else None
+        except ValueError as exc:
+            raise AuthError("Token session is not a session ID") from exc
         return CurrentUser(
-            id=user_id, email=email if isinstance(email, str) else None, access_token=token
+            id=user_id,
+            email=email if isinstance(email, str) else None,
+            access_token=token,
+            session_id=session_id,
+            both_steps=claims.get("aal") == "aal2",
         )
+
+
+class Standings:
+    """How each session stands, for a minute."""
+
+    def __init__(
+        self, seconds: float = 60, most: int = 5_000, clock: Callable[[], float] = time.monotonic
+    ) -> None:
+        self._seconds, self._most, self._clock = seconds, most, clock
+        self._known: OrderedDict[tuple[uuid.UUID, uuid.UUID | None], tuple[float, Standing]]
+        self._known = OrderedDict()
+
+    async def of(self, session: AsyncSession, user: CurrentUser) -> Standing:
+        who, now = (user.id, user.session_id), self._clock()
+        asked_at, standing = self._known.get(who, (None, None))
+        if asked_at is None or standing is None or asked_at < now - self._seconds:
+            standing = await sign_ins.standing(session, user.id, user.session_id)
+            self._known[who] = (now, standing)
+            self._known.move_to_end(who)
+            while len(self._known) > self._most:
+                self._known.popitem(last=False)
+        return standing
+
+    def forget(self, user: CurrentUser) -> None:
+        self._known.pop((user.id, user.session_id), None)
 
 
 @lru_cache
@@ -167,12 +210,13 @@ def get_token_verifier() -> TokenVerifier:
 _bearer = HTTPBearer(auto_error=False)
 
 
-async def get_current_user(
+async def get_someone(
     request: Request,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
     verifier: Annotated[TokenVerifier, Depends(get_token_verifier)],
     session: SessionDep,
 ) -> CurrentUser:
+    """Who it is, also when the second step is still missing."""
     token = credentials.credentials if credentials else ""
     if not token:
         raise ApiError(401, "not_signed_in", "Sign in to continue.")
@@ -198,6 +242,25 @@ async def get_current_user(
             "demo",
             "That's as much as one copy of the demo takes. Leave it, and open a new one.",
         )
+    if not user.in_demo and not (await _standing(request, session, user)).is_open:
+        raise sign_ins.signed_out()
+    return user
+
+
+async def _standing(request: Request, session: AsyncSession, user: CurrentUser) -> Standing:
+    standings: Standings = request.app.state.standings
+    return await standings.of(session, user)
+
+
+SomeoneDep = Annotated[CurrentUser, Depends(get_someone)]
+
+
+async def get_current_user(request: Request, user: SomeoneDep, session: SessionDep) -> CurrentUser:
+    if (
+        not (user.in_demo or user.both_steps)
+        and (await _standing(request, session, user)).two_steps
+    ):
+        raise ApiError(403, "second_step", "Type the code from your phone to go on.")
     return user
 
 

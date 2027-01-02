@@ -9,6 +9,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Query
 from sqlalchemy import ColumnElement, and_, case, func, select
 
+from landswell.api.addresses import Numbered
 from landswell.api.job_views import LANGUAGE_LABELS, job_out, summary
 from landswell.api.schemas import (
     ERROR_RESPONSES,
@@ -222,5 +223,5 @@ async def job_filters(
 
 
 @router.get("/jobs/{job_id}", responses={404: {"model": ErrorOut, "description": "No such job"}})
-async def read_job(job_id: int, user: CurrentUserDep, session: SessionDep) -> JobOut:
+async def read_job(job_id: Numbered, user: CurrentUserDep, session: SessionDep) -> JobOut:
     return await job_out(session, job_id, user.id)

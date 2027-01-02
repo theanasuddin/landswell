@@ -59,7 +59,7 @@ function DeleteAccount() {
       </Dialog.Trigger>
       <DialogPanel
         title="Delete your account?"
-        description="Your profile, CVs, applications, letters and chats go right away, together with the jobs you added and your sign-in. We keep no backup, so nobody can bring them back."
+        description="Your profile, CVs, applications, letters and chats go right away, together with the jobs you added and your sign-in. Our encrypted weekly copies lose them within five weeks, and we don't bring single accounts back from those."
         className="top-[16dvh] max-w-md"
       >
         <form onSubmit={submit} className="space-y-5">

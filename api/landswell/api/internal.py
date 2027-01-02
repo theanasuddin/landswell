@@ -11,6 +11,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Body, Depends, Header, Request
 from sqlalchemy import select
 
+from landswell.backup.store import VERCEL_SAYS
 from landswell.core.db import SessionDep
 from landswell.core.errors import ApiError
 from landswell.cv.check import check_cv
@@ -47,7 +48,11 @@ router = APIRouter(
 @router.post("/tick")
 async def tick(request: Request) -> dict[str, Any]:
     """Run the scheduler once. Supabase Cron calls this every minute."""
-    summary = await run_tick(request.app.state.sessionmaker, settings=request.app.state.settings)
+    summary = await run_tick(
+        request.app.state.sessionmaker,
+        settings=request.app.state.settings,
+        request_token=request.headers.get(VERCEL_SAYS),
+    )
     return asdict(summary)
 
 

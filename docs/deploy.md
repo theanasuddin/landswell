@@ -36,7 +36,8 @@ In the Supabase dashboard for the project:
    token hash, so a link opened on another device still signs you in. The bodies are made
    from `api/landswell/emails/sign_in.py`. After a change there, write them again with
    `uv run python -m landswell.scripts.email_templates` and paste them once more.
-   - Magic link or OTP: subject "Your Landswell sign-in link", body `magic-link.html`.
+   - Magic link or OTP: subject "Your Landswell sign-in link", body `magic-link.html`. It has the code that people
+     can type instead of pressing the button.
    - Invite user: subject "You're invited to Landswell", body `invite.html`.
 5. Authentication > Users > Add user > Send invitation: invite yourself. Testers come in
    the same way. The button in the email is good for an hour, and whoever comes later types
@@ -50,6 +51,9 @@ In the Supabase dashboard for the project:
 
    Replace `[YOUR-PASSWORD]` with the database password, square brackets included. If
    you've lost the password, Database > Settings > Reset password gives you a new one.
+
+8. Authentication > Multi-Factor: "TOTP (App Authenticator)" should be on, as it is for new projects. People can
+   then ask for a code from their phone at sign-in. The migrations close the file storage to whoever hasn't typed it.
 
 ## 2. GitHub: run the migrations
 
@@ -87,8 +91,9 @@ After that, a push to `main` that changes a migration migrates `prod` on its own
    long random text will do, for example from `openssl rand -base64 32`. Without it the key to Groq
    does the locking, and after a new one everybody has to connect their account again.
    `TAVILY_API_KEY` is a free key for the web search that reads up on employers, with 1,000 searches
-   a month. Without it the search has a lower limit that Tavily doesn't name. A new variable counts
-   from the next deployment.
+   a month. Without it the search has a lower limit that Tavily doesn't name. `BACKUP_PASSWORD` locks the
+   weekly copies (section 12). Without it a password is made from `SEALING_SECRET`, or from the key to Groq. A new
+   variable counts from the next deployment.
 
 4. Deploy, then open `<api address>/health` and `<api address>/health/db`. Both should say
    `ok`.
@@ -387,6 +392,47 @@ select c->>'text' as text, c->>'seconds' as seconds, c->>'tokens' as tokens,
 from (select content::jsonb as c from net._http_response where id = 1) as answered;
 ```
 
+## 12. A place for the weekly copies
+
+1. In the Vercel project `landswell-api` open Storage > Create Storage > Blob. Name it `landswell-backups`, choose
+   Dublin (`dub1`) and the access "Private", and connect it to the project for Production. That sets `BLOB_STORE_ID`.
+   No key is needed.
+2. Deploy again. The first copy comes with one of the next runs of the scheduler, and after that one comes in the
+   night to each Monday.
+3. Open `<web address>/status`. "The weekly copy" turns up there and says when the last one was made.
+
+Keep the password for the copies somewhere outside Vercel, in your password manager for example. That's
+`BACKUP_PASSWORD`. If you haven't set one, it's `SEALING_SECRET`, or else the key to Groq. After a new key, older
+copies open only with the one from before.
+
+## Going back to a copy
+
+For when the database is gone or damaged. You need a computer with this repository and
+[uv](https://docs.astral.sh/uv/).
+
+1. Make a new project in Supabase and do sections 1 and 2 for it. If the old one is still there, don't touch it.
+2. In Vercel, open the store and download the newest file from the folder `copies`. The names of the files in `gone`
+   are the numbers of accounts that were deleted in the last five weeks.
+3. In `api/`, make a file `.env` with `DATABASE_URL` (the new project's session pooler string) and the password for
+   the copies: `BACKUP_PASSWORD`, or what you have in its place, `SEALING_SECRET` or `GROQ_API_KEY`.
+4. Look at the copy first. This says from when it is and how many people are in it, and changes nothing:
+
+   ```sh
+   uv run python -m landswell.scripts.restore --from landswell-2027-01-04-0110.tar.gz.age --look
+   ```
+
+5. Run it again without `--look`, with `--gone` and the numbers from step 2 behind it, so that those accounts stay
+   deleted. When the copy is from an older migration than the code, it says which one to run first.
+6. Give both Vercel projects the new addresses and keys from sections 3 and 4, deploy, and do section 6 again for
+   the scheduler.
+
+People sign in again with their email. Whoever had a second step adds their phone once more. Uploaded files aren't in
+the copies, so they're gone together with the old project, and their text is still there. Scores come back within a
+few hours.
+
+You can also download a copy from the store, open it with `age -d` and look at it. It's an archive with one file for
+each table.
+
 ## When something fails
 
 Tasks that fail are tried again after 2, 8 and 32 minutes. When something still fails, you hear
@@ -401,6 +447,7 @@ week. Mistakes in the code are in Sentry as well, if you've set that up.
 | An email didn't go out | "Refused the address" is about one person, whose address has probably gone. |
 | A model gives no answers | The provider has probably taken it down. Ask `/check-models` (section 7), and change the model in `api/landswell/llm/router.py`. |
 | CVs, rounds or looks failed | The error says where. The same moment in the Vercel logs has the rest of it. |
+| The weekly copy is missing | The error says at which step it stopped. Look whether the store is still connected to the project (section 12). |
 | The database is almost full | Delete jobs that closed long ago, or move to a bigger plan. |
 
 It can't write when the scheduler stands still, or when the mail server turns it away. The

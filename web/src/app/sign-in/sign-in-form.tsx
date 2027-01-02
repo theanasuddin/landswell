@@ -1,14 +1,16 @@
 "use client";
 
-import { CircleAlert, Mail, MailCheck } from "lucide-react";
+import { CircleAlert, LoaderCircle, Mail, MailCheck } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { GitHubMark } from "@/components/brand/github-mark";
+import { CodeInput } from "@/components/sign-in/code-input";
 import { Button } from "@/components/ui/button";
 import { describedBy, Field, Input } from "@/components/ui/field";
+import { endDemo } from "@/lib/demo";
 import { publicEnv } from "@/lib/env";
-import { safeNextPath } from "@/lib/redirect";
+import { codePath, safeNextPath, wantsACode } from "@/lib/redirect";
 import { getSupabase } from "@/lib/supabase/client";
 
 const LINK_ERRORS: Record<string, string> = {
@@ -20,6 +22,13 @@ const LINK_ERRORS: Record<string, string> = {
   sign_in_failed: "We couldn't sign you in. Try again, or ask for a new link.",
 };
 
+const ENDED: Record<string, string> = {
+  expired: "Your session ended. Sign in again to carry on.",
+  signed_out: "You were signed out from another device. Sign in again to carry on.",
+};
+
+// Supabase can be set to longer ones.
+const SHORTEST_CODE = 6;
 const NOT_SENT = "We couldn't send the link just now. Try again in a minute.";
 
 type Status =
@@ -45,11 +54,54 @@ async function askForLink(email: string, next: string) {
   return error;
 }
 
+/** For where the button in the email opens another browser than this one, such as on an iPhone, when
+ * Landswell is on the home screen. */
+function EmailCode({ email, next }: { email: string; next: string }) {
+  const [code, setCode] = useState("");
+  const [state, setState] = useState<{ busy: boolean; problem?: string }>({ busy: false });
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setState({ busy: true });
+    const { data, error } = await getSupabase().auth.verifyOtp({ email, token: code, type: "email" });
+    if (error) {
+      const problem =
+        error.status === 429
+          ? "That was a lot of tries. Wait a minute, then try again."
+          : error.code === "otp_expired"
+            ? "That code is wrong, too old or already used. Take the one from the newest email."
+            : "We couldn't check the code just now. Try again in a minute.";
+      setState({ busy: false, problem });
+      return;
+    }
+    // Someone who looked around in the demo before is in their own account from here on.
+    endDemo();
+    window.location.assign(wantsACode(data.user?.factors) ? codePath(next) : next);
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-3">
+      <Field id="email-code" label="Code from the email" error={state.problem}>
+        <CodeInput
+          id="email-code"
+          disabled={state.busy}
+          onCode={setCode}
+          {...describedBy("email-code", { error: state.problem })}
+        />
+      </Field>
+      <Button type="submit" className="w-full" disabled={state.busy || code.length < SHORTEST_CODE}>
+        {state.busy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : null}
+        {state.busy ? "Checking it" : "Sign in"}
+      </Button>
+    </form>
+  );
+}
+
 export function SignInForm() {
   const params = useSearchParams();
   const next = safeNextPath(params.get("next"));
   const linkError = LINK_ERRORS[params.get("error") ?? ""];
-  const sessionEnded = params.get("reason") === "expired";
+  const ended = ENDED[params.get("reason") ?? ""];
 
   const [email, setEmail] = useState("");
   const [fieldError, setFieldError] = useState<string>();
@@ -116,17 +168,18 @@ export function SignInForm() {
 
   if (status.kind === "sent") {
     return (
-      <div className="mt-6 space-y-4" role="status">
-        <div className="flex items-start gap-3 rounded-lg bg-fill p-4 ring-1 ring-line">
+      <div className="mt-6 space-y-4">
+        <div className="flex items-start gap-3 rounded-lg bg-fill p-4 ring-1 ring-line" role="status">
           <MailCheck className="mt-0.5 size-5 shrink-0 text-success" aria-hidden="true" />
           <div className="space-y-1 text-sm">
             <p className="font-medium text-fg">Check your inbox</p>
             <p className="leading-relaxed text-fg-muted">
-              If <span className="font-medium text-fg">{status.email}</span> has an invite, a sign-in
-              link is on its way. It works once and expires after an hour.
+              If <span className="font-medium text-fg">{status.email}</span> has an invite, a sign-in email
+              is on its way. Press the button in it. If it has a code too, you can type that here instead.
             </p>
           </div>
         </div>
+        <EmailCode email={status.email} next={next} />
         <p className="text-xs leading-relaxed text-fg-muted">
           Nothing after five minutes? Look in your spam folder, check the address above, or ask
           the person who invited you.
@@ -138,7 +191,7 @@ export function SignInForm() {
     );
   }
 
-  const notice = status.kind === "error" ? status.message : (linkError ?? (sessionEnded ? "Your session ended. Sign in again to carry on." : null));
+  const notice = status.kind === "error" ? status.message : (linkError ?? ended ?? null);
   const sending = status.kind === "sending";
 
   return (

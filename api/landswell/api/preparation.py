@@ -44,7 +44,7 @@ from landswell.db.models import (
     InterviewQuestion,
     InterviewTry,
 )
-from landswell.db.usage import DAILY_LIMITS, give_back, left_today, use_one
+from landswell.db.usage import DAILY_LIMITS, give_back, left_today
 from landswell.demo import interview as demo
 from landswell.documents.extract import MIME_TYPES
 from landswell.documents.naming import name_of_file
@@ -57,9 +57,9 @@ from landswell.interviews.speech import LONGEST, MAX_BYTES, NotARecording, Nothi
 from landswell.interviews.topics import TO_PRACTISE, Asked, to_keep
 from landswell.letters.questions import only_they_know
 from landswell.letters.review import review
-from landswell.letters.store import LimitReached
 from landswell.letters.text import as_people_say
 from landswell.letters.write import Writer
+from landswell.llm.fair import take_one
 from landswell.llm.own import routes_for
 from landswell.llm.router import NoModelAvailable
 from landswell.typeset.pages import in_one
@@ -343,8 +343,7 @@ async def show_an_example(
         grounds = (await store.read(session, application)).sides.grounds
         if not grounds.entries and not notes:
             raise ApiError(409, "empty_profile", "Your profile has no work or projects yet.")
-        if not await use_one(session, user.id, "write_answer"):
-            raise LimitReached("write_answer")
+        await take_one(session, user.id, "write_answer")
         await session.commit()
         grounds = grounds.with_own_words(notes)
         settings = request.app.state.settings
@@ -389,8 +388,7 @@ async def write_down(
         row, application = await store.find_question(session, user.id, question_id)
         asked = store.as_asked(row)
         grounds = (await store.read(session, application)).sides.grounds
-        if not await use_one(session, user.id, "hear_answer"):
-            raise LimitReached("hear_answer")
+        await take_one(session, user.id, "hear_answer")
         await session.commit()
         try:
             found = await hear(
@@ -420,8 +418,7 @@ async def practise(
         row, application = await store.find_question(session, user.id, question_id)
         if not _can_practise(row):
             raise ApiError(409, "only_you", "This one needs a figure or a date, not practice.")
-        if not await use_one(session, user.id, "practise_answer"):
-            raise LimitReached("practise_answer")
+        await take_one(session, user.id, "practise_answer")
         await session.commit()
     found = await store.read(session, application)
     # The one after it is about the same thing.

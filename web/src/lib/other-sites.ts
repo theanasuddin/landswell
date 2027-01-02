@@ -74,9 +74,9 @@ export const OTHER_SITES: readonly OtherSite[] = [
     name: "Jobs in Helsinki",
     about: "Jobs in English around Helsinki",
     href: (words) =>
-      words
-        ? `https://jobsinhelsinki.com/jobs/${encodeURIComponent(words).replaceAll("%20", "+")}`
-        : "https://jobsinhelsinki.com/",
+      slug(words)
+        ? `https://jobsinhelsinki.com/vacancies/${slug(words).toLowerCase()}`
+        : "https://jobsinhelsinki.com/vacancies",
   },
   {
     name: "JobCrawls",

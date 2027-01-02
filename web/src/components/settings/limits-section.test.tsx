@@ -36,7 +36,7 @@ afterEach(cleanup);
 describe("LimitsSection", () => {
   it("says what's left of everything, and when it's all back", async () => {
     const renews_at = new Date(2027, 0, 14, 2).toISOString();
-    says({ "/me/shares": { shares: SHARES, renews_at } });
+    says({ "/me/shares": { shares: SHARES, renews_at, part: { people: 1, used: 0.2, back_at: null } } });
     show();
     const lines = within(await screen.findByRole("list")).getAllByRole("listitem");
     expect(lines.map((line) => line.textContent)).toEqual([
@@ -44,7 +44,26 @@ describe("LimitsSection", () => {
       "Cover letters All 8 used",
       "CVs read by a model 5 of 5 left",
     ]);
-    expect(screen.getByText("All of it is back at 02:00.")).toBeTruthy();
+    expect(screen.getByText(/^All of it is back at 02:00\. Nobody else has used the models/)).toBeTruthy();
+  });
+
+  it("says how the models are shared when others are here", async () => {
+    const renews_at = new Date(2027, 0, 14, 2).toISOString();
+    const answer = (used: number, back_at: string | null) =>
+      says({ "/me/shares": { shares: SHARES, renews_at, part: { people: 4, used, back_at } } });
+    answer(0.354, null);
+    show();
+    expect(await screen.findByText(/4 people share the models these days\. You've had 35% of your part\./)).toBeTruthy();
+    cleanup();
+    answer(1.3, null);
+    show();
+    expect(await screen.findByText(/more than your part, and there's still enough\./)).toBeTruthy();
+    cleanup();
+    const later = new Date();
+    later.setHours(23, 30);
+    answer(1.3, later.toISOString());
+    show();
+    expect(await screen.findByText(/there's more for you today at 23:30\./)).toBeTruthy();
   });
 
   it("shows what the models did, and which one is full", async () => {

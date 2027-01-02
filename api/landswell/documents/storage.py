@@ -4,6 +4,8 @@ The API has no key of its own for the bucket. It passes on the person's access t
 the bucket's policies let each person into one folder only: the one named after their ID.
 """
 
+from collections.abc import Callable
+from typing import Any
 from urllib.parse import quote
 
 import httpx
@@ -49,7 +51,8 @@ class CvStorage:
         )
         if response.status_code != 200:
             raise _error("sign", response)
-        return f"{self._url}{response.json()['signedURL']}&download={quote(file_name)}"
+        address = _said(response, "sign", lambda said: str(said["signedURL"]))
+        return f"{self._url}{address}&download={quote(file_name)}"
 
     async def delete(self, *paths: str) -> None:
         """Delete files. One that's already gone is fine."""
@@ -65,7 +68,7 @@ class CvStorage:
             )
             if response.status_code != 200:
                 raise _error("list", response)
-            names = [str(file["name"]) for file in response.json()]
+            names = _said(response, "list", lambda said: [str(file["name"]) for file in said])
             if names:
                 await self.delete(*(f"{folder}/{name}" for name in names))
             if len(names) < LISTED_AT_ONCE:
@@ -83,6 +86,13 @@ class CvStorage:
                 )
         except httpx.HTTPError as exc:
             raise StorageError(f"{method} {path}: {type(exc).__name__}") from exc
+
+
+def _said[T](response: httpx.Response, action: str, read: Callable[[Any], T]) -> T:
+    try:
+        return read(response.json())
+    except (ValueError, LookupError, TypeError) as exc:
+        raise _error(action, response) from exc
 
 
 def _error(action: str, response: httpx.Response) -> StorageError:

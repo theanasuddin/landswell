@@ -28,4 +28,8 @@ have to wait for a release.
 
 [The architecture](docs/architecture.md) says how sign-in, limits, error reports and the tables work.
 Every request is checked for whose it is, the tables are closed to the public data API, pages load
-scripts from their own address only, and models never see contact details.
+scripts from their own address only, and models never see contact details. People can add a second step at
+sign-in and sign out all their other devices.
+
+A test goes through every route as a stranger and as another person (`api/tests/test_attacks.py`), one feeds the
+models ads with hidden instructions, and one uploads broken files. Each change to the code runs them.

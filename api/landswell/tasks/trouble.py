@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from landswell.backup.weekly import LATE, last_copy
 from landswell.db.models import Company, ModelCall, Task
 from landswell.db.repositories import read_setting
 from landswell.llm.plain import tidy_line
@@ -42,6 +43,8 @@ _TASKS = {
     "demo_day": ("The demo is still at yesterday", "The demo failed to begin a day {} times", 1),
     "demo_ahead": ("The demo gets nothing new", "The demo got nothing new {} times", 1),
     "prepare_interview": ("An interview isn't prepared", "{} interviews aren't prepared", 1),
+    # It's tried again the week after, and the one before is still there.
+    "weekly_copy": ("This week's copy of the database failed", "{} copies failed", 1),
     "keep_up_models": ("OpenRouter sent no list", "OpenRouter sent no list {} times", 1),
     # An ad in Finnish is still there to read, and the free models do run out some days.
     "english_ad": ("", "{} ads couldn't be put into English", 5),
@@ -64,6 +67,7 @@ async def find_trouble(session: AsyncSession, now: datetime) -> list[Trouble]:
         *await _tasks(session, now),
         *await _models(session, now),
         *await _space(session),
+        *await _copies(session, now),
     ]
 
 
@@ -161,6 +165,19 @@ async def _space(session: AsyncSession) -> list[Trouble]:
             "The database is almost full",
             f"It holds {megabytes} MB, and {FREE_MEGABYTES} MB are free. Once it's full, "
             "nothing can be saved any more.",
+        )
+    ]
+
+
+async def _copies(session: AsyncSession, now: datetime) -> list[Trouble]:
+    last = await last_copy(session)
+    if last is None or last.made_at > now - LATE:
+        return []
+    return [
+        Trouble(
+            "copies",
+            "There's no new copy of the database",
+            f"The last one is from {last.made_at:%-d %B}, and there should be one every week.",
         )
     ]
 

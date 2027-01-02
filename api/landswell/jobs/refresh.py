@@ -114,7 +114,7 @@ async def known_before(session: AsyncSession, company: Company) -> Before:
             JobPosting.company_id == company.id, JobPosting.source == company.ats
         )
     )
-    postings = list(rows.tuples())
+    postings = rows.all()
     return Before(
         read_at={number: read_at for number, read_at, _ in postings if read_at},
         kept=frozenset(number for number, _, on_a_board in postings if on_a_board),

@@ -14,7 +14,7 @@ const press = (said: Record<string, string>) =>
 
 beforeEach(() => {
   vi.resetAllMocks();
-  verifyOtp.mockResolvedValue({ error: null });
+  verifyOtp.mockResolvedValue({ data: { user: { factors: [] } }, error: null });
 });
 
 describe("a link from an email", () => {
@@ -37,10 +37,22 @@ describe("a link from an email", () => {
     ["a sign-in link that has run out", "email", "otp_expired", "link_expired"],
     ["Supabase being down", "email", "unexpected_failure", "sign_in_failed"],
   ])("says so after %s", async (_, type, code, problem) => {
-    verifyOtp.mockResolvedValue({ error: { code } });
+    verifyOtp.mockResolvedValue({ data: { user: null }, error: { code } });
     const answer = await press({ token_hash: "abc", type, next: "" });
     expect([answer.status, answer.headers.get("location")]).toEqual([303, `https://landswell.example/sign-in?error=${problem}`]);
     expect(forget).not.toHaveBeenCalled();
+  });
+
+  it("asks for the code first when a phone belongs to the account", async () => {
+    const phone = { factor_type: "totp", status: "verified" };
+    verifyOtp.mockResolvedValue({ data: { user: { factors: [phone] } }, error: null });
+    const answer = await press({ token_hash: "abc", type: "email", next: "/jobs?q=python" });
+    expect(answer.headers.get("location")).toBe("https://landswell.example/sign-in/code?next=%2Fjobs%3Fq%3Dpython");
+
+    // One that never showed a code doesn't count.
+    verifyOtp.mockResolvedValue({ data: { user: { factors: [{ ...phone, status: "unverified" }] } }, error: null });
+    const straight = await press({ token_hash: "abc", type: "email", next: "" });
+    expect(straight.headers.get("location")).toBe("https://landswell.example/today");
   });
 
   it("goes nowhere else", async () => {

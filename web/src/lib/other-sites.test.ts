@@ -19,14 +19,14 @@ describe("the search on other sites", () => {
     expect(opens("Careerjet", "Data engineer (Python)", "Jyväskylä")).toBe(
       "https://www.careerjet.fi/tyopaikat-data-engineer-python/Jyvaskyla",
     );
-    expect(opens("Jobs in Helsinki", "R&D engineer", "")).toBe("https://jobsinhelsinki.com/jobs/R%26D+engineer");
+    expect(opens("Jobs in Helsinki", "R&D engineer", "")).toBe("https://jobsinhelsinki.com/vacancies/r-d-engineer");
   });
 
   it("opens the whole list when there are no words", () => {
     expect(opens("LinkedIn", "", "")).toBe("https://www.linkedin.com/jobs/search/?location=Finland");
     expect(opens("Duunitori", "", "")).toBe("https://duunitori.fi/tyopaikat");
     expect(opens("Careerjet", "", "Tampere")).toBe("https://www.careerjet.fi/");
-    expect(opens("Jobs in Helsinki", "", "")).toBe("https://jobsinhelsinki.com/");
+    expect(opens("Jobs in Helsinki", "", "")).toBe("https://jobsinhelsinki.com/vacancies");
   });
 
   it("always makes an address that can be opened", () => {

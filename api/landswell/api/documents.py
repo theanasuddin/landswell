@@ -25,6 +25,7 @@ from landswell.core.auth import CurrentUserDep, not_in_the_demo
 from landswell.core.config import Settings
 from landswell.core.db import SessionDep
 from landswell.core.errors import ApiError
+from landswell.core.words import name_of
 from landswell.cv.changes import key_of, key_of_own
 from landswell.cv.document import is_on_cv
 from landswell.db import repositories
@@ -126,7 +127,7 @@ async def upload_document(
     await repositories.get_or_create_profile(session, user.id, user.email)
     storage = CvStorage(_settings(request), user.access_token)
     try:
-        document = await service.add_document(session, storage, user.id, file.filename or "", data)
+        document = await service.add_document(session, storage, user.id, name_of(file), data)
     except UnreadableFile as exc:
         raise ApiError(422, "file_unreadable", str(exc)) from exc
     except service.TooManyDocuments as exc:

@@ -108,6 +108,13 @@ New:
   text.
 - A job that stands in several places shows up once, with the employer's own ad and links to the others.
 - Jobs say what they pay and whom to ask, when the ad does.
+- Add a code from your phone as a second step when you sign in. You find it in Settings, together with a spare code for
+  the day your phone is gone. An email tells you when it goes on or off.
+- Sign out everywhere else with one press, for a laptop that's gone.
+- The sign-in email has a code too. Type it where you want to be signed in, for example in Landswell on the home
+  screen of an iPhone.
+- A page at /status shows whether everything runs, such as the job boards, the models and the emails, with its last
+  thirty days.
 - You can correct a job that you added, or delete it.
 
 Better:
@@ -135,6 +142,12 @@ Better:
   on your CV and doesn't turn into Jest any more, and "Java 17" counts for jobs that ask for Java.
 - An ad that names a skill in detail, such as "AWS (EC2, S3, RDS)", asks for it once. So do your gaps and
   the numbers under Insights.
+- When the free models run short, everyone gets an equal part of them. Settings show how much of yours is used. As long
+  as you're alone or there's plenty, you can use all of it.
+- When something behind Landswell is out, such as the database, the file storage or a model, the page says what it is
+  and what still works.
+- Writing that's hidden in an ad or on an employer's page can't make the agent do anything. Letters that nobody can see
+  are left out when an ad is read.
 - "Your week" counts only applications that are still sent, not those you moved back to Saved.
 - Insights says why a skill counts as yours when your profile doesn't name it: "You know Linux", beside
   Ubuntu.

@@ -53,8 +53,8 @@ export function PrivacyNote() {
           with the job. Your name and contact details don&apos;t.
         </p>
         <p>
-          Deleting a CV or another document here deletes the file and its text. What you saved to your
-          profile stays until you change it there. The{" "}
+          Deleting a CV or another document here deletes the file and its text. The text is gone from our encrypted
+          weekly copies within five weeks. What you saved to your profile stays until you change it there. The{" "}
           <Link href="/privacy" className="text-fg underline decoration-field underline-offset-4 hover:text-accent-text">
             privacy page
           </Link>{" "}

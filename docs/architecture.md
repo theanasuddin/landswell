@@ -52,6 +52,13 @@ to confirm the address (`POST /invitations/renew`) and then asks Supabase again.
 only for people who were invited. Nobody else gets in that way, because the new link goes to the
 same inbox as the invitation.
 
+The sign-in email also has six digits, for where the button opens another browser than the one that asked, such
+as on an iPhone with Landswell on the home screen. They're typed into the sign-in page.
+
+Whoever wants a second step adds an app for codes on their phone in Settings (`lib/second-step.ts`). After the
+email, `/sign-in/code` asks for a code from it, or for the spare code when the phone is gone. Decision 36 has the
+reasons.
+
 API types come from `web/openapi.json`, which the API writes. CI fails if either side
 drifts.
 
@@ -62,6 +69,11 @@ database. It reads the bearer token from each request and checks its signature a
 the Supabase project's public keys (JWKS, cached for 10 minutes and fetched again when an
 unknown key appears). Tokens must be unexpired, issued by our project, for the
 `authenticated` audience and role.
+
+A token is good for an hour, whatever happens meanwhile. So the API also looks up whether the session behind it
+still exists and whether its person has added a phone (`account/sign_ins.py`), and remembers the answer for a
+minute. A session that was signed out elsewhere gets a 401. One without the code from the phone gets a 403, and it
+reaches only the two routes that help someone who lost it (`api/second_step.py`).
 
 Every query is scoped to the user id from the token. Tables live in a private `app`
 schema that Supabase's public Data API doesn't expose, and row level security is on as a
@@ -864,6 +876,7 @@ asked for, 85 unless they change it. The same question to a model decides.
 | Closing | the evening before a saved job closes | what's ready for it and what isn't |
 | Interview | the evening before an interview | when and where it is, who's there, what to take along, what to get across, what to ask |
 | Week | on Friday afternoon | what the week brought, what's still open, what comes next |
+| Account | at once | the second step went on or off, or the account is gone, and what to do if that wasn't you |
 
 Rules write all of them. A model has a part only in why a job was picked. Without anything to say
 there's no email: the daily one needs a pick, a step for today or a last day to apply that's close, and
@@ -966,6 +979,11 @@ token. If that fails, nothing else is deleted and they can try again. Then their
 up to an hour longer, so the API also looks up whether the person is still there and answers 401 when
 they aren't.
 
+Once a week the scheduler makes an encrypted copy of what people have here and keeps it for five weeks in another
+place (`backup/`). It gets each copy back and loads it into tables that vanish again, or it doesn't count as made.
+Deleted accounts leave their number beside the copies, so none comes back with one. Decision 34 has the reasons, and
+`docs/deploy.md` says how to go back to a copy.
+
 A job that closed 90 days ago is deleted with all we worked out about it, unless it's on someone's board
 (`jobs/cleanup.py`). The free database has room for about a year of ads.
 
@@ -983,12 +1001,20 @@ browser Sentry's code loads after the page, and what goes wrong before that wait
 
 Every task keeps its last error, and every call to a model its status. `tasks/trouble.py` goes through
 them once a day: boards that haven't been read for a day, tasks that failed for good, models without a
-single good answer, a database that's almost full. What it finds goes to `OWNER_EMAIL`, about the same
+single good answer, a weekly copy that's missing, a database that's almost full. What it finds goes to `OWNER_EMAIL`, about the same
 trouble once a week.
 
 It can't write when the scheduler stands still or the mail server turns it away. So a GitHub workflow
-(`.github/workflows/watch.yml`) asks `/health/scheduler`, `/health/emails` and the web app twice a day,
-and GitHub tells the owner when one of them says no.
+(`.github/workflows/watch.yml`) asks `/health/scheduler`, `/health/emails`, `/status` and the web app twice a
+day, and GitHub tells the owner when one of them says no.
+
+Anyone can see how it stands on `/status`. Every ten minutes the scheduler looks at seven parts, such as the job
+boards and the models, and counts for each day how often each one worked (`status/`). The page is part of the web
+app and asks the API from the browser, so it can also say that the API doesn't answer.
+
+What happens without each of the services is tested by switching them off one at a time
+(`tests/test_services_out.py`). `tests/test_attacks.py` goes through all routes as a stranger and as somebody else,
+and sends each of them characters and numbers that no form would.
 
 A second workflow (`robot.yml`) opens the demo in a real browser after each deployment and once a day.
 It searches, sends the agent off, settles a sentence in a letter, watches one being written, moves a
@@ -1037,6 +1063,8 @@ Everything runs on free plans, so a few limits keep one person or one script fro
 
 - Everyone gets so many letters, goals for the agent, explanations and so on per day. `db/usage.py`
   has the numbers and counts in the database, and Settings shows what's left.
+- Once half of what the free models answer in a day is used, nobody gets more than an equal part of it
+  (`llm/fair.py`, decision 35). Someone who has the models to themselves can use all of it.
 - One address may ask for 600 things a minute, and one person for 240 (`core/limits.py`). Opening
   every page of the app in a row takes about 40. This is counted in memory, so each server counts on
   its own and starts from nothing.
@@ -1073,7 +1101,7 @@ Since then it goes by steps, each with a [milestone on GitHub](https://github.co
 | 4 (live) | Letters that sound like the person who sends them, and a choice of model |
 | 5 (live) | Certificates and other documents, which of them to attach, and what people tell about themselves |
 | 6 (live) | Knowing the employer: notes with their sources, and what people add themselves |
-| 7 (begun) | Every text an application needs: emails are live, motivation letters and whole forms come next |
-| 8 | More places that jobs come from |
-| 9 | Safer and tougher |
+| 7 (live) | Every text an application needs: emails, whole forms, versions of a CV, other documents, open applications |
+| 8 (live) | More places that jobs come from, and one job in several places |
+| 9 (live) | Safer and tougher: weekly copies, a second step at sign-in, a fair share of the models, a status page |
 | 10 | Easy to find |

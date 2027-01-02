@@ -1,14 +1,15 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SignInForm } from "./sign-in-form";
 
 const askSupabase = vi.fn();
+const verifyOtp = vi.fn();
 const post = vi.fn();
 const params = vi.hoisted(() => ({ now: "" }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(params.now) }));
 vi.mock("@/lib/env", () => ({ publicEnv: () => ({ githubSignIn: false }) }));
-vi.mock("@/lib/supabase/client", () => ({ getSupabase: () => ({ auth: { signInWithOtp: askSupabase } }) }));
+vi.mock("@/lib/supabase/client", () => ({ getSupabase: () => ({ auth: { signInWithOtp: askSupabase, verifyOtp } }) }));
 vi.mock("@/lib/api/client", () => ({ getApi: () => ({ POST: post }) }));
 
 const refused = (code: string, status = 422) => ({ error: { code, status } });
@@ -54,6 +55,51 @@ describe("SignInForm", () => {
     expect(await screen.findByText("Check your inbox")).toBeTruthy();
     expect(askSupabase).toHaveBeenCalledOnce();
     expect(post).not.toHaveBeenCalled();
+  });
+
+  describe("the code from the email", () => {
+    const assign = vi.fn();
+    beforeEach(() => {
+      vi.stubGlobal("location", { assign, origin: "https://landswell.example" });
+      askSupabase.mockResolvedValue(SENT);
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    async function type(code: string) {
+      fireEvent.change(await screen.findByLabelText("Code from the email"), { target: { value: code } });
+      fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    }
+
+    it("signs in where the link would open somewhere else", async () => {
+      params.now = "next=%2Fjobs%3Fq%3Dpython";
+      verifyOtp.mockResolvedValue({ data: { user: { factors: [] } }, error: null });
+      send(" me@example.com ");
+      await type("123 456");
+      await waitFor(() => expect(assign).toHaveBeenCalledExactlyOnceWith("/jobs?q=python"));
+      expect(verifyOtp).toHaveBeenCalledExactlyOnceWith({ email: "me@example.com", token: "123456", type: "email" });
+    });
+
+    it("leads on to the code from the phone", async () => {
+      verifyOtp.mockResolvedValue({
+        data: { user: { factors: [{ factor_type: "totp", status: "verified" }] } },
+        error: null,
+      });
+      send();
+      await type("123456");
+      await waitFor(() => expect(assign).toHaveBeenCalledExactlyOnceWith("/sign-in/code?next=%2Ftoday"));
+    });
+
+    it.each([
+      ["otp_expired", 403, "That code is wrong, too old or already used."],
+      ["over_request_rate_limit", 429, "That was a lot of tries."],
+      ["unexpected_failure", 500, "We couldn't check the code just now."],
+    ])("says what's wrong after %s", async (code, status, words) => {
+      verifyOtp.mockResolvedValue({ data: { user: null }, ...refused(code, status) });
+      send();
+      await type("000000");
+      expect(await screen.findByText(words, { exact: false })).toBeTruthy();
+      expect(assign).not.toHaveBeenCalled();
+    });
   });
 
   it("tells them what to do when the link in an invite is too old", () => {

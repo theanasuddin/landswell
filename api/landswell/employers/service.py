@@ -21,7 +21,7 @@ from landswell.db.models import (
     EmployerSource,
     Job,
 )
-from landswell.db.usage import give_back, use_one
+from landswell.db.usage import LimitReached, give_back
 from landswell.demo import DEMO_PERSON
 from landswell.documents.extract import UnreadableFile
 from landswell.documents.redact import redact
@@ -30,7 +30,7 @@ from landswell.employers.names import key_for, shown_host
 from landswell.employers.pages import read_web_page
 from landswell.employers.read_up import Hints, Reader, Reading, Source
 from landswell.jobs.visible import visible_to
-from landswell.letters.store import LimitReached
+from landswell.llm.fair import take_one
 from landswell.llm.router import NoModelAvailable
 from landswell.tasks.errors import TaskError
 
@@ -89,9 +89,11 @@ async def begin(session: AsyncSession, user_id: uuid.UUID, name: str) -> Hints:
     """Get ready to read up on an employer for someone who waits for it. Commits."""
     hints = await hints_for(session, user_id, name)
     employer = await _taken(session, name)
-    if not await use_one(session, user_id, "read_up"):
+    try:
+        await take_one(session, user_id, "read_up")
+    except LimitReached:
         await session.rollback()
-        raise LimitReached("read_up")
+        raise
     employer.steps = []
     await session.commit()
     return hints
@@ -260,8 +262,7 @@ async def _add(
         again = [each for each in mine if _is_the_same(each, source)]
         if len(mine) - len(again) >= store.MOST_OWN_SOURCES:
             raise TooManySources
-        if not await use_one(session, user_id, "read_up"):
-            raise LimitReached("read_up")
+        await take_one(session, user_id, "read_up")
         await session.commit()
     reader = Reader(sessions, settings, hints, Steps(), seconds=40.0)
     notes = await reader.read_these(replace(source))
