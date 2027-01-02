@@ -1,22 +1,26 @@
-"""Storing what a board lists: new jobs, changed jobs, duplicates and jobs that are gone.
+"""Storing what a board or a job site lists: new jobs, changed jobs, duplicates and jobs that
+are gone.
 
 A board's own ID identifies a posting. Postings that describe the same opening (the same
 title and ad at the same employer, for example one posting per city) share one job, so
-people see each opening once.
+people see each opening once. That goes for postings in different places too, see
+landswell.jobs.doubles.
 """
 
 import hashlib
 import json
 from collections import Counter
 from collections.abc import Collection
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from difflib import SequenceMatcher
 
-from sqlalchemy import and_, exists, func, select, update
+from sqlalchemy import and_, exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from landswell.db.models import Company, Job, JobPosting
+from landswell.db.models import SITE_KINDS, Company, Job, JobPosting
+from landswell.employers.names import key_for
+from landswell.jobs.doubles import Elsewhere, hand_over
 from landswell.reading.one_language import one_version
 from landswell.sources.base import NormalizedJob
 from landswell.sources.locations import place_job
@@ -50,9 +54,19 @@ class IngestResult:
     closed: int = 0
 
 
+@dataclass(frozen=True)
+class Changes:
+    """For a place that tells what has changed, and not all it has."""
+
+    # Postings that were taken down, by the place's own ID.
+    gone: Collection[str] = field(default_factory=frozenset[str])
+
+
 @dataclass
 class _Prepared:
     job: NormalizedJob
+    # Whose job it is
+    employer: str
     title: str
     description_html: str
     description_text: str
@@ -76,13 +90,14 @@ def content_hash(job: NormalizedJob, description_html: str) -> str:
         "employment_type": job.employment_type,
         "language": job.language,
         "published_at": job.published_at.isoformat() if job.published_at else None,
+        **({"stated": said} if (said := _stated(job)) else {}),
         "normalizer": NORMALIZER_VERSION,
     }
     return hashlib.sha256(json.dumps(fields, sort_keys=True).encode()).hexdigest()
 
 
-def fingerprint(company_id: int, title: str, description_text: str) -> str:
-    key = f"{company_id}|{fold(title)}|{fold(description_text)[:1500]}"
+def fingerprint(whose: int | str, title: str, description_text: str) -> str:
+    key = f"{whose}|{fold(title)}|{fold(description_text)[:1500]}"
     return hashlib.sha256(key.encode()).hexdigest()
 
 
@@ -90,8 +105,12 @@ def _prepare(company: Company, job: NormalizedJob) -> _Prepared:
     description_html = sanitize_html(job.description_html)
     description_text = html_to_text(description_html)
     placement = place_job(job.locations, job.country_codes, job.title)
+    of_many = company.ats in SITE_KINDS and job.company_name
+    employer = (of_many and " ".join(of_many.split())) or company.name
+    whose = f"{company.id}|{key_for(employer)}" if of_many else company.id
     return _Prepared(
         job=job,
+        employer=employer,
         title=" ".join(job.title.split()),
         description_html=description_html,
         description_text=description_text,
@@ -99,7 +118,7 @@ def _prepare(company: Company, job: NormalizedJob) -> _Prepared:
         cities=placement.cities,
         scope=placement.scope(job.work_mode == "remote"),
         content_hash=content_hash(job, description_html),
-        fingerprint=fingerprint(company.id, job.title, description_text),
+        fingerprint=fingerprint(whose, job.title, description_text),
     )
 
 
@@ -126,10 +145,10 @@ def _location_text(locations: list[str]) -> str | None:
     return "; ".join(dict.fromkeys(locations)) or None
 
 
-def _apply_fields(row: Job, item: _Prepared, company: Company) -> None:
+def _apply_fields(row: Job, item: _Prepared) -> None:
     """Copy what the posting says onto the job."""
     job = item.job
-    row.company_name = company.name
+    row.company_name = item.employer
     row.title = item.title
     row.department = job.department
     row.work_mode = job.work_mode
@@ -143,7 +162,18 @@ def _apply_fields(row: Job, item: _Prepared, company: Company) -> None:
     row.apply_url = web_link(job.apply_url)
     row.canonical_url = canonical_url(job.url)
     row.published_at = job.published_at
+    row.stated = _stated(job)
     row.reader_version = 0  # What the ad asks for may have changed, so read it again.
+
+
+def _stated(job: NormalizedJob) -> dict[str, object] | None:
+    """What a job site says beside the ad, which goes before what we read in it."""
+    said: dict[str, object] = {}
+    if job.closes_on:
+        said["closes_on"] = job.closes_on.isoformat()
+    if job.salary:
+        said["salary"] = job.salary
+    return said or None
 
 
 def _set_places(row: Job, item: _Prepared) -> None:
@@ -176,10 +206,12 @@ async def ingest_board(
     *,
     keep_keys: frozenset[str] = frozenset(),
     keep_ids: Collection[str] = frozenset(),
+    changes: Changes | None = None,
     now: datetime | None = None,
 ) -> IngestResult:
     """Bring the stored jobs of one company in line with what its board lists now.
 
+    With `changes`, `jobs` are only those that are new or have changed, and the others stay.
     `keep_keys` are jobs someone imported by link, and `keep_ids` those that are on somebody's
     board, by the board's own ID. They're stored even when they're outside Europe. The caller
     commits.
@@ -232,20 +264,31 @@ async def ingest_board(
     seen_posting_ids: list[int] = []
     new_postings: list[JobPosting] = []
     touched_jobs: dict[int, Job] = {}
-    by_title: dict[str, list[Job]] = {}
+    by_title: dict[tuple[str, str], list[Job]] = {}
+    is_site = company.ats in SITE_KINDS
+    elsewhere: Elsewhere | None = None
 
-    async def same_title_jobs(title: str) -> list[Job]:
-        key = fold(title)
+    async def same_title_jobs(item: _Prepared) -> list[Job]:
+        key = item.employer, fold(item.title)
         if key not in by_title:
             rows = await session.scalars(
                 select(Job).where(
                     Job.company_id == company.id,
+                    Job.company_name == item.employer,
                     Job.closed_at.is_(None),
-                    func.lower(Job.title) == title.lower(),
+                    func.lower(Job.title) == item.title.lower(),
                 )
             )
             by_title[key] = list(rows)
         return by_title[key]
+
+    async def in_another_place(item: _Prepared) -> Job | None:
+        nonlocal elsewhere
+        if elsewhere is None:
+            elsewhere = await Elsewhere.read(session, company, only_sites=not is_site)
+        return await elsewhere.find(
+            session, item.job, item.employer, item.description_text, item.cities
+        )
 
     for item in prepared:
         job = item.job
@@ -256,23 +299,26 @@ async def ingest_board(
         posting = postings.get((job.source, job.external_id))
         if posting is not None:
             row = jobs_by_id[posting.job_id]
+            ours = row.company_id == company.id
             if job.opened:
                 posting.read_at = now
             if job.opened and posting.content_hash != item.content_hash:
-                if row.url == posting.url:
-                    _apply_fields(row, item, company)
-                if listed[row.id] == 1:
+                if ours and row.url == posting.url:
+                    _apply_fields(row, item)
+                if ours and listed[row.id] == 1:
                     _set_places(row, item)
-                else:
+                elif ours:
                     _merge_places(row, item)
                 posting.url = job.url
                 posting.content_hash = item.content_hash
                 posting.raw = job.raw
                 result.updated += 1
+            posting.ends_at, posting.apply_url = job.ends_at, web_link(job.apply_url)
             posting.last_seen_at = now
             posting.closed_at = None
             seen_posting_ids.append(posting.id)
-            touched_jobs[row.id] = row
+            if ours:
+                touched_jobs[row.id] = row
             continue
 
         if not job.opened:
@@ -283,12 +329,23 @@ async def ingest_board(
             row = next(
                 (
                     candidate
-                    for candidate in await same_title_jobs(item.title)
+                    for candidate in await same_title_jobs(item)
                     if same_ad(candidate.description_text, item.description_text)
                 ),
                 None,
             )
-        if row is None:
+        other = await in_another_place(item) if row is None else None
+        if other is not None and not is_site:
+            # A job site had it first. From now on it's the employer's own.
+            other.company_id, other.fingerprint = company.id, item.fingerprint
+            _apply_fields(other, item)
+            _set_places(other, item)
+            jobs_by_fingerprint[item.fingerprint] = other
+            (await same_title_jobs(item)).append(other)
+            result.merged += 1
+        elif other is not None:
+            result.merged += 1
+        elif row is None:
             listed_at = min(job.published_at, now) if job.published_at else now
             row = Job(
                 company_id=company.id,
@@ -301,15 +358,17 @@ async def ingest_board(
                 first_seen_at=now,
                 last_seen_at=now,
             )
-            _apply_fields(row, item, company)
+            _apply_fields(row, item)
             session.add(row)
             await session.flush()
             jobs_by_fingerprint[item.fingerprint] = row
-            (await same_title_jobs(item.title)).append(row)
+            (await same_title_jobs(item)).append(row)
             result.created += 1
         else:
             _merge_places(row, item)
             result.merged += 1
+        row = other or row
+        assert row is not None
         posting = JobPosting(
             job_id=row.id,
             company_id=company.id,
@@ -321,11 +380,14 @@ async def ingest_board(
             first_seen_at=now,
             last_seen_at=now,
             read_at=now,
+            ends_at=job.ends_at,
+            apply_url=web_link(job.apply_url),
         )
         session.add(posting)
         postings[(job.source, job.external_id)] = posting
         new_postings.append(posting)
-        touched_jobs[row.id] = row
+        if row.company_id == company.id:
+            touched_jobs[row.id] = row
     await session.flush()
     seen_posting_ids.extend(posting.id for posting in new_postings)
 
@@ -336,21 +398,26 @@ async def ingest_board(
                 row.listed_at = now
             row.closed_at = None
 
+    over = JobPosting.id.not_in(seen_posting_ids)
+    if changes is not None:
+        over = or_(JobPosting.external_id.in_(changes.gone), JobPosting.ends_at < now)
     closed = await session.execute(
         update(JobPosting)
-        .where(
-            JobPosting.company_id == company.id,
-            JobPosting.closed_at.is_(None),
-            JobPosting.id.not_in(seen_posting_ids),
-        )
+        .where(JobPosting.company_id == company.id, JobPosting.closed_at.is_(None), over)
         .values(closed_at=now)
         .returning(JobPosting.job_id)
         .execution_options(synchronize_session=False)
     )
     closed_job_ids = {job_id for (job_id,) in closed}
     if closed_job_ids:
+        await hand_over(session, closed_job_ids)
+        # An employer who takes a job down has filled it, whatever a job site says.
         open_posting = exists().where(
-            and_(JobPosting.job_id == Job.id, JobPosting.closed_at.is_(None))
+            and_(
+                JobPosting.job_id == Job.id,
+                JobPosting.company_id == Job.company_id,
+                JobPosting.closed_at.is_(None),
+            )
         )
         closed_jobs = await session.execute(
             update(Job)

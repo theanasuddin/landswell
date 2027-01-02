@@ -243,3 +243,79 @@ def personio_position(number: int = 2919702, ad: str = "<p>Train models.</p>", *
 def personio_feed(*positions: str) -> str:
     listed = "".join(positions)
     return f'<?xml version="1.0" encoding="UTF-8"?><workzag-jobs>{listed}</workzag-jobs>'
+
+
+def platsbanken_ad(number: int = 30000001, **overrides: Any) -> dict[str, Any]:
+    """One in the stream, in the shape of JobTech's own model."""
+    return {
+        "id": str(number),
+        "external_id": f"0000-{number}",
+        "webpage_url": f"https://arbetsformedlingen.se/platsbanken/annonser/{number}",
+        "headline": "Data Engineer",
+        "application_deadline": "2027-01-31T23:59:59",
+        "last_publication_date": "2027-01-31T23:59:59",
+        "publication_date": "2026-12-30T08:15:00",
+        "number_of_vacancies": 1,
+        "description": {
+            "text": "You build pipelines.",
+            "text_formatted": (
+                "<p>We run the ticket machines of the archipelago, and you build the pipelines "
+                "that tell us how they are doing.</p><h2>What we ask of you</h2>"
+                "<ul><li>You know Python and SQL.</li><li>You speak English.</li></ul>"
+            ),
+        },
+        "employment_type": {"concept_id": "kpPX_CNN_gDU", "label": "Tillsvidareanställning"},
+        "working_hours_type": {"concept_id": "6YE1_gAC_R2G", "label": "Heltid"},
+        "duration": {"concept_id": "a7uU_j21_mkL", "label": "Tills vidare"},
+        "employer": {
+            "name": "Skärgårdens Automater AB",
+            "workplace": "Skärgårdens Automater",
+            "email": "front.desk@example.com",
+            "organization_number": "5560000000",
+        },
+        "application_details": {"url": None, "email": None, "reference": None, "via_af": False},
+        "occupation": {"concept_id": "abcd_efg_hij", "label": "Dataingenjör"},
+        "occupation_field": {"concept_id": "apaJ_2ja_LuF", "label": "Data/IT"},
+        "workplace_model": {"concept_id": "Vbpe_rGe_vCW", "label": "Hybridarbete"},
+        "workplace_address": {
+            "municipality": "Göteborg",
+            "region": "Västra Götalands län",
+            "country": "Sverige",
+            "city": "GÖTEBORG",
+        },
+        "application_contacts": [],
+        "removed": False,
+        "timestamp": 1767000000000,
+        **overrides,
+    }
+
+
+def himalayas_job(slug: str = "data-engineer", **overrides: Any) -> dict[str, Any]:
+    """One from the search."""
+    page = f"https://himalayas.app/companies/fyrljus/jobs/{slug}"
+    return {
+        "title": "Data Engineer",
+        "excerpt": "Fyrljus lights the way.",
+        "companyName": "Fyrljus",
+        "companySlug": "fyrljus",
+        "companyLogo": "https://cdn.example.com/fyrljus.png",
+        "employmentType": "Full Time",
+        "minSalary": 81000,
+        "maxSalary": 94000,
+        "salaryPeriod": "annual",
+        "currency": "EUR",
+        "seniority": ["Senior"],
+        "locationRestrictions": [],
+        "timezoneRestrictions": [1, 2, 3],
+        "categories": ["Data-Engineer"],
+        "parentCategories": ["Data Science"],
+        "description": (
+            "<p>We keep the lights of the coast burning, and you build the pipelines that tell us "
+            "which one goes out next.</p><p>You know Python, SQL and Airflow.</p>"
+        ),
+        "pubDate": 1798696088,
+        "expiryDate": 1803880088,
+        "applicationLink": f"{page}?utm_source=api",
+        "guid": page,
+        **overrides,
+    }

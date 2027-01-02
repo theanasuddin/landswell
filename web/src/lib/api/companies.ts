@@ -2,13 +2,21 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { getApi } from "./client";
 import { call } from "./errors";
-import { companiesKey, jobsKey, sharesKey } from "./keys";
+import { companiesKey, jobSitesKey, jobsKey, sharesKey } from "./keys";
 
 /** Every employer whose job board we read. */
 export function useCompanies() {
   return useQuery({
     queryKey: companiesKey,
     queryFn: () => call(getApi().GET("/companies")),
+  });
+}
+
+/** The sites where many employers advertise, next to those. */
+export function useJobSites() {
+  return useQuery({
+    queryKey: jobSitesKey,
+    queryFn: () => call(getApi().GET("/companies/sites")),
   });
 }
 

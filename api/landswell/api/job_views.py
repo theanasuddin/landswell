@@ -4,6 +4,8 @@ import uuid
 from collections.abc import Iterable
 from typing import Any
 
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from landswell.api.schemas import (
@@ -19,13 +21,14 @@ from landswell.api.schemas import (
     JobSummaryOut,
     LanguageNeedOut,
     LimitOut,
+    ListingOut,
     MatchOut,
     RequirementLineOut,
     RequirementsOut,
     ScorePartOut,
 )
 from landswell.core.errors import ApiError
-from landswell.db.models import Job, JobRequirements
+from landswell.db.models import IS_SITE, Company, Job, JobPosting, JobRequirements
 from landswell.demo import DEMO_PERSON
 from landswell.employers.names import key_for
 from landswell.jobs.search import JobRow, Viewer, read_viewer, select_jobs
@@ -57,6 +60,9 @@ def summary(row: JobRow, viewer: Viewer) -> JobSummaryOut:
 
 def _summary(row: JobRow, viewer: Viewer, fit: Fit | None) -> dict[str, Any]:
     job, company, found, _, feedback, application = row
+    site = row.site
+    if site:
+        company = None
     return {
         "id": job.id,
         "title": job.title,
@@ -81,6 +87,7 @@ def _summary(row: JobRow, viewer: Viewer, fit: Fit | None) -> dict[str, Any]:
         "mine": job.added_by == viewer.user_id,
         "made_up": job.added_by == DEMO_PERSON,
         "unasked": job.unasked is not None,
+        "found_on": site.name if site else None,
         "finnish": found.finnish if found else None,
         "seniority": found.seniority if found else None,
         "years": found.years if found else None,
@@ -152,6 +159,7 @@ async def job_out(session: AsyncSession, job_id: int, user_id: uuid.UUID) -> Job
         also_in=list(one_version(job.description_html).also_in),
         url=job.url or None,
         apply_url=job.apply_url,
+        listings=await _listings(session, job_id),
         published_at=job.published_at,
         first_seen_at=job.first_seen_at,
         last_seen_at=job.last_seen_at,
@@ -170,6 +178,18 @@ async def job_out(session: AsyncSession, job_id: int, user_id: uuid.UUID) -> Job
         explanation=explanation,
         feedback_reasons=row.feedback.reasons if row.feedback else [],  # type: ignore[arg-type]
     )
+
+
+async def _listings(session: AsyncSession, job_id: int) -> list[ListingOut]:
+    """The job sites it stands on now."""
+    rows = await session.execute(
+        select(Company.name, JobPosting.url)
+        .join(JobPosting, JobPosting.company_id == Company.id)
+        .where(JobPosting.job_id == job_id, JobPosting.closed_at.is_(None), IS_SITE)
+        .order_by(Company.name, JobPosting.first_seen_at)
+        .ext(distinct_on(Company.name))
+    )
+    return [ListingOut(site=name, url=url) for name, url in rows]
 
 
 def _breakdown(fit: Fit, ad: Ad, matcher: Matcher) -> BreakdownOut:

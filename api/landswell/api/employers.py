@@ -30,7 +30,7 @@ from landswell.core.db import SessionDep
 from landswell.core.errors import ApiError
 from landswell.core.live import Live
 from landswell.db import repositories
-from landswell.db.models import Application, Company, EmployerSource, Job
+from landswell.db.models import IS_SITE, Application, Company, EmployerSource, Job
 from landswell.db.usage import left_today
 from landswell.demo import DEMO_PERSON
 from landswell.employers import service, store
@@ -255,7 +255,7 @@ async def _website(session: AsyncSession, names: Sequence[str]) -> str | None:
     return await session.scalar(
         select(Company.website)
         .join(Job, Job.company_id == Company.id)
-        .where(Job.company_name.in_(names), Company.website.is_not(None))
+        .where(Job.company_name.in_(names), Company.website.is_not(None), ~IS_SITE)
         .limit(1)
     )
 

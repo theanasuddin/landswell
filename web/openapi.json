@@ -4624,6 +4624,67 @@
         ]
       }
     },
+    "/companies/sites": {
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "List Sites",
+        "description": "The job sites we read, and how the last read went.",
+        "operationId": "list_sites_companies_sites_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JobSiteOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Sites Companies Sites Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The demo doesn't do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields need fixing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/companies/look": {
       "post": {
         "tags": [
@@ -24624,6 +24685,13 @@
             "type": "integer",
             "title": "Company Count"
           },
+          "sites": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sites"
+          },
           "last_refreshed_at": {
             "anyOf": [
               {
@@ -24651,6 +24719,7 @@
           "places",
           "open_jobs",
           "company_count",
+          "sites",
           "last_refreshed_at"
         ],
         "title": "JobFiltersOut"
@@ -25061,6 +25130,17 @@
             "type": "boolean",
             "title": "Unasked"
           },
+          "found_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Found On"
+          },
           "finnish": {
             "anyOf": [
               {
@@ -25194,6 +25274,13 @@
             ],
             "title": "Apply Url"
           },
+          "listings": {
+            "items": {
+              "$ref": "#/components/schemas/ListingOut"
+            },
+            "type": "array",
+            "title": "Listings"
+          },
           "published_at": {
             "anyOf": [
               {
@@ -25324,6 +25411,7 @@
           "mine",
           "made_up",
           "unasked",
+          "found_on",
           "finnish",
           "seniority",
           "years",
@@ -25336,6 +25424,7 @@
           "also_in",
           "url",
           "apply_url",
+          "listings",
           "published_at",
           "first_seen_at",
           "last_seen_at",
@@ -25391,6 +25480,67 @@
           "application_id"
         ],
         "title": "JobRefOut"
+      },
+      "JobSiteOut": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "website": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website"
+          },
+          "open_jobs": {
+            "type": "integer",
+            "title": "Open Jobs"
+          },
+          "last_success_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Success At"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "website",
+          "open_jobs",
+          "last_success_at",
+          "last_error"
+        ],
+        "title": "JobSiteOut",
+        "description": "A job site with the ads of many employers."
       },
       "JobSkillOut": {
         "properties": {
@@ -25572,6 +25722,17 @@
             "type": "boolean",
             "title": "Unasked"
           },
+          "found_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Found On"
+          },
           "finnish": {
             "anyOf": [
               {
@@ -25681,6 +25842,7 @@
           "mine",
           "made_up",
           "unasked",
+          "found_on",
           "finnish",
           "seniority",
           "years",
@@ -26440,6 +26602,25 @@
         ],
         "title": "LineRange",
         "description": "Lines of the CV's text, counted from 1."
+      },
+      "ListingOut": {
+        "properties": {
+          "site": {
+            "type": "string",
+            "title": "Site"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "site",
+          "url"
+        ],
+        "title": "ListingOut",
+        "description": "An ad for the same job on a job site."
       },
       "LookIn": {
         "properties": {

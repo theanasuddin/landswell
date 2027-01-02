@@ -13,7 +13,7 @@ router = APIRouter(tags=["numbers"])
 @router.get("/numbers")
 async def numbers(session: SessionDep) -> NumbersOut:
     """How many jobs are open right now, and how many employers have one."""
-    from_boards = select(func.count(), func.count(Job.company_id.distinct())).where(
+    from_boards = select(func.count(), func.count(Job.company_name.distinct())).where(
         Job.closed_at.is_(None), Job.added_by.is_(None)
     )
     open_jobs, employers = (await session.execute(from_boards)).one()

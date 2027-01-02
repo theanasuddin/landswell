@@ -2,7 +2,7 @@
 
 import { CircleAlert, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { Fragment, useEffect, useId, useState } from "react";
 
 import { EmployerLink } from "@/components/employers/employer-link";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import type { Job } from "@/lib/api/client";
 import { messageOf } from "@/lib/api/errors";
 import { useJob, useSaveJob } from "@/lib/api/queries";
 import { joined } from "@/lib/attachments";
+import { jobSiteOf } from "@/lib/employers";
 import { allPlacesLabel, minutesAgoLabel, openSince, placeLabel, postedPhrase } from "@/lib/jobs";
 import { languageName } from "@/lib/languages";
 
@@ -33,6 +34,8 @@ import { RequirementsCard } from "./requirements-card";
 import { ApplicationNote, SaveButton } from "./save-button";
 import { ScorePanel } from "./score";
 import { ExternalLink, SendIt } from "./send-it";
+
+const linkClasses = "font-medium text-accent-text underline-offset-4 hover:underline";
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
@@ -80,6 +83,9 @@ function Header({ job, backHref }: { job: Job; backHref: string }) {
     words.length ? `The ad says: ${words.map((said) => `\u201c${said}\u201d`).join(" ")}` : null,
     places ? `The job is in ${places}.` : null,
   ].filter(Boolean);
+  const elsewhere = job.listings.filter(({ site }) => site !== job.found_on);
+  // Those without a form of their own send people to the same page.
+  const sameAsApply = jobSiteOf(job.apply_url) !== null && !job.closed_at;
   return (
     <header className="space-y-4">
       <div className="space-y-2">
@@ -98,9 +104,23 @@ function Header({ job, backHref }: { job: Job; backHref: string }) {
         <JobChips job={job} />
         {job.department ? <Chip>{job.department}</Chip> : null}
       </div>
-      {facts.length ? <p className="text-sm text-fg-muted">{facts.join(" ")}</p> : null}
+      {facts.length || elsewhere.length ? (
+        <p className="text-sm text-fg-muted">
+          {facts.join(" ")}
+          {elsewhere.map(({ site, url }) => (
+            <Fragment key={site}>
+              {" "}
+              The same job is on{" "}
+              <a href={url} target="_blank" rel="noopener noreferrer" className={linkClasses}>
+                {site}
+              </a>
+              .
+            </Fragment>
+          ))}
+        </p>
+      ) : null}
       <SendIt job={job} applyUrl={job.closed_at ? null : (job.apply_url ?? job.url)}>
-        {job.url && !job.mine ? (
+        {job.url && !job.mine && !sameAsApply ? (
           <ExternalLink href={job.url} variant="secondary">
             Original ad
           </ExternalLink>

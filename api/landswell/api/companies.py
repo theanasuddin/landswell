@@ -14,6 +14,7 @@ from landswell.api.schemas import (
     CompanyOut,
     ErrorOut,
     FoundCompanyOut,
+    JobSiteOut,
     OpeningOut,
 )
 from landswell.core.auth import CurrentUserDep, not_in_the_demo
@@ -21,7 +22,7 @@ from landswell.core.db import SessionDep
 from landswell.core.errors import ApiError
 from landswell.core.limits import Limiter
 from landswell.db import repositories
-from landswell.db.models import Company
+from landswell.db.models import IS_SITE, Company
 from landswell.db.usage import DAILY_LIMITS, use_one
 from landswell.jobs.employers import (
     CannotAdd,
@@ -54,8 +55,15 @@ _REFUSED: Responses = {
 @router.get("")
 async def list_companies(user: CurrentUserDep, session: SessionDep) -> list[CompanyOut]:
     """Every employer whose board we read, and how the last read went."""
-    rows = await session.scalars(select(Company).order_by(func.lower(Company.name)))
+    rows = await session.scalars(select(Company).where(~IS_SITE).order_by(func.lower(Company.name)))
     return [_out(company) for company in rows]
+
+
+@router.get("/sites")
+async def list_sites(user: CurrentUserDep, session: SessionDep) -> list[JobSiteOut]:
+    """The job sites we read, and how the last read went."""
+    rows = await session.scalars(select(Company).where(IS_SITE).order_by(Company.id))
+    return [JobSiteOut.model_validate(site, from_attributes=True) for site in rows]
 
 
 @router.post("/look", responses=_REFUSED, dependencies=[_IN_THE_DEMO])

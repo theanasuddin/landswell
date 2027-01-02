@@ -36,6 +36,13 @@ describe("SendIt", () => {
     expect(link()).toBeNull();
   });
 
+  it("says which job site the link leads to", () => {
+    render(<SendIt job={job(null)} applyUrl="https://himalayas.app/companies/a/jobs/b?utm_source=api" />);
+    const there = screen.getByRole("link", { name: /^Apply on Himalayas/ }) as HTMLAnchorElement;
+    // Their terms: it stays as it is.
+    expect(there.href).toBe("https://himalayas.app/companies/a/jobs/b?utm_source=api");
+  });
+
   it("has no link when there's nowhere to send it", () => {
     render(<SendIt job={job("saved")} applyUrl={null}>See the ad</SendIt>);
     expect(screen.queryByRole("link")).toBeNull();

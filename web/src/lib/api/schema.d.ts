@@ -922,6 +922,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/sites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Sites
+         * @description The job sites we read, and how the last read went.
+         */
+        get: operations["list_sites_companies_sites_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/look": {
         parameters: {
             query?: never;
@@ -5666,6 +5686,8 @@ export interface components {
             open_jobs: number;
             /** Company Count */
             company_count: number;
+            /** Sites */
+            sites: string[];
             /** Last Refreshed At */
             last_refreshed_at: string | null;
         };
@@ -5778,6 +5800,8 @@ export interface components {
             made_up: boolean;
             /** Unasked */
             unasked: boolean;
+            /** Found On */
+            found_on: string | null;
             /** Finnish */
             finnish: ("required" | "likely" | "plus" | "not_required" | "not_mentioned") | null;
             /** Seniority */
@@ -5800,6 +5824,8 @@ export interface components {
             url: string | null;
             /** Apply Url */
             apply_url: string | null;
+            /** Listings */
+            listings: components["schemas"]["ListingOut"][];
             /** Published At */
             published_at: string | null;
             /**
@@ -5839,6 +5865,24 @@ export interface components {
             employer: string;
             /** Application Id */
             application_id: string | null;
+        };
+        /**
+         * JobSiteOut
+         * @description A job site with the ads of many employers.
+         */
+        JobSiteOut: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Website */
+            website: string | null;
+            /** Open Jobs */
+            open_jobs: number;
+            /** Last Success At */
+            last_success_at: string | null;
+            /** Last Error */
+            last_error: string | null;
         };
         /** JobSkillOut */
         JobSkillOut: {
@@ -5892,6 +5936,8 @@ export interface components {
             made_up: boolean;
             /** Unasked */
             unasked: boolean;
+            /** Found On */
+            found_on: string | null;
             /** Finnish */
             finnish: ("required" | "likely" | "plus" | "not_required" | "not_mentioned") | null;
             /** Seniority */
@@ -6106,6 +6152,16 @@ export interface components {
             first: number;
             /** Last */
             last: number;
+        };
+        /**
+         * ListingOut
+         * @description An ad for the same job on a job site.
+         */
+        ListingOut: {
+            /** Site */
+            site: string;
+            /** Url */
+            url: string;
         };
         /** LookIn */
         LookIn: {
@@ -11843,6 +11899,53 @@ export interface operations {
             };
             /** @description The job board couldn't be read */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    list_sites_companies_sites_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobSiteOut"][];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

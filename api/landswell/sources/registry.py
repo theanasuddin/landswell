@@ -1,10 +1,12 @@
-"""One place to look up the connector for an ATS."""
+"""One place to look up the connector for an ATS or a job site."""
 
 from landswell.sources.ashby import AshbySource
-from landswell.sources.base import Ats, JobSource
+from landswell.sources.base import Ats, JobSite, JobSource, Site
 from landswell.sources.greenhouse import GreenhouseSource
+from landswell.sources.himalayas import Himalayas
 from landswell.sources.lever import LeverSource
 from landswell.sources.personio import PersonioSource
+from landswell.sources.platsbanken import Platsbanken
 from landswell.sources.recruitee import RecruiteeSource
 from landswell.sources.smartrecruiters import SmartRecruitersSource
 from landswell.sources.teamtailor import TeamtailorSource
@@ -20,6 +22,11 @@ SOURCES: dict[Ats, JobSource] = {
     "smartrecruiters": SmartRecruitersSource(),
     "personio": PersonioSource(),
 }
+READERS: dict[Site, JobSite] = {"platsbanken": Platsbanken(), "himalayas": Himalayas()}
+
+
+def reader_of(site: Site) -> JobSite:
+    return READERS[site]
 
 
 def source_for(ats: Ats) -> JobSource:

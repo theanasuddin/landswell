@@ -24,7 +24,8 @@ async def close_unread_jobs(session: AsyncSession, now: datetime | None = None) 
     silent = await session.scalars(
         update(Company)
         .where(Company.open_jobs > 0, last_read < now - UNREAD)
-        .values(open_jobs=0)
+        # A job site tells only what has changed, so it's read from the start when it's back.
+        .values(open_jobs=0, read_to=None)
         .returning(Company.id)
         .execution_options(synchronize_session=False)
     )

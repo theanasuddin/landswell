@@ -11,10 +11,10 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
-from sqlalchemy import ColumnElement, func, not_, or_, select
+from sqlalchemy import ColumnElement, case, func, not_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from landswell.db.models import Company, Job, JobRequirements, Match, Preferences
+from landswell.db.models import IS_SITE, Company, Job, JobRequirements, Match, Preferences
 from landswell.jobs.search import (
     FINNISH_VERDICTS,
     NOT_TURNED_DOWN,
@@ -87,7 +87,7 @@ async def read_openings(
             select(
                 *AD_COLUMNS,
                 Job.company_name,
-                Company.slug,
+                case((IS_SITE, None), else_=Company.slug).label("slug"),
                 JobRequirements.must_skills,
                 JobRequirements.finnish,
                 Match.similarity,

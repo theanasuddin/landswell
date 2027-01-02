@@ -92,6 +92,10 @@ New:
   employers keep their job boards on, so more of the ones you add yourself are found. Workable, SmartRecruiters
   and Personio are new.
 - Of a very large employer, such as AFRY, only the jobs in software, data and AI come in.
+- Two job sites with the ads of many employers. From Platsbanken, the site of Sweden's public employment
+  service, you get the jobs in IT and data whose ad is in English. From Himalayas you get remote jobs that people
+  in Finland may apply to.
+- A job that stands in several places shows up once, with the employer's own ad and links to the others.
 - Jobs say what they pay and whom to ask, when the ad does.
 - You can correct a job that you added, or delete it.
 

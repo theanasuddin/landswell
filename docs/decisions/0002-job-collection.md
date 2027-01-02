@@ -30,6 +30,7 @@ open to Europe or anywhere. Openings listed once per city are merged into one jo
 - The Finnish Job Market API (Työmarkkinatori): needs a business ID. Worth adding later.
 - Workday, SmartRecruiters and Jobylon: their public endpoints are harder to use or not
   meant for this. Several Finnish employers use Jobylon, so it is a candidate later.
+  (SmartRecruiters came in on 2027-01-02, with decision 31.)
 - A queue service such as Upstash or a worker on Render: one more account for a few
   hundred tasks a day, and Render's free tier has no workers.
 

@@ -9,14 +9,14 @@ import hashlib
 import json
 from dataclasses import asdict, dataclass
 
-from landswell.sources.base import Ats, Region
+from landswell.sources.base import Region, Source
 
 
 @dataclass(frozen=True)
 class WatchedCompany:
     slug: str
     name: str
-    ats: Ats
+    ats: Source
     token: str
     country: str
     website: str
@@ -172,6 +172,16 @@ WATCHLIST: tuple[WatchedCompany, ...] = (
     ),
     WatchedCompany("supabase", "Supabase", "ashby", "supabase", "US", "https://supabase.com"),
     WatchedCompany("mapbox", "Mapbox", "ashby", "mapbox", "US", "https://www.mapbox.com"),
+    # Job sites, each with the ads of many employers
+    WatchedCompany(
+        "platsbanken",
+        "Platsbanken",
+        "platsbanken",
+        "data-it",
+        "SE",
+        "https://arbetsformedlingen.se/platsbanken",
+    ),
+    WatchedCompany("himalayas", "Himalayas", "himalayas", "remote", "", "https://himalayas.app"),
 )
 
 

@@ -45,6 +45,7 @@ export function JobChips({ job }: { job: JobSummary }) {
       ) : null}
       <ClosingChip job={job} />
       {job.mine ? <Chip>Added by you</Chip> : null}
+      {job.found_on ? <Chip>On {job.found_on}</Chip> : null}
       {job.made_up ? <Chip>Made up for the demo</Chip> : null}
       {job.salary ? <Chip>{job.salary}</Chip> : null}
       {job.work_mode ? <Chip>{WORK_MODE_LABELS[job.work_mode]}</Chip> : null}

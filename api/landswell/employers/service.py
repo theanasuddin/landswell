@@ -6,7 +6,7 @@ from collections import Counter
 from dataclasses import asdict, replace
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from landswell.ads.files import Drawn, open_files
@@ -15,6 +15,7 @@ from landswell.core.live import Live, Tell
 from landswell.core.outside import Outside
 from landswell.core.steps import Steps
 from landswell.db.models import (
+    IS_SITE,
     Company,
     Employer,
     EmployerSource,
@@ -65,7 +66,7 @@ async def hints_for(session: AsyncSession, user_id: uuid.UUID, name: str) -> Hin
             Job.company_name, Job.title, Job.cities, Job.countries, Job.url, Job.apply_url,
             Job.added_by, Company.website,
         )
-        .outerjoin(Company, Company.id == Job.company_id)
+        .outerjoin(Company, and_(Company.id == Job.company_id, ~IS_SITE))
         .where(visible_to(user_id))
         .order_by(Job.listed_at.desc())
     )  # fmt: skip

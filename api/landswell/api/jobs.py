@@ -22,6 +22,7 @@ from landswell.api.schemas import (
 from landswell.core.auth import CurrentUserDep
 from landswell.core.db import SessionDep
 from landswell.db.models import (
+    IS_SITE,
     Company,
     Job,
     JobFeedback,
@@ -159,11 +160,11 @@ async def job_filters(
         .order_by(func.count().desc())
     )
     company_rows = await session.execute(
-        with_details(select(Company.slug, Company.name, func.count(Job.id)), user.id)
+        with_details(select(Company.slug, Company.name, IS_SITE, func.count(Job.id)), user.id)
         .select_from(Job)
         .where(counted, Company.id.is_not(None))
         .group_by(Company.id)
-        .order_by(Company.name)
+        .order_by(IS_SITE, Company.name)
     )
     finnish = case(
         *(
@@ -187,7 +188,7 @@ async def job_filters(
         await session.execute(
             select(
                 select(func.count()).select_from(Job).where(open_jobs).scalar_subquery(),
-                select(func.count()).select_from(Company).scalar_subquery(),
+                select(func.count()).select_from(Company).where(~IS_SITE).scalar_subquery(),
                 select(func.max(Company.last_success_at)).scalar_subquery(),
             )
         )
@@ -198,7 +199,8 @@ async def job_filters(
             for code, count in country_rows
         ],
         companies=[
-            FacetOut(value=slug, label=name, count=count) for slug, name, count in company_rows
+            FacetOut(value=slug, label=f"{name} (any employer)" if site else name, count=count)
+            for slug, name, site, count in company_rows
         ],
         work_modes=await facet(Job.work_mode, WORK_MODE_LABELS),
         employment_types=await facet(Job.employment_type, EMPLOYMENT_LABELS),
@@ -214,6 +216,7 @@ async def job_filters(
         places=places,
         open_jobs=stats[0] or 0,
         company_count=stats[1] or 0,
+        sites=list(await session.scalars(select(Company.name).where(IS_SITE).order_by(Company.id))),
         last_refreshed_at=stats[2],
     )
 

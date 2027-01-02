@@ -7,7 +7,7 @@ export async function LiveNumbers() {
   if (!numbers) return null;
   const facts = [
     { value: numbers.open_jobs.toLocaleString("en"), label: "open jobs right now", live: true },
-    { value: numbers.employers.toLocaleString("en"), label: "employers' own job boards" },
+    { value: numbers.employers.toLocaleString("en"), label: "employers hiring now" },
     { value: "Every 4 h", label: "each board is read again" },
   ];
   return (

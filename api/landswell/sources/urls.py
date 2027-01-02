@@ -93,7 +93,9 @@ def parse_job_url(url: str, teamtailor_hosts: frozenset[str] = frozenset()) -> J
         token = host.removesuffix(".teamtailor.com") if host.endswith(".teamtailor.com") else host
         if host not in teamtailor_hosts and not _LABEL.fullmatch(token):
             return None
-        if match := re.fullmatch(r"(/[a-z]{2}(-[a-z]{2})?)?/jobs/(\d+)(-[^/]*)?/?", path):
+        if match := re.fullmatch(
+            r"(/[a-z]{2}(-[a-z]{2})?)?/jobs/(\d+)(-[^/]*)?(/applications/new)?/?", path
+        ):
             return JobLink(Board("teamtailor", token), match[3])
         return None
     if host == "apply.workable.com" or host.endswith(".workable.com"):

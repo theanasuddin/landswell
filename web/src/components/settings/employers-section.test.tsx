@@ -31,6 +31,16 @@ const FOUND = {
   ],
 };
 
+const site = (slug: string, name: string, open_jobs: number) => ({
+  slug,
+  name,
+  open_jobs,
+  website: `https://${slug}.example.com`,
+  last_success_at: new Date().toISOString(),
+  last_error: null,
+});
+const SITES = [site("platsbanken", "Platsbanken", 412), site("himalayas", "Himalayas", 0)];
+
 const says = (data: unknown) => ({ data, response: new Response() });
 const refuses = (status: number, error: object) => ({ error: { error }, response: new Response(null, { status }) });
 
@@ -54,17 +64,31 @@ function look(what: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  get.mockResolvedValue(says([company(1, "Reaktor", 9), company(2, "Smartly", 0)]));
+  get.mockImplementation((path: string) =>
+    Promise.resolve(says(path === "/companies/sites" ? SITES : [company(1, "Reaktor", 9), company(2, "Smartly", 0)])),
+  );
 });
 afterEach(cleanup);
 
 describe("EmployersSection", () => {
+  it("names the job sites, what we take from them and how many jobs there are", async () => {
+    show();
+    const there = await screen.findByRole("region", { name: "Job sites" });
+    const [first, second] = within(there).getAllByRole("listitem");
+    expect(first.textContent).toMatch(/^Platsbanken. The job site of Sweden's public employment service/);
+    const jobs = within(first).getByRole("link", { name: /^412 jobs/ }) as HTMLAnchorElement;
+    expect(jobs.getAttribute("href")).toBe("/jobs?company=platsbanken&places=all");
+    expect(second.textContent).toMatch(/^Himalayas. Remote jobs.*No jobs now$/);
+  });
+
   it("lists every employer with its jobs, once someone asks for it", async () => {
     show();
     const all = await screen.findByRole("button", { name: "All 2 employers" });
-    expect(screen.queryByRole("listitem")).toBeNull();
+    expect(all.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("link", { name: "Reaktor" })).toBeNull();
     fireEvent.click(all);
-    const lines = within(screen.getByRole("list")).getAllByRole("listitem");
+    const list = document.getElementById(all.getAttribute("aria-controls")!)!;
+    const lines = within(list).getAllByRole("listitem");
     expect(lines.map((line) => line.textContent)).toEqual(["Reaktor9 jobs", "SmartlyNo jobs now"]);
     expect(link("Reaktor").getAttribute("href")).toBe("/jobs?company=reaktor&places=all");
     expect(all.getAttribute("aria-expanded")).toBe("true");

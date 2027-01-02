@@ -11,6 +11,7 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    ColumnElement,
     Computed,
     Date,
     DateTime,
@@ -474,6 +475,9 @@ ATS_KINDS = (
     *("greenhouse", "lever", "ashby", "recruitee", "teamtailor"),
     *("workable", "smartrecruiters", "personio"),
 )
+# Sites where many employers advertise. Each has a row among the companies, like an employer's own
+# board, and `jobs.company_name` says whose job it is.
+SITE_KINDS = ("platsbanken", "himalayas")
 WORK_MODES = ("onsite", "hybrid", "remote")
 EMPLOYMENT_TYPES = ("full_time", "part_time", "contract", "internship", "thesis")
 TASK_STATUSES = ("queued", "running", "done", "failed")
@@ -490,12 +494,12 @@ JOB_SEARCH_VECTOR = (
 
 
 class Company(Base):
-    """An employer and the public job board we read its openings from."""
+    """An employer and the public job board we read its openings from, or a job site."""
 
     __tablename__ = "companies"
     __table_args__ = (
         UniqueConstraint("ats", "board_token", name="uq_companies_ats_board_token"),
-        CheckConstraint(_in_list("ats", ATS_KINDS), name="ats_known"),
+        CheckConstraint(_in_list("ats", (*ATS_KINDS, *SITE_KINDS)), name="ats_known"),
         CheckConstraint("region in ('us', 'eu')", name="region_known"),
     )
 
@@ -522,9 +526,14 @@ class Company(Base):
     last_fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_success_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_error: Mapped[str | None] = mapped_column(Text)
+    # A job site tells what has changed since a moment. This is how far we've come.
+    read_to: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     open_jobs: Mapped[int] = mapped_column(Integer, server_default=text("0"), nullable=False)
     created_at: Mapped[datetime] = _created_at()
     updated_at: Mapped[datetime] = _updated_at()
+
+
+IS_SITE: ColumnElement[bool] = Company.ats.in_(SITE_KINDS)
 
 
 class Job(Base):
@@ -690,6 +699,9 @@ class JobPosting(Base):
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # When we last had the ad itself. Some boards list their jobs without the ads.
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # On a job site: when the ad ends by itself, and where it sends people to apply.
+    ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    apply_url: Mapped[str | None] = mapped_column(Text)
 
 
 class JobForm(Base):

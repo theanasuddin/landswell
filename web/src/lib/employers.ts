@@ -20,6 +20,24 @@ export function systemName(ats: string): string {
   return SYSTEMS[ats] ?? ats;
 }
 
+/** What we take from the sites where many employers advertise, and why not everything. */
+export const WHAT_WE_TAKE: Record<string, string> = {
+  platsbanken:
+    "The job site of Sweden's public employment service. Landswell takes its jobs in IT and data whose ad is in English.",
+  himalayas: "Remote jobs. Landswell takes those in software, data and AI that people in Finland may apply to.",
+};
+
+const JOB_SITES: Record<string, string> = {
+  "arbetsformedlingen.se": "Platsbanken",
+  "himalayas.app": "Himalayas",
+};
+
+/** The job site that a link leads to, or null for an employer's own pages. */
+export function jobSiteOf(link: string | null): string | null {
+  if (!link || !URL.canParse(link)) return null;
+  return JOB_SITES[new URL(link).hostname.replace(/^www\./, "")] ?? null;
+}
+
 /** All its open jobs, also those outside someone's places. */
 export function jobsAtHref(company: Pick<Company, "slug">): string {
   return `/jobs${filtersToSearch({ ...NO_FILTERS, company: [company.slug], places: "all" })}`;

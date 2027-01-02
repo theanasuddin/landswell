@@ -19,6 +19,7 @@ ELSEWHERE = [
     *("linkedin.com", "indeed.com", "glassdoor.com", "facebook.com", "instagram.com", "x.com"),
     *("twitter.com", "tiktok.com", "youtube.com", "pinterest.com", "reddit.com", "duunitori.fi"),
     *("jobly.fi", "oikotie.fi", "thehub.io", "jooble.org", "careerjet.fi", "wikipedia.org"),
+    "arbetsformedlingen.se",
 ]
 
 

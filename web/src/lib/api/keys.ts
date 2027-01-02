@@ -34,6 +34,7 @@ export const jobFiltersKey = [...jobsKey, "filters"] as const;
 export const searchesKey = [...jobsKey, "searches"] as const;
 /** The employers whose boards we read, with how many jobs they have open. */
 export const companiesKey = [...jobsKey, "companies"] as const;
+export const jobSitesKey = [...jobsKey, "sites"] as const;
 export const bestMatchesKey = [...jobsKey, "best"] as const;
 export const picksKey = [...jobsKey, "picks"] as const;
 export const nextRoundKey = [...jobsKey, "next-round"] as const;

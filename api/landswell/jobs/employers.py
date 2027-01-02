@@ -17,7 +17,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from landswell.db.models import Company, Job, JobPosting
+from landswell.db.models import IS_SITE, Company, Job, JobPosting
 from landswell.jobs.boards import for_europe, listed_on, with_ads
 from landswell.jobs.ingest import ingest_board
 from landswell.jobs.refresh import board_of, known_before
@@ -248,7 +248,9 @@ async def company_with(
 async def _companies_called(session: AsyncSession, name: str) -> list[Company]:
     """Also those whose name goes on after it, such as Siili Solutions for Siili."""
     wanted = " ".join(_without_legal_form(name))
-    companies = await session.scalars(select(Company).order_by(func.lower(Company.name)))
+    companies = await session.scalars(
+        select(Company).where(~IS_SITE).order_by(func.lower(Company.name))
+    )
     return [each for each in companies if f"{fold(each.name)} ".startswith(f"{wanted} ")]
 
 
@@ -268,6 +270,7 @@ _BEFORE_COUNTRY = {"co", "com", "org", "net", "ac"}
 _MANY_EMPLOYERS = {
     *("linkedin", "indeed", "glassdoor", "monster", "stepstone", "xing", "wellfound", "google"),
     *("duunitori", "jobly", "oikotie", "tyomarkkinatori", "kuntarekry", "thehub", "jobbsafari"),
+    *("arbetsformedlingen", "platsbanken"),
     *("greenhouse", "lever", "ashbyhq", "recruitee", "teamtailor", "myworkdayjobs", "workable"),
     *("smartrecruiters", "personio", "jobylon"),
 }

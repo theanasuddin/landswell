@@ -4,9 +4,9 @@ Each connector reads one employer's public job board and turns its postings into
 `NormalizedJob`s. Connectors don't touch the database; `landswell.jobs.ingest` does that.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from email.utils import parsedate_to_datetime
 from typing import Any, Literal, Protocol, runtime_checkable
 
@@ -36,6 +36,10 @@ SYSTEMS: dict[Ats, str] = {
     "smartrecruiters": "SmartRecruiters",
     "personio": "Personio",
 }
+# Places where many employers advertise, and that let others read what's there.
+Site = Literal["platsbanken", "himalayas"]
+SITES: dict[Site, str] = {"platsbanken": "Platsbanken", "himalayas": "Himalayas"}
+Source = Ats | Site
 Region = Literal["us", "eu"]
 WorkMode = Literal["onsite", "hybrid", "remote"]
 EmploymentType = Literal["full_time", "part_time", "contract", "internship", "thesis"]
@@ -60,7 +64,7 @@ class Board:
 
 @dataclass
 class NormalizedJob:
-    source: Ats
+    source: Source
     external_id: str
     title: str
     url: str
@@ -76,6 +80,12 @@ class NormalizedJob:
     employment_type: EmploymentType | None = None
     language: str | None = None
     published_at: datetime | None = None
+    # The last day to apply, where it stands beside the ad.
+    closes_on: date | None = None
+    # And what it pays, the way landswell.reading.salary.Salary has it.
+    salary: dict[str, Any] | None = None
+    # When the ad ends by itself, without a word about it.
+    ends_at: datetime | None = None
     # False when a board's list comes without the ads and this one hasn't been opened.
     opened: bool = True
     # The posting as the board sent it, minus the long text fields.
@@ -108,6 +118,35 @@ class OpensAds(Protocol):
     ) -> NormalizedJob | None: ...
 
 
+@dataclass
+class Reading:
+    """What a site tells when it's asked what's new."""
+
+    jobs: list[NormalizedJob]
+    # Ads that have been taken down, by the site's own ID.
+    gone: set[str] = field(default_factory=set[str])
+    # Ads that we have, and that are still up.
+    still_up: set[str] = field(default_factory=set[str])
+    # The next reading begins here.
+    read_to: datetime | None = None
+    # True while there's more to read at once.
+    more: bool = False
+
+
+class JobSite(Protocol):
+    """A site with the jobs of many employers. Nobody asks it for everything each time: it tells
+    what has changed since `read_to`. `known` are the ads that we have from it and that were up
+    the last time, by the site's own ID, with when that was."""
+
+    async def read(
+        self,
+        client: httpx.AsyncClient,
+        read_to: datetime | None,
+        now: datetime,
+        known: Mapping[str, datetime],
+    ) -> Reading: ...
+
+
 ClientFactory = Callable[[], httpx.AsyncClient]
 
 
@@ -119,17 +158,28 @@ def make_client() -> httpx.AsyncClient:
     )
 
 
+class NotThere(SourceError):
+    """A page that doesn't exist, or not any more."""
+
+
 async def get(client: httpx.AsyncClient, url: str, board: Board) -> httpx.Response:
-    """GET with the error handling every connector wants."""
-    name = board.system
+    """GET from a job board, with the error handling every connector wants."""
+    try:
+        return await ask(client, url, board.system)
+    except NotThere as exc:
+        raise BoardNotFound(board) from exc
+
+
+async def ask(client: httpx.AsyncClient, url: str, name: str) -> httpx.Response:
+    """GET from a service with this name."""
     try:
         response = await client.get(url)
     except httpx.TimeoutException as exc:
         raise SourceError(f"{name} didn't answer in time.") from exc
     except httpx.HTTPError as exc:
         raise SourceError(f"We couldn't reach {name}.") from exc
-    if response.status_code == 404:
-        raise BoardNotFound(board)
+    if response.status_code in (404, 410):
+        raise NotThere(f"{name} has no such page.", retryable=False)
     if response.status_code == 429:
         raise SourceError(f"{name} asked us to slow down.")
     if response.status_code >= 500:

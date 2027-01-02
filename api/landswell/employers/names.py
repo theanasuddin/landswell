@@ -18,7 +18,7 @@ _BEFORE_COUNTRY = {"ac", "co", "com", "gov", "net", "org"}
 
 # What kind of company it is, at the end of a name, however it's written.
 _LEGAL = re.compile(
-    r"(?:-(?:oyj?|abp?|publ|ky|ry|as|asa|aps|ltd|limited|inc|corp|llc|plc|gmbh|ag|se|bv|nv|sa|ou))+$"
+    r"(?:-(?:oyj?|abp?|aktiebolag|publ|ky|ry|as|asa|aps|ltd|limited|inc|corp|llc|plc|gmbh|ag|se|bv|nv|sa|ou))+$"
 )
 
 

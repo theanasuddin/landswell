@@ -9,6 +9,7 @@ import { Problem } from "@/components/ui/problem";
 import { useOnLeave } from "@/components/ui/use-on-leave";
 import { useMoveJob } from "@/lib/api/applications";
 import type { JobSummary } from "@/lib/api/client";
+import { jobSiteOf } from "@/lib/employers";
 
 export function ExternalLink({
   href,
@@ -60,7 +61,7 @@ export function SendIt({
       <div className="flex flex-wrap items-center gap-3">
         {applyUrl && !sent ? (
           <ExternalLink href={applyUrl} variant="primary" onClick={() => setAsking(true)}>
-            {job.mine ? "Open the ad" : "Apply on the employer's site"}
+            {job.mine ? "Open the ad" : `Apply on ${jobSiteOf(applyUrl) ?? "the employer's site"}`}
           </ExternalLink>
         ) : null}
         {children}

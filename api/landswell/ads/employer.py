@@ -24,7 +24,7 @@ OFTEN = 4
 AHEAD = 1.3
 
 LEGAL_FORM = (
-    r"(?:Oyj|Oy|Ab|AB|Abp|Ltd\.?|Limited|Inc\.?|GmbH|AG|LLC|PLC|plc|ApS|A/S|AS|ASA|B\.?V\.?|"
+    r"(?:Oyj|Oy|Ab|AB|Abp|Aktiebolag|Ltd\.?|Limited|Inc\.?|GmbH|AG|LLC|PLC|plc|ApS|A/S|AS|ASA|B\.?V\.?|"
     r"N\.?V\.?|S\.?A\.?|SE|SAS|S\.?r\.?l\.?|SpA|OÜ|UAB|SIA|Sp\. z o\.o\.|ry|rf|Corp\.?)"
 )
 _GAP = "[ \u00a0]"
@@ -80,6 +80,7 @@ _OTHER_SITES = {
     *("himalayas", "infojobs", "irishjobs", "jobbnorge", "jobbsafari", "jobcrawls", "jobindex"),
     *("jobsinhelsinki", "jobrapido", "jooble", "justjoin", "nofluffjobs", "pracuj", "remoteok"),
     *("remotive", "stepstone", "talent", "totaljobs", "tyomarkkinatori", "welcometothejungle"),
+    *("arbetsformedlingen", "platsbanken"),
     *("wellfound", "weworkremotely", "workinfinland", "xing", "ycombinator"),
 }
 # Words with a capital letter that are nobody's name.

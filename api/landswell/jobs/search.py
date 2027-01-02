@@ -28,6 +28,7 @@ from sqlalchemy.orm import InstrumentedAttribute
 from sqlalchemy.types import Text
 
 from landswell.db.models import (
+    SITE_KINDS,
     Application,
     Company,
     Job,
@@ -83,11 +84,17 @@ NOT_APPLIED_TO = or_(Application.id.is_(None), Application.stage == "saved")
 
 class JobRow(NamedTuple):
     job: Job
+    # Where the ad comes from: the employer's own board, or a job site.
     company: Company | None
     found: JobRequirements | None
     match: Match | None
     feedback: JobFeedback | None
     application: Application | None
+
+    @property
+    def site(self) -> Company | None:
+        """The job site it was found on, if it wasn't on the employer's own board."""
+        return self.company if self.company and self.company.ats in SITE_KINDS else None
 
 
 @dataclass(frozen=True)

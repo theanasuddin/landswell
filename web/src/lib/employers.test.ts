@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { boardLabel, jobsAtHref, systemName } from "./employers";
+import { boardLabel, jobsAtHref, jobSiteOf, systemName } from "./employers";
 
 const NOW = new Date(2027, 0, 14, 12).getTime();
 const read = (hoursAgo: number) => new Date(NOW - hoursAgo * 60 * 60 * 1000).toISOString();
@@ -8,6 +8,14 @@ const read = (hoursAgo: number) => new Date(NOW - hoursAgo * 60 * 60 * 1000).toI
 describe("employers", () => {
   it("leads to all jobs of one, wherever they are", () => {
     expect(jobsAtHref({ slug: "greenhouse-wolt" })).toBe("/jobs?company=greenhouse-wolt&places=all");
+  });
+
+  it("knows a job site by a link", () => {
+    expect(jobSiteOf("https://arbetsformedlingen.se/platsbanken/annonser/1")).toBe("Platsbanken");
+    expect(jobSiteOf("https://www.himalayas.app/companies/a/jobs/b")).toBe("Himalayas");
+    expect(jobSiteOf("https://jobs.example.com/1")).toBeNull();
+    expect(jobSiteOf("not a link")).toBeNull();
+    expect(jobSiteOf(null)).toBeNull();
   });
 
   it("says how many jobs are open, or since when the board can't be read", () => {

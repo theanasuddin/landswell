@@ -11,10 +11,10 @@ import { Problem } from "@/components/ui/problem";
 import { Skeleton } from "@/components/ui/skeleton";
 import { countOf } from "@/lib/agent";
 import type { Company, EmployerLook, FoundEmployer } from "@/lib/api/client";
-import { useAddEmployer, useCompanies, useLookForEmployer } from "@/lib/api/companies";
+import { useAddEmployer, useCompanies, useJobSites, useLookForEmployer } from "@/lib/api/companies";
 import { ApiError, messageOf } from "@/lib/api/errors";
 import { cn } from "@/lib/cn";
-import { boardLabel, jobsAtHref, systemName } from "@/lib/employers";
+import { boardLabel, jobsAtHref, systemName, WHAT_WE_TAKE } from "@/lib/employers";
 
 const linkClasses = "font-medium text-accent-text underline-offset-4 hover:underline";
 
@@ -24,13 +24,14 @@ export function EmployersSection({ inDemo }: { inDemo: boolean }) {
       <CardHeader
         id="employers-title"
         title="Employers"
-        description={`The jobs come from employers' own job boards, read every four hours. ${
-          inDemo ? "With an account you can add others." : "If one is missing, add it."
+        description={`The jobs come from employers' own job boards and from a few job sites, read every four hours. ${
+          inDemo ? "With an account you can add others." : "If an employer is missing, add it."
         }`}
       />
       <div className="space-y-6">
         {inDemo ? null : <AddEmployer />}
         <AllEmployers />
+        <JobSites />
       </div>
     </Card>
   );
@@ -222,5 +223,45 @@ function AllEmployers() {
         ))}
       </ul>
     </div>
+  );
+}
+
+function JobSites() {
+  const title = useId();
+  const { data: sites } = useJobSites();
+  if (!sites?.length) return null;
+  return (
+    <section aria-labelledby={title} className="border-t border-line pt-5">
+      <h3 id={title} className="text-sm font-medium text-fg">
+        Job sites
+      </h3>
+      <ul className="mt-3 space-y-3">
+        {sites.map((site) => (
+          <li key={site.slug} className="flex items-baseline justify-between gap-4 text-sm">
+            <p className="max-w-prose text-fg-muted">
+              {site.website ? (
+                <a href={site.website} target="_blank" rel="noopener noreferrer" className={linkClasses}>
+                  {site.name}
+                </a>
+              ) : (
+                <span className="text-fg">{site.name}</span>
+              )}
+              . {WHAT_WE_TAKE[site.slug]}
+            </p>
+            {site.open_jobs ? (
+              <Link
+                href={jobsAtHref(site)}
+                className="shrink-0 text-xs tabular-nums text-fg-muted underline-offset-4 hover:underline"
+              >
+                {boardLabel(site)}
+                <span className="sr-only"> on {site.name}</span>
+              </Link>
+            ) : (
+              <span className="shrink-0 text-xs text-fg-muted">{boardLabel(site)}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

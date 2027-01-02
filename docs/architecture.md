@@ -97,12 +97,21 @@ that's the limit for all employers, and one alone can bring 300. Of an employer 
 only the jobs in software, data and AI come in, going by their titles (`is_tech` in
 `reading/roles.py`).
 
+Two job sites with the ads of many employers come on top: Platsbanken, the site of Sweden's public
+employment service, and Himalayas, which has remote jobs. Each has a row among the companies, and
+`jobs.company_name` says whose job it is. They tell what has changed and not all they have, so
+`companies.read_to` keeps how far we've read (`jobs/sites.py`). Of Platsbanken we take the ads in
+English in its field "Data/IT", and of Himalayas the jobs in software, data and AI that people in
+Finland may apply to. An ad there ends on a day that it names, or when the site says so. Himalayas
+only says so at the address of each ad, so 20 of them are looked at again in every reading. Why these
+two, and which ones we left out: [decision 31](decisions/0031-more-places-to-find-jobs.md).
+
 ```mermaid
 flowchart LR
   cron[Supabase Cron, every minute] -->|pg_net POST with secret| tick[/internal/tick/]
   tick -->|due boards| tasks[(tasks table)]
   tasks -->|lease with SKIP LOCKED| fetch[Fetch a board]
-  fetch -->|feed| ats[Eight systems for job boards]
+  fetch -->|feed| ats[Eight systems for job boards, two job sites]
   fetch --> ingest[Clean, place, deduplicate]
   ingest --> jobs[(jobs and job_postings)]
 ```
@@ -126,7 +135,12 @@ Reading a board:
 4. Postings are matched to jobs: first by the board's own ID, then by a fingerprint of
    employer, title and the start of the ad, then by an ad that is at least 90 percent the
    same with the same title. So one opening listed once per city shows up once.
-5. Postings missing from the feed are closed, and a job closes when all its postings have.
+5. A job that stands on the employer's own board and on a job site is one job too
+   (`jobs/doubles.py`). The employer's ad stays, and the other one is a link on it. It doesn't
+   matter which one came first. When the site we had a job from drops it and another one still has
+   it, the job moves there.
+6. Postings missing from the feed are closed, and a job closes when all its postings have,
+   or when the employer's own have.
    A job that comes back within two days keeps its place in the list.
 
 When a board can't be read for two weeks, its jobs close, because nobody can say whether they're

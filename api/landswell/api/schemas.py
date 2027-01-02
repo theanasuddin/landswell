@@ -915,7 +915,7 @@ FinnishNeed = Literal["required", "likely", "plus", "not_required", "not_mention
 
 
 class CompanyRef(BaseModel):
-    # Null for a job that someone added: it comes from no board we follow.
+    # Null for a job that someone added or that stands on a job site: we don't follow their board.
     id: int | None
     slug: str | None
     # Where their page is: /employers/{key}.
@@ -1007,6 +1007,8 @@ class JobSummaryOut(BaseModel):
     made_up: bool
     # An open application: nobody has advertised it, and the title is a kind of work.
     unasked: bool
+    # The job site it was found on, such as Platsbanken. Null when the employer's own board has it.
+    found_on: str | None
     # Null until the ad has been read, about a minute after it's found.
     finnish: FinnishNeed | None
     seniority: Literal["intern", "junior", "mid", "senior", "lead"] | None
@@ -1128,6 +1130,13 @@ class ExplanationOut(BaseModel):
     made_at: datetime
 
 
+class ListingOut(BaseModel):
+    """An ad for the same job on a job site."""
+
+    site: str
+    url: str
+
+
 class JobOut(JobSummaryOut):
     department: str | None
     description_html: str
@@ -1135,6 +1144,7 @@ class JobOut(JobSummaryOut):
     also_in: list[str]
     url: str | None
     apply_url: str | None
+    listings: list[ListingOut]
     published_at: datetime | None
     first_seen_at: datetime
     last_seen_at: datetime
@@ -1262,6 +1272,8 @@ class JobFiltersOut(BaseModel):
     places: Places
     open_jobs: int
     company_count: int
+    # The job sites we read next to those: "Platsbanken".
+    sites: list[str]
     last_refreshed_at: datetime | None
 
 
@@ -1399,6 +1411,17 @@ class CompanyOut(BaseModel):
     tech_only: bool
     last_success_at: datetime | None
     # Why the last read didn't work, if it didn't.
+    last_error: str | None
+
+
+class JobSiteOut(BaseModel):
+    """A job site with the ads of many employers."""
+
+    slug: str
+    name: str
+    website: str | None
+    open_jobs: int
+    last_success_at: datetime | None
     last_error: str | None
 
 

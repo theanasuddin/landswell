@@ -140,7 +140,7 @@ export function JobsView() {
     <>
       <PageHeader
         title="Jobs"
-        description="Openings from the career sites of employers in Finland and across Europe."
+        description="Openings in Finland and across Europe, from employers' career sites and from job sites."
         action={
           <ButtonLink href={addJobHref()} variant="secondary" size="sm">
             <Plus aria-hidden="true" />
@@ -385,7 +385,8 @@ export function JobsView() {
 
       {facets ? (
         <p className="mt-10 border-t border-line pt-4 text-xs leading-relaxed text-fg-muted">
-          Landswell reads the career sites of {facets.company_count} employers every four hours.
+          Landswell reads the career sites of {facets.company_count} employers
+          {facets.sites.length ? ` and the job sites ${facets.sites.join(" and ")}` : ""} every four hours.
           {facets.last_refreshed_at ? ` The last read finished ${minutesAgoLabel(facets.last_refreshed_at)}.` : ""}{" "}
           <Link href="/settings#employers" className={linkClasses}>
             {inDemo ? "See them all" : "See them all, or add one"}
