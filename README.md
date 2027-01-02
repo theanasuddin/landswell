@@ -30,7 +30,7 @@ interview. It's made for software, data and AI roles.
 
 [The demo](https://landswell.vercel.app/demo) needs no account. You get a copy of a made-up person's
 job search over the real jobs, and it's yours for a day. If you'd rather watch,
-[the film](https://landswell.vercel.app/film) takes 100 seconds. The app itself is by invitation,
+[the film](https://landswell.vercel.app/film) takes two minutes. The app itself is by invitation,
 because it runs on free plans only.
 
 You land a job, a good letter lands well, and the coast of Finland still rises out of the sea by almost

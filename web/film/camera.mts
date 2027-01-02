@@ -177,6 +177,18 @@ export class Camera {
     await this.during(seconds, () => {});
   }
 
+  /** Films on until something is there that a server takes its time for. However fast the pictures
+   * are made, as much of it has to arrive as the film shows. */
+  async until(isThere: () => Promise<boolean>): Promise<void> {
+    const round = 0.2;
+    while (!(await isThere())) {
+      const began = Date.now();
+      await this.hold(round);
+      const early = round * 1000 * FASTER - (Date.now() - began);
+      if (early > 0) await this.page.waitForTimeout(early);
+    }
+  }
+
   async pointAt(target: Locator | Point): Promise<void> {
     const from = this.hand;
     const to = "x" in target ? (target as Point) : await middleOf(target as Locator);

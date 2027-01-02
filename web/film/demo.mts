@@ -79,10 +79,10 @@ async function walkThrough(page: Page, camera: Camera): Promise<void> {
     await loaded(numbers);
   });
   const [, employers] = await numbers.getByRole("listitem").allInnerTexts();
-  await camera.say(`Landswell reads the job boards of ${parseInt(employers)} employers every four hours.`);
-  await camera.hold(1);
+  await camera.say(`Landswell reads the job boards of ${parseInt(employers)} employers, and four job sites.`);
+  await camera.hold(0.8);
   await camera.scrollTo(numbers, 300);
-  await camera.hold(1.4);
+  await camera.hold(1.2);
   await camera.scrollTo(heading("Find the jobs worth applying to"), 180);
   await camera.press(page.getByRole("button", { name: "Try the demo" }).first());
   const picks = page.getByRole("region", { name: /^Picked for you/ });
@@ -90,15 +90,12 @@ async function walkThrough(page: Page, camera: Camera): Promise<void> {
 
   // The day's picks
   await camera.say("This is Mira. She builds backends in Tampere, and she's looking for a job.");
-  await camera.look(heading("Start here"), 1.3);
-  await camera.hold(1.6);
-  await camera.look(null);
-  await camera.say("Every morning Landswell picks up to five jobs for her, here and by email.");
+  await camera.hold(2.4);
   await camera.scrollTo(picks, 70);
-  await camera.say("It says why each one fits, and what she's missing for it.");
+  await camera.say("Every morning it picks up to five jobs for her, and says why each one fits.");
   const strong = picks.getByRole("listitem").filter({ hasText: "Strong" });
   await camera.look((await strong.count()) ? strong.first() : picks.getByRole("listitem").first(), 1.5);
-  await camera.hold(1.8);
+  await camera.hold(2.6);
   await camera.look(null);
 
   // Why a job got its score
@@ -106,14 +103,13 @@ async function walkThrough(page: Page, camera: Camera): Promise<void> {
   await camera.press(page.getByRole("link", { name: "See why a job got its score" }));
   const must = heading(/^(Must have|What they ask for)$/).last();
   await camera.off(() => loaded(must));
-  await camera.say("Fixed rules score every open job against her profile, not a language model.");
+  await camera.say("Fixed rules score every job, line by line: what the ad wants, and what she has for it.");
   await camera.look(page.getByRole("region", { name: "How well it fits you" }), 1.45);
-  await camera.hold(1.7);
+  await camera.hold(0.8);
   await camera.look(null);
-  await camera.say("Line by line, it shows what the ad asks for and what she has for it.");
   await camera.scrollTo(must, 130);
   await camera.look(must, 1.35);
-  await camera.hold(1.5);
+  await camera.hold(0.8);
   await camera.look(null);
 
   // The agent
@@ -124,76 +120,117 @@ async function walkThrough(page: Page, camera: Camera): Promise<void> {
   await camera.say("It searches, reads the ads, and shows every step, here at four times the speed.");
   const yes = page.getByRole("button", { name: /^Save / });
   const facts = page.getByText(/\d tokens?, /).filter({ visible: true }).first();
-  while (!(await yes.or(facts).first().isVisible())) await camera.hold(0.2);
+  await camera.until(() => yes.or(facts).first().isVisible());
   await camera.hold(1);
   if (await facts.isVisible()) throw new Error("This run saved nothing, so there's no question to show.");
   await camera.say("It asks before it changes anything.");
   await camera.scrollTo(yes, 540);
-  await camera.look(yes, 1.3);
+  await camera.look(page.getByRole("textbox", { name: "Anything it should know?" }), 1.3);
   await camera.press(yes);
   await camera.look(null);
-  await camera.hold(1);
+  await camera.hold(0.6);
 
   // A letter
   const saved = page.getByRole("region", { name: /^Saved/ }).getByRole("listitem").filter({ hasText: "Kaarnavene Labs" });
   await goTo("Applications", saved);
-  await camera.say("For a job she likes, it drafts the letter and suggests changes to her CV.");
+  await camera.say("For a job she likes, a model drafts the letter from her profile.");
   await camera.press(saved.getByRole("link"));
   const letter = page.getByRole("region", { name: "Cover letter" });
   const doubtful = letter.getByRole("button", { name: "Look at it" });
   await camera.off(() => loaded(doubtful));
   await camera.scrollTo(letter, 70);
-  await camera.hold(0.8);
+  await camera.hold(0.6);
   await camera.say("One sentence here claims more than her profile does, so it's marked.");
   await camera.press(doubtful);
   const question = letter.getByText("Is this true?");
   await camera.off(() => question.waitFor());
   await camera.scrollTo(question, 300);
   await camera.look(question, 1.35);
-  await camera.hold(1.8);
+  await camera.hold(1.6);
   await camera.press(page.getByRole("button", { name: "Take it out" }));
   await camera.look(null);
   await camera.say("Nothing counts until she approves it, and she sends it herself.");
   await camera.press(letter.getByRole("button", { name: "Approve" }));
-  await camera.scrollTo(letter, 70);
-  await camera.hold(1);
+  const design = letter.getByRole("link", { name: "Change the design" });
+  await camera.off(() => design.waitFor());
+  await camera.hold(0.6);
 
   // What the documents look like
-  await camera.press(letter.getByRole("link", { name: "Change the design" }));
+  await camera.press(design);
   const paper = page.getByRole("button", { name: "Look closer" });
   const isSet = page.getByRole("status").filter({ hasText: /^(Saved)?\d pages?,/ });
   await camera.off(() => loaded(paper, isSet));
-  await camera.say("Letter and CV come out as PDFs set in LaTeX, in the style and typeface she picks.");
+  await camera.say("Letters and CVs are set in LaTeX, in the style and typeface she picks.");
+  await camera.hold(0.6);
+  await camera.press(page.getByRole("radiogroup", { name: "Style" }).getByText("Shoreline", { exact: true }));
+  await camera.off(() => loaded(isSet));
   await camera.hold(0.8);
-  for (const style of ["Timeline", "Shoreline"]) {
-    await camera.press(page.getByRole("radiogroup", { name: "Style" }).getByText(style, { exact: true }));
-    await camera.off(() => loaded(isSet));
-    await camera.hold(0.7);
-  }
   await camera.press(page.getByRole("radiogroup", { name: "What to look at" }).getByText("CV", { exact: true }));
   await camera.off(() => loaded(isSet));
   await camera.look(paper, 1.6);
-  await camera.hold(1.5);
+  await camera.hold(1.4);
   await camera.look(null);
-  await camera.say("She can check what an employer's software will read in them, too.");
-  await camera.press(page.getByRole("button", { name: "What software reads" }));
-  await camera.off(() => loaded(page.getByText("All of it comes through.")));
-  await camera.hold(2.2);
-  await camera.press(page.getByRole("button", { name: "Close" }));
+
+  // What the employer's form asks
+  const answers = page.getByRole("region", { name: "Questions in the form" });
+  await camera.press(page.getByRole("link", { name: "Back to the application" }));
+  await camera.off(() => loaded(answers));
+  await camera.say("The questions on the employer's form get an answer too.");
+  await camera.scrollTo(answers, 70);
+  await camera.hold(0.6);
+  await camera.press(answers.getByRole("button", { name: /^Answer \d questions$/ }));
+  const slow = answers.getByRole("listitem", { name: /something slow that you made fast/ });
+  const friday = answers.getByRole("listitem", { name: /warm Friday in July/ });
+  await camera.off(() => slow.waitFor());
+  await camera.scrollTo(slow, 90);
+  const isThere = (answer: Locator) => answer.getByRole("button", { name: "Edit" }).isVisible();
+  await camera.until(() => isThere(slow));
+  await camera.say("Each sentence has to rest on the ad, on her profile or on her own words.");
+  await camera.look(slow, 1.25);
+  await camera.hold(1.8);
+  await camera.look(null);
+  await camera.until(() => isThere(friday));
+
+  // All of it in one file
+  const pack = page.getByRole("region", { name: "What to send" });
+  await camera.say("Everything the ad wants comes in one PDF, or file by file with proper names.");
+  await camera.scrollTo(pack, 70);
+  await camera.look(pack, 1.25);
+  await camera.hold(1.4);
+  await camera.look(null);
 
   // The board
   await goTo("Applications", saved);
   await camera.say("The board keeps track, from the first look to the offer.");
   await camera.drag(saved, page.getByRole("region", { name: /^Applied/ }).getByRole("listitem").first());
-  await camera.hold(1.5);
+  await camera.hold(1);
+
+  // An interview
+  await goTo("Today", heading("Hi, Mira"));
+  await camera.press(page.getByRole("link", { name: "Practise for an interview" }));
+  const likely = page.getByRole("region", { name: "Likely questions" });
+  await camera.off(() => loaded(likely));
+  await camera.say("Before an interview she sees what they're likely to ask.");
+  await camera.hold(0.8);
+  await camera.scrollTo(likely, 80);
+  await camera.hold(1);
+  const spoken = likely.getByRole("listitem").filter({ hasText: "Practised" }).first();
+  await camera.say("She practises out loud, and gets a few remarks and never a grade.");
+  await camera.press(spoken.getByRole("button").first());
+  await camera.press(spoken.getByRole("link", { name: "Practise this one" }));
+  const earlier = page.getByText(/^Your earlier answers?$/);
+  await camera.off(() => loaded(earlier));
+  await camera.press(earlier);
+  await camera.scrollTo(earlier, 90);
+  await camera.hold(2.4);
 
   // What to learn
   const next = page.getByRole("region", { name: "Worth learning next" });
   await goTo("Insights", next);
   await camera.say("And it works out which skill would bring her the most strong matches.");
   await camera.scrollTo(next, 80);
-  await camera.look(next, 1.35);
-  await camera.hold(2.2);
+  await camera.look(next.getByRole("heading").first(), 1.35);
+  await camera.hold(2);
   await camera.look(null);
 }
 

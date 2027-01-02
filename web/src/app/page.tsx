@@ -79,7 +79,7 @@ export default function LandingPage() {
             </div>
             <p className="max-w-prose text-sm text-fg-muted">
               The demo needs no account. You look around as Mira, a made-up developer, and the open
-              jobs are real. The film shows you the same in 100 seconds.
+              jobs are real. The film shows you the same in two minutes.
             </p>
           </div>
         </div>

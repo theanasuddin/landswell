@@ -4,7 +4,7 @@
 
 - [Home](https://landswell.vercel.app/): what it does, how it works and what it never does
 - [Demo](https://landswell.vercel.app/demo): a made-up job search over real openings, no account needed
-- [Film](https://landswell.vercel.app/film): the app in 100 seconds
+- [Film](https://landswell.vercel.app/film): the app in two minutes
 - [Privacy](https://landswell.vercel.app/privacy): what it keeps, who sees it and how to have it deleted
 
 ## For any job search

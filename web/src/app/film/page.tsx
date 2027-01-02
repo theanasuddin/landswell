@@ -10,7 +10,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { filmLines } from "@/lib/film";
 import { publicPage, SITE } from "@/lib/site";
 
-const TITLE = "Landswell in 100 seconds";
+const TITLE = "Landswell in two minutes";
 const ABOUT_IT =
   "A film of a job search with Landswell: from the jobs it picks in the morning to the letter, the board and the offer.";
 

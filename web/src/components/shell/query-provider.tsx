@@ -4,6 +4,7 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@ta
 import { useState, type ReactNode } from "react";
 
 import { ApiError } from "@/lib/api/errors";
+import { askAnewAfterChanges } from "@/lib/api/fresh";
 import { leaveWhenOver } from "@/lib/session-end";
 
 function shouldRetry(failureCount: number, error: unknown): boolean {
@@ -12,17 +13,20 @@ function shouldRetry(failureCount: number, error: unknown): boolean {
   return failureCount < 2;
 }
 
+function newClient(): QueryClient {
+  const queryCache = new QueryCache({ onError: leaveWhenOver });
+  askAnewAfterChanges(queryCache);
+  return new QueryClient({
+    queryCache,
+    mutationCache: new MutationCache({ onError: leaveWhenOver }),
+    defaultOptions: {
+      queries: { staleTime: 30_000, retry: shouldRetry, refetchOnWindowFocus: false },
+      mutations: { retry: false },
+    },
+  });
+}
+
 export function QueryProvider({ children }: { children: ReactNode }) {
-  const [client] = useState(
-    () =>
-      new QueryClient({
-        queryCache: new QueryCache({ onError: leaveWhenOver }),
-        mutationCache: new MutationCache({ onError: leaveWhenOver }),
-        defaultOptions: {
-          queries: { staleTime: 30_000, retry: shouldRetry, refetchOnWindowFocus: false },
-          mutations: { retry: false },
-        },
-      }),
-  );
+  const [client] = useState(newClient);
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
