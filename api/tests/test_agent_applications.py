@@ -519,6 +519,20 @@ async def test_what_may_be_said_around_them(there: Board, sentence: str, stays: 
     assert (answer.text == sentence) == stays
 
 
+async def test_a_day_is_no_number_of_applications(there: Board) -> None:
+    today = (await there.desk()).today
+    ago = next(days for days in range(10, 45) if (today - timedelta(days=days)).day == 14)
+    await there.put(BERLIN, "applied", days_ago=ago)
+    desk = await there.desk()
+    await call(desk, "list_applications")
+    for sentence, stays in (
+        ("You have 14 applications out.", False),
+        (f"You applied {ago} days ago.", True),
+    ):
+        answer = await check_answer(desk, sentence, "How is it going?")
+        assert (answer.text == sentence) == stays
+
+
 async def test_deeds_are_among_the_steps(there: Board) -> None:
     desk = await there.desk()
     async with desk.steps.working("save_jobs", "Saving jobs", "Saved 3 jobs"):

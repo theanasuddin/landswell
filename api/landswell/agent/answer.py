@@ -9,6 +9,7 @@ fits, or how it stands.
 """
 
 import re
+from calendar import month_name
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
@@ -31,6 +32,7 @@ from landswell.llm.plain import has_link, without_marks
 from landswell.matching.explain import read_sources
 from landswell.matching.service import ad_of
 from landswell.matching.words import explain_limit, explain_part, strength
+from landswell.reading.numbers import numbers_in
 from landswell.reading.skills import find_skills
 
 MAX_JOBS = 12
@@ -506,6 +508,7 @@ def _check_text(
                 or len(named) > room
                 or not _is_so(named, desk, _stands_of(sentence, desk))
                 or not _is_as_new(named, rows)
+                or not _counted_right(named, desk, told)
                 or not _may_say(_without_counts(named, desk), told, profile, skills)
                 or unknown_names(named, names)
             ):
@@ -598,15 +601,22 @@ def _as_lines(stands: str) -> list[Line]:
     return [Line(" ".join([stands, *weeks]))]
 
 
+_COUNT = re.compile(r"\b\d{1,2}(?= (?:of (?:them|these|those|your)|applications?)\b)")
+_DAY_OF_MONTH = re.compile(rf"\b\d{{1,2}}(?= (?:{'|'.join(month_name[1:])})\b)")
+
+
+def _counted_right(sentence: str, desk: Desk, told: Sequence[Line]) -> bool:
+    """Whether there were as many jobs as it says. Having applied on 14 December doesn't make
+    it 14 applications."""
+    many = {number for number in _COUNT.findall(sentence) if int(number) > len(desk.seen)}
+    return not many or many <= {
+        number for line in told for number in numbers_in(_DAY_OF_MONTH.sub("", line.text))
+    }
+
+
 def _without_counts(sentence: str, desk: Desk) -> str:
     """ "3 of them" without the 3, if there were that many. The agent may count."""
-
-    def counted(found: re.Match[str]) -> str:
-        return "" if int(found[0]) <= len(desk.seen) else found[0]
-
-    return re.sub(
-        r"\b\d{1,2}(?= (?:of (?:them|these|those|your)|applications?)\b)", counted, sentence
-    )
+    return _COUNT.sub(lambda found: "" if int(found[0]) <= len(desk.seen) else found[0], sentence)
 
 
 def _is_so(sentence: str, desk: Desk, stands: str | None) -> bool:
