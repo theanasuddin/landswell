@@ -3,6 +3,7 @@
 import { LoaderCircle, Unplug } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
+import { Companies } from "@/components/models/companies";
 import { ConnectButton } from "@/components/models/connect-button";
 import { ModelPicker } from "@/components/models/model-picker";
 import { Button } from "@/components/ui/button";
@@ -108,6 +109,7 @@ function Choices() {
       ) : choices.connect_at ? (
         <NotConnected connectAt={choices.connect_at} />
       ) : null}
+      <Companies choices={choices} />
     </div>
   );
 }

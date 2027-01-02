@@ -36,9 +36,14 @@ export function PrivacyNote() {
           plan. Whoever is on your list of references only learns of it from you.
         </p>
         <p>
-          The models run at Groq in the US. When Groq is busy, one at Cloudflare does the work.
-          Neither trains models with your documents. Groq is set to keep nothing from the request, and
-          Cloudflare drops it when it&apos;s no longer needed.
+          The models run at Groq in the US. When Groq is busy, one at Microsoft or Cloudflare does the work.
+          None of them trains models with your documents. Groq is set to keep nothing from the request, and
+          Cloudflare drops it when it&apos;s no longer needed. Microsoft has a filter that looks for misuse, and
+          its staff may read a text that the filter flags. You can rule out each of them in{" "}
+          <Link href="/settings#models" className="text-fg underline decoration-field underline-offset-4 hover:text-accent-text">
+            your settings
+          </Link>
+          .
         </p>
         <p>
           To compare jobs with your profile, a model at Cloudflare turns your job titles, summary,
@@ -47,8 +52,8 @@ export function PrivacyNote() {
         </p>
         <p>
           When you ask for a match in words, a cover letter or changes to your CV, your experience,
-          studies, skills and languages go to a model together with the ad. It&apos;s at Groq or
-          Cloudflare, or it&apos;s the one you&apos;ve picked in your settings. What you say about the job goes
+          studies, skills and languages go to a model together with the ad. It&apos;s at Groq, Microsoft
+          or Cloudflare, or it&apos;s the one you&apos;ve picked in your settings. What you say about the job goes
           along with them, and for a letter so does one piece from &quot;More about you&quot; when it has to do
           with the job. Your name and contact details don&apos;t.
         </p>

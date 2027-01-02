@@ -17,8 +17,9 @@ from landswell.backup.weekly import LATE, last_copy
 from landswell.core.config import Settings
 from landswell.db.models import IS_SITE, Company, Email, ModelCall
 from landswell.emails.outbox import why_stuck
+from landswell.llm.providers import SHARED
 from landswell.llm.router import models_at_rest
-from landswell.llm.use import MODELS
+from landswell.llm.use import there
 from landswell.tasks.trouble import UNREAD, last_tick
 
 type State = Literal["fine", "partly", "out"]
@@ -57,7 +58,7 @@ async def look(session: AsyncSession, settings: Settings, now: datetime) -> list
         await _scheduler(session, now),
         await _boards(session, now),
         await _sites(session, now),
-        await _models(session),
+        await _models(session, settings),
         await _emails(session, now) if settings.can_email else None,
         await _copies(session, now),
     ]
@@ -119,19 +120,20 @@ def _latest(watched: Sequence[Company]) -> datetime | None:
     return max((each.last_success_at for each in watched if each.last_success_at), default=None)
 
 
-async def _models(session: AsyncSession) -> Part:
+async def _models(session: AsyncSession, settings: Settings) -> Part:
+    models = there(settings)
     resting = await models_at_rest(session)
-    back = [resting[key] for model in MODELS if (key := (model.provider, model.name)) in resting]
-    awake = len(MODELS) - len(back)
+    back = [resting[key] for model in models if (key := (model.provider, model.name)) in resting]
+    awake = len(models) - len(back)
     worked_at = await session.scalar(
         select(func.max(ModelCall.created_at)).where(
-            ModelCall.status == "ok", ModelCall.provider != "openrouter"
+            ModelCall.status == "ok", ModelCall.provider.in_(SHARED)
         )
     )
-    if not awake:
+    if back and not awake:
         says = "All of them are busy. Letters and answers wait until one is back."
         return Part("models", "out", says, worked_at, min(back))
-    says = f"{awake} of {len(MODELS)} take questions right now."
+    says = f"{awake} of {len(models)} take questions right now."
     # One is enough for a letter, and with few left it takes longer.
     return Part("models", "fine" if awake > 1 else "partly", says, worked_at)
 

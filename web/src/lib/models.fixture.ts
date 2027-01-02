@@ -17,6 +17,10 @@ export function choicesWith(
   });
   return {
     work: [work("writing", [QWEN, GPT]), work("cv", [GPT, QWEN]), work("interview", [QWEN, GPT]), work("agent", [GPT, QWEN])],
+    companies: [
+      { company: "groq", models: ["gpt-oss-120b", "Qwen 3.8 27B"], allowed: true },
+      { company: "azure", models: ["gpt-oss-120b", "GPT-4.1 mini"], allowed: true },
+    ],
     account: account && {
       connected_at: "2026-12-26T08:00:00Z", page: "https://openrouter.ai/keys/abc", trouble: null, said: null, ...account,
     },

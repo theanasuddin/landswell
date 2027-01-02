@@ -16,6 +16,7 @@ from landswell.backup.weekly import LATE, last_copy
 from landswell.db.models import Company, ModelCall, Task
 from landswell.db.repositories import read_setting
 from landswell.llm.plain import tidy_line
+from landswell.llm.providers import PROVIDER_NAMES, SHARED
 
 DAY = timedelta(days=1)
 # Boards are fetched every four hours, so these have failed about six times in a row.
@@ -137,7 +138,7 @@ async def _models(session: AsyncSession, now: datetime) -> list[Trouble]:
             ModelCall.created_at > now - DAY,
             ModelCall.status != "rate_limited",
             # What's wrong with someone's own account is for them to know, and they're told.
-            ModelCall.provider != "openrouter",
+            ModelCall.provider.in_(SHARED),
         )
         .group_by(ModelCall.provider, ModelCall.model)
         .having(asked >= ENOUGH_QUESTIONS, worked == 0)
@@ -146,7 +147,7 @@ async def _models(session: AsyncSession, now: datetime) -> list[Trouble]:
     return [
         Trouble(
             f"model:{provider}/{model}",
-            f"{model.split('/')[-1]} on {provider.capitalize()} gives no answers",
+            f"{model.split('/')[-1]} on {PROVIDER_NAMES.get(provider, provider)} gives no answers",
             f"Asked {count} times in a day. "
             + _last(await session.scalar(select(ModelCall.error).where(ModelCall.id == last))),
         )

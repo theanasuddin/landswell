@@ -51,6 +51,11 @@ const HELPERS = [
     does: "Runs the other models, and drops the text once it has answered.",
   },
   {
+    name: "Microsoft",
+    place: "Worldwide",
+    does: "Runs two models on Azure that step in when Groq is busy. It trains nothing with what we send. A filter looks for misuse, and a text that it flags may be kept in the EU and read by Microsoft's staff.",
+  },
+  {
     name: "OpenRouter",
     place: "United States",
     does: "Only if you connect your account there. It passes questions on to the model you've picked.",

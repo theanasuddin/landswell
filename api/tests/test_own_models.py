@@ -20,6 +20,7 @@ from landswell.db.models import ModelAccount, ModelCall, Preferences
 from landswell.llm import own
 from landswell.llm.catalog import Catalog
 from landswell.llm.own import Chosen, routes_for
+from landswell.llm.providers import can_ask
 from landswell.llm.router import ROUTES, Answer, ask, ask_for_text, models_at_rest
 from landswell.llm.trouble import Trouble, trouble_with
 from landswell.tasks.errors import TaskError
@@ -124,7 +125,7 @@ async def test_one_of_the_shared_ones(
     }  # fmt: skip
 
     routes = await routes_for(session, settings, user_id, "writing")
-    names = [model.label for model in routes["write_text"]]
+    names = [model.label for model in routes["write_text"] if can_ask(settings, model)]
     # Its copies come first, in their usual order, and the others stay behind them.
     assert names == [
         "gpt-oss-120b on Groq", "gpt-oss-120b on Cloudflare",

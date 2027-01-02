@@ -125,6 +125,8 @@ New:
   pay, counted from the open jobs every hour. One has the [five CV designs](https://landswell.vercel.app/cv-designs),
   each with an example as a PDF and as LaTeX. And one is a guide to
   [applying for a job in Finland](https://landswell.vercel.app/applying-in-finland), with a source for each claim.
+- Switch off any of the companies that run the shared models, and nothing of yours goes there. Settings say what
+  each of them does with a text. Two more models, at Microsoft Azure, step in when Groq is busy, so you wait less.
 
 Better:
 

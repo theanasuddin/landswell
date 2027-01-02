@@ -1,4 +1,4 @@
-import type { ModelChoices, OfferedModel, SharedModel, WorkKind } from "@/lib/api/client";
+import type { ModelChoices, ModelCompany, OfferedModel, SharedModel, WorkKind } from "@/lib/api/client";
 
 import { safeNextPath } from "./redirect";
 
@@ -36,6 +36,22 @@ export const WORK: Record<WorkKind, Record<"label" | "words" | "title" | "one" |
 };
 export const KINDS = Object.keys(WORK) as WorkKind[];
 
+/** Who runs the shared models, and what people should know before they let one read something. */
+export const COMPANIES: Record<ModelCompany, { name: string; does: string }> = {
+  groq: { name: "Groq", does: "Asked first, and keeps nothing. It also writes down what you say in practice interviews. Runs" },
+  cloudflare: {
+    name: "Cloudflare",
+    does: "Steps in when Groq is busy. It also compares your profile with new jobs, which the others can't. It drops a text once it has answered. Runs",
+  },
+  azure: {
+    name: "Microsoft",
+    does: "Steps in when Groq is busy. A filter looks for misuse, and a text that it flags may be read by Microsoft's staff. Runs",
+  },
+};
+
+/** "a, b and c" */
+export const and = (words: string[]) => words.join(", ").replace(/, ([^,]+)$/, " and $1");
+
 export const AUTOMATIC = "Automatic";
 
 export type Work = ModelChoices["work"][number];
@@ -58,7 +74,7 @@ function listed(models: SharedModel[]): string {
 /** What a shared one is good at: "Our pick for your CV and the agent". */
 export function ourPickFor({ work }: ModelChoices, name: string): string | null {
   const words = work.filter(({ usual }) => usual[0]?.name === name).map(({ kind }) => WORK[kind].words);
-  return words.length ? `Our pick for ${words.join(", ").replace(/, ([^,]+)$/, " and $1")}` : null;
+  return words.length ? `Our pick for ${and(words)}` : null;
 }
 
 /** What happens with what they picked. */

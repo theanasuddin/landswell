@@ -174,6 +174,9 @@ class Preferences(Base):
     models: Mapped[dict[str, Any]] = mapped_column(
         JSONB, server_default=text("'{}'::jsonb"), nullable=False
     )
+    # The companies whose models mustn't read anything of theirs: a few of
+    # `landswell.llm.providers.SHARED`.
+    refused_providers: Mapped[list[str]] = _text_list()
     # Lets the link in an email switch emails off without signing in. It can't do more.
     email_token: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), server_default=text("gen_random_uuid()"), nullable=False, unique=True

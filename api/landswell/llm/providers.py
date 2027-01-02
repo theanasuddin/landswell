@@ -1,9 +1,10 @@
 """The providers we use, how to ask each for JSON or text, and how to get vectors.
 
-They all speak OpenAI's chat format. Two are free and shared by everyone, and they differ in how
-they limit that: Groq counts requests and tokens per minute and per day for each model,
-Cloudflare gives the account 10,000 "neurons" a day. Vectors come from Cloudflare. The third is
-OpenRouter, where people can bring an account of their own (see `landswell.llm.own`).
+They all speak OpenAI's chat format. Three are shared by everyone, and they differ in how they limit
+that: Groq counts requests and tokens per minute and per day for each model, Cloudflare gives the
+account 10,000 "neurons" a day, and at Azure there's a credit that has to last for a year, so we
+count the dollars ourselves. Vectors come from Cloudflare. The fourth is OpenRouter, where people
+can bring an account of their own (see `landswell.llm.own`).
 """
 
 import base64
@@ -12,22 +13,26 @@ import re
 from collections.abc import Mapping, Sequence
 from contextlib import suppress
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
-from typing import Any, Literal, Protocol
+from datetime import UTC, date, datetime, timedelta
+from typing import Any, Literal, Protocol, get_args
 
 import httpx
 from pydantic import SecretStr
 
 from landswell.core.config import Settings
 
-Provider = Literal["groq", "cloudflare", "openrouter"]
+# Who runs models for everyone here, on our accounts.
+Shared = Literal["groq", "cloudflare", "azure"]
+SHARED: tuple[Shared, ...] = get_args(Shared)
+Provider = Literal["groq", "cloudflare", "azure", "openrouter"]
 CallStatus = Literal[
     "ok", "rate_limited", "too_large", "refused", "unavailable", "timeout", "bad_answer"
 ]
 
-PROVIDER_NAMES: dict[Provider, str] = {
+PROVIDER_NAMES: dict[str, str] = {
     "groq": "Groq",
     "cloudflare": "Cloudflare",
+    "azure": "Azure",
     "openrouter": "OpenRouter",
 }
 TIMEOUT = httpx.Timeout(100.0, connect=10.0)
@@ -57,6 +62,11 @@ class Model:
     thinks: int = 0
     # Whether it takes a temperature. Some of those that think don't.
     warm: bool = True
+    # Dollars for a million tokens that it reads, and for a million that it writes, where we pay
+    # from a credit.
+    price: tuple[float, float] | None = None
+    # The last day that the provider runs it.
+    last_day: date | None = None
     # The key to someone's own account, for a model that they pay for themselves.
     key: SecretStr | None = field(default=None, repr=False, compare=False)
 
@@ -73,6 +83,11 @@ class Model:
     def label(self) -> str:
         """As shown to people: "gpt-oss-120b on Groq"."""
         return f"{self.short_name} on {PROVIDER_NAMES[self.provider]}"
+
+    def costs(self, input_tokens: int, output_tokens: int) -> float:
+        """In dollars."""
+        reads, writes = self.price or (0.0, 0.0)
+        return (input_tokens * reads + output_tokens * writes) / 1_000_000
 
 
 # Groq's free plan takes 8,000 tokens a minute per model. We leave some room because our
@@ -115,6 +130,18 @@ CLOUDFLARE_GEMMA = Model(
     pictures=12,
     title="Gemma 4 26B",
 )
+# Azure knows a model by the name that it was deployed under. There are 100 dollars for a year, and
+# this leaves some of them for the unexpected.
+AZURE_GPT_OSS_120B = Model(
+    "azure", "gpt-oss-120b", None, _QUICK_THINKING, title=_GPT_OSS_120B, price=(0.15, 0.60),
+    last_day=date(2027, 9, 14),
+)  # fmt: skip
+AZURE_GPT_41_MINI = Model(
+    "azure", "gpt-4.1-mini", pictures=12, title="GPT-4.1 mini", price=(0.40, 1.60),
+    last_day=date(2027, 4, 13),
+)  # fmt: skip
+AZURE_MODELS = (AZURE_GPT_OSS_120B, AZURE_GPT_41_MINI)
+AZURE_DOLLARS_A_DAY = 0.20
 # These write down what someone says. Groq's free plan takes two hours of it a day from each.
 GROQ_WHISPER = Model("groq", "whisper-large-v3")
 GROQ_WHISPER_TURBO = Model("groq", "whisper-large-v3-turbo")
@@ -190,11 +217,20 @@ def is_configured(settings: Settings, provider: Provider) -> bool:
         return settings.groq_api_key is not None
     if provider == "cloudflare":
         return bool(settings.cloudflare_api_token and settings.cloudflare_account_id)
+    if provider == "azure":
+        return bool(settings.azure_api_key and settings.azure_endpoint)
     return False
 
 
 def can_ask(settings: Settings, model: Model) -> bool:
+    if model.last_day and datetime.now(UTC).date() > model.last_day:
+        return False
     return model.is_own or is_configured(settings, model.provider)
+
+
+def limit_name(provider: Provider) -> str:
+    """What the longest answer is called in a question."""
+    return "max_completion_tokens" if provider in ("groq", "azure") else "max_tokens"
 
 
 async def complete(
@@ -220,7 +256,7 @@ async def complete(
     body: dict[str, Any] = {"model": model.name, "messages": messages, **model.options}
     if model.warm:
         body["temperature"] = temperature
-    body["max_completion_tokens" if model.provider == "groq" else "max_tokens"] = max_output
+    body[limit_name(model.provider)] = max_output
     if schema is None:
         return await _send(client, settings, model, body)
     shape = {"name": "answer", "strict": True, "schema": schema}
@@ -350,7 +386,12 @@ def _cloudflare(settings: Settings) -> str:
 
 def key_for(settings: Settings, provider: Provider, own: SecretStr | None = None) -> str:
     """`own` is the key to someone's own account."""
-    key = own or (settings.groq_api_key if provider == "groq" else settings.cloudflare_api_token)
+    keys = {
+        "groq": settings.groq_api_key,
+        "cloudflare": settings.cloudflare_api_token,
+        "azure": settings.azure_api_key,
+    }
+    key = own or keys.get(provider)
     assert key is not None
     return key.get_secret_value()
 
@@ -359,6 +400,8 @@ def chat_url(settings: Settings, provider: Provider) -> str:
     """Where a provider speaks OpenAI's chat format."""
     if provider == "openrouter":
         return settings.openrouter_url
+    if provider == "azure":
+        return settings.azure_endpoint or ""
     return settings.groq_url if provider == "groq" else f"{_cloudflare(settings)}/ai/v1"
 
 
@@ -374,6 +417,8 @@ async def _send(
         raise ModelError("bad_answer", "The response has no message") from exc
     if choice.get("finish_reason") == "length":
         raise ModelError("bad_answer", "The answer was cut off")
+    if choice.get("finish_reason") == "content_filter":
+        raise ModelError("refused", "A filter stopped the answer")
     if choice.get("finish_reason") == "error":
         raise ModelError("unavailable", "It broke off", retry_at=_after_a_failure())
     usage = payload.get("usage") or {}
@@ -458,6 +503,10 @@ def _refused(provider: Provider, status: int, response: Response) -> ModelError:
         # A wrong key, a model that was retired or one the plan doesn't cover. Asking again
         # soon won't help, so leave it for an hour.
         return ModelError("refused", detail, retry_at=now + timedelta(hours=1))
+    if status == 400 and "content_filter" in detail:
+        # Azure looks for violence and the like, and now and then it's wrong. The next model may
+        # have no such filter.
+        return ModelError("refused", detail)
     if status in (400, 422):
         return ModelError("bad_answer", detail, not_accepted=True)
     return ModelError("unavailable", detail, retry_at=now + REST_AFTER_FAILURE)

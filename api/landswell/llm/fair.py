@@ -9,7 +9,8 @@ anyone can have more than their part. After that, the rest is for those who've h
 has the models to themselves can use all of it.
 
 This goes by the three models at Groq, because they're asked first when someone is waiting. They
-count the last 24 hours, and so do we.
+count the last 24 hours, and so do we. Where there are models at Azure as well, the dollars that
+they may cost in a day are a fourth part of it.
 """
 
 import uuid
@@ -19,14 +20,16 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import NamedTuple
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from landswell.core.config import get_settings
 from landswell.db.models import DailyUsage, DemoVisitor, ModelCall
 from landswell.db.usage import Action, LimitReached, use_one
 from landswell.demo import DEMO_PERSON
 from landswell.llm.catalog import Kind
 from landswell.llm.own import read_chosen
+from landswell.llm.providers import AZURE_DOLLARS_A_DAY, AZURE_MODELS, is_configured
 from landswell.llm.use import LATELY, MODELS
 
 # What takes one of the shared models for a while, and the kind of work it is. Without a kind
@@ -48,6 +51,7 @@ HERE = 3
 # From here on everyone gets their part and no more.
 TIGHT = 0.5
 COUNTED = [each for each in MODELS if each.questions_a_day and each.tokens_a_day]
+_PAID = {each.name: each for each in AZURE_MODELS}
 
 
 class PartUsed(LimitReached):
@@ -77,9 +81,15 @@ class Part:
 
 
 class _Asked(NamedTuple):
+    provider: str
     model: str
     questions: int
-    tokens: int
+    read: int
+    written: int
+
+
+def _has_azure() -> bool:
+    return is_configured(get_settings(), "azure")
 
 
 async def part_of(session: AsyncSession, user_id: uuid.UUID, now: datetime | None = None) -> Part:
@@ -93,28 +103,44 @@ async def part_of(session: AsyncSession, user_id: uuid.UUID, now: datetime | Non
             DailyUsage.user_id.not_in(select(DemoVisitor.user_id)),
         )
     )
-    tokens = ModelCall.input_tokens + ModelCall.output_tokens
     counted = (
         ModelCall.created_at > now - LATELY,
-        ModelCall.provider == "groq",
-        ModelCall.model.in_([each.name for each in COUNTED]),
+        or_(
+            and_(
+                ModelCall.provider == "groq",
+                ModelCall.model.in_([each.name for each in COUNTED]),
+            ),
+            ModelCall.provider == "azure",
+        ),
         # The others were turned away before the model saw them.
         ModelCall.status.in_(("ok", "bad_answer")),
     )
     all_asked = await session.execute(
-        select(ModelCall.model, func.count(), func.sum(tokens))
+        select(
+            ModelCall.provider,
+            ModelCall.model,
+            func.count(),
+            func.sum(ModelCall.input_tokens),
+            func.sum(ModelCall.output_tokens),
+        )
         .where(*counted)
-        .group_by(ModelCall.model)
+        .group_by(ModelCall.provider, ModelCall.model)
     )
     everyones = _full(_Asked(*row) for row in all_asked)
     my_calls = (
         await session.execute(
-            select(ModelCall.created_at, ModelCall.model, tokens)
+            select(
+                ModelCall.created_at,
+                ModelCall.provider,
+                ModelCall.model,
+                ModelCall.input_tokens,
+                ModelCall.output_tokens,
+            )
             .where(*counted, ModelCall.user_id == user_id)
             .order_by(ModelCall.created_at)
         )
     ).all()
-    asked = [_Asked(model, 1, used) for _, model, used in my_calls]
+    asked = [_Asked(provider, model, 1, *used) for _, provider, model, *used in my_calls]
     part = Part((others or 0) + 1, _full(asked), everyones, None)
     if part.people == 1 or everyones < TIGHT or part.mine < part.size:
         return part
@@ -125,21 +151,27 @@ async def part_of(session: AsyncSession, user_id: uuid.UUID, now: datetime | Non
 
 
 def _full(asked: Iterable[_Asked]) -> float:
-    """How much of what the models take in a day this is. Each has a limit of questions and one of
-    tokens, and is full when it reaches one of them."""
+    """How much of what the models take in a day this is. Each at Groq has a limit of questions and
+    one of tokens, and is full when it reaches one of them."""
     questions: defaultdict[str, int] = defaultdict(int)
     tokens: defaultdict[str, int] = defaultdict(int)
-    for model, times, used in asked:
-        questions[model] += times
-        tokens[model] += used
-    full = (
+    dollars = 0.0
+    for provider, model, times, read, written in asked:
+        if provider == "azure":
+            dollars += _PAID[model].costs(read, written) if model in _PAID else 0
+        else:
+            questions[model] += times
+            tokens[model] += read + written
+    full = [
         max(
             questions[each.name] / (each.questions_a_day or 1),
             tokens[each.name] / (each.tokens_a_day or 1),
         )
         for each in COUNTED
-    )
-    return sum(min(one, 1) for one in full) / len(COUNTED)
+    ]
+    if _has_azure():
+        full.append(dollars / AZURE_DOLLARS_A_DAY)
+    return sum(min(one, 1) for one in full) / len(full)
 
 
 async def take_one(session: AsyncSession, user_id: uuid.UUID, action: Action) -> None:

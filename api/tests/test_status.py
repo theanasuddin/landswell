@@ -15,7 +15,7 @@ from landswell.core.config import Settings
 from landswell.db.models import Company, ModelCall, ServiceDay
 from landswell.db.repositories import write_setting
 from landswell.jobs import refresh
-from landswell.llm.use import MODELS
+from landswell.llm.use import there
 from landswell.status.days import KEPT_FOR, SHOWN, look_around, standings
 from landswell.status.parts import NAMES, Part
 from landswell.tasks import tick
@@ -104,7 +104,7 @@ async def test_models_that_rest(session: AsyncSession, settings: Settings) -> No
     assert (models.state, models.says) == ("fine", "6 of 6 take questions right now.")
     # The router goes by the real time.
     back = datetime.now(UTC) + AN_HOUR
-    for number, model in enumerate(MODELS, start=1):
+    for number, model in enumerate(there(settings), start=1):
         session.add(
             ModelCall(
                 provider=model.provider,
@@ -116,7 +116,7 @@ async def test_models_that_rest(session: AsyncSession, settings: Settings) -> No
         )
         await session.flush()
         models = (await _now_is(session, settings))["models"]
-        left = len(MODELS) - number
+        left = 6 - number
         assert models.state == ("out" if left == 0 else "partly" if left == 1 else "fine")
     assert models.back_at == back + AN_HOUR
 

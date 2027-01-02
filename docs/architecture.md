@@ -11,7 +11,7 @@ flowchart LR
   api -->|SQL over the pooler| db[(Supabase Postgres)]
   api -->|check token signature| jwks[Supabase signing keys]
   api -->|CV files, with the person's token| storage[Supabase Storage]
-  api -->|CVs, ads and goals, without contact details| models[Groq, then Cloudflare]
+  api -->|CVs, ads and goals, without contact details| models[Groq, then Azure and Cloudflare]
   api -->|ads and profiles, for vectors| embeddings[Cloudflare Workers AI]
   api -->|daily emails and alerts| mail[A Gmail account]
   browser & api -->|errors, without anything personal| sentry[Sentry]

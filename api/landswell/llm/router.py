@@ -1,9 +1,10 @@
 """Picks a model for a question, and the next one when it can't answer.
 
 Free plans run out during a day, so each kind of question has a short list of models in
-order of preference. A model that said "too many requests" is left alone until the time it
-named, which the `model_calls` table remembers for every running copy of the API. What someone
-picked themselves (`landswell.llm.own`) goes to the front of the list.
+order of preference. Groq comes first wherever it can, because it keeps nothing. A model that said
+"too many requests" is left alone until the time it named, which the `model_calls` table remembers
+for every running copy of the API. What someone picked themselves (`landswell.llm.own`) goes to the
+front of the list, and companies they've ruled out aren't on it.
 """
 
 import asyncio
@@ -18,12 +19,16 @@ from typing import Any, Literal, NotRequired, TypedDict, Unpack
 
 import httpx
 from pydantic import BaseModel
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from landswell.core.config import Settings
-from landswell.db.models import ModelCall
+from landswell.db.models import ModelCall, Preferences
 from landswell.llm.providers import (
+    AZURE_DOLLARS_A_DAY,
+    AZURE_GPT_41_MINI,
+    AZURE_GPT_OSS_120B,
+    AZURE_MODELS,
     BGE_M3,
     CLOUDFLARE_GEMMA,
     CLOUDFLARE_GPT_OSS_120B,
@@ -36,6 +41,7 @@ from landswell.llm.providers import (
     GROQ_WHISPER,
     GROQ_WHISPER_TURBO,
     PICTURE_TOKENS,
+    SHARED,
     TIMEOUT,
     Embedder,
     Embeddings,
@@ -85,28 +91,36 @@ def thinking(model: Model, effort: str, needs: int = 0) -> Model:
 
 
 ROUTES: Routes = {
-    # Cloudflare takes the long CVs that don't fit Groq's minute.
-    "read_cv": (GROQ_GPT_OSS_120B, CLOUDFLARE_GPT_OSS_120B),
-    # Ads are public and there are more of them, so they leave Groq's best model alone.
+    # The others take the long CVs that don't fit Groq's minute.
+    "read_cv": (GROQ_GPT_OSS_120B, AZURE_GPT_OSS_120B, CLOUDFLARE_GPT_OSS_120B),
+    # Ads are public and there are more of them, so they leave Groq's best model and
+    # the credit at Azure alone.
     "english_ad": (CLOUDFLARE_GEMMA, GROQ_GPT_OSS_20B),
     # Someone is waiting for these, and Groq answers in a few seconds.
-    "explain_match": (GROQ_GPT_OSS_120B, GROQ_QWEN, CLOUDFLARE_GPT_OSS_120B),
+    "explain_match": (
+        GROQ_GPT_OSS_120B,
+        AZURE_GPT_OSS_120B,
+        GROQ_QWEN,
+        CLOUDFLARE_GPT_OSS_120B,
+    ),
     # A run asks several times within a minute, so it often needs more than one of these.
-    "run_agent": (GROQ_GPT_OSS_120B, GROQ_QWEN, CLOUDFLARE_GPT_OSS_120B),
+    "run_agent": (GROQ_GPT_OSS_120B, AZURE_GPT_OSS_120B, GROQ_QWEN, CLOUDFLARE_GPT_OSS_120B),
     # Once a day for each person. Nobody waits for it, so the one that can only write a
     # little at a time comes last.
-    "pick_jobs": (GROQ_GPT_OSS_120B, CLOUDFLARE_GPT_OSS_120B, GROQ_QWEN),
+    "pick_jobs": (GROQ_GPT_OSS_120B, AZURE_GPT_OSS_120B, CLOUDFLARE_GPT_OSS_120B, GROQ_QWEN),
     # One small question before each run, for small models.
-    "check_goal": (GROQ_GPT_OSS_20B, CLOUDFLARE_GEMMA),
+    "check_goal": (GROQ_GPT_OSS_20B, CLOUDFLARE_GEMMA, AZURE_GPT_41_MINI),
     # What a certificate is and who it's from, when our rules can't tell.
-    "read_attachment": (GROQ_GPT_OSS_20B, CLOUDFLARE_GEMMA),
+    "read_attachment": (GROQ_GPT_OSS_20B, CLOUDFLARE_GEMMA, AZURE_GPT_41_MINI),
     # A letter or an answer to a form. Qwen writes the way people do, in two seconds. At Groq it
-    # can write one letter a minute, so Cloudflare's copy takes the second draft. The next one
-    # lists facts unless it thinks for longer.
+    # can write one letter a minute, so Cloudflare's copy takes the second draft. gpt-oss lists
+    # facts unless it thinks for longer.
     "write_text": (
         GROQ_QWEN,
         CLOUDFLARE_QWEN,
+        AZURE_GPT_41_MINI,
         thinking(GROQ_GPT_OSS_120B, "medium", needs=3_000),
+        thinking(AZURE_GPT_OSS_120B, "medium", needs=3_000),
         CLOUDFLARE_GPT_OSS_120B,
     ),
     # Sentences of a letter that failed a check. Whoever wrote them corrects them, because the
@@ -114,22 +128,24 @@ ROUTES: Routes = {
     "fix_letter": (
         GROQ_QWEN,
         CLOUDFLARE_QWEN,
+        AZURE_GPT_41_MINI,
         thinking(GROQ_GPT_OSS_120B, "low", needs=700),
+        thinking(AZURE_GPT_OSS_120B, "low", needs=700),
         CLOUDFLARE_GPT_OSS_120B,
     ),
     # What to change in a CV, and the wordings that failed a check. The first one is better at
     # doing what it's told.
-    "suggest_cv": (GROQ_GPT_OSS_120B, GROQ_QWEN, CLOUDFLARE_GPT_OSS_120B),
-    "fix_cv": (GROQ_GPT_OSS_120B, GROQ_QWEN, CLOUDFLARE_GPT_OSS_120B),
+    "suggest_cv": (GROQ_GPT_OSS_120B, AZURE_GPT_OSS_120B, GROQ_QWEN, CLOUDFLARE_GPT_OSS_120B),
+    "fix_cv": (GROQ_GPT_OSS_120B, AZURE_GPT_OSS_120B, GROQ_QWEN, CLOUDFLARE_GPT_OSS_120B),
     # Questions for an interview, and what to say about an answer to one. Both have to sound
     # like a person who's curious, and someone is waiting.
-    "word_questions": (GROQ_QWEN, GROQ_GPT_OSS_120B, CLOUDFLARE_GPT_OSS_120B),
-    "coach_answer": (GROQ_QWEN, GROQ_GPT_OSS_120B, CLOUDFLARE_GPT_OSS_120B),
+    "word_questions": (GROQ_QWEN, AZURE_GPT_41_MINI, GROQ_GPT_OSS_120B, CLOUDFLARE_GPT_OSS_120B),
+    "coach_answer": (GROQ_QWEN, AZURE_GPT_41_MINI, GROQ_GPT_OSS_120B, CLOUDFLARE_GPT_OSS_120B),
     # Notes from public pages about an employer. Long to read and short to write, so the best one at
     # Groq stays free for letters.
     "read_employer": (CLOUDFLARE_GEMMA, GROQ_GPT_OSS_20B, GROQ_GPT_OSS_120B),
-    # The two that can see. An ad is often longer than what the second one writes in a minute.
-    "read_picture": (CLOUDFLARE_GEMMA, GROQ_QWEN),
+    # Those that can see. An ad is often longer than what the last one writes in a minute.
+    "read_picture": (CLOUDFLARE_GEMMA, AZURE_GPT_41_MINI, GROQ_QWEN),
 }
 # Vectors from two models can't be compared with each other, so there's no second choice
 # here. The first one is used for the scores, because it did better on the first 40 ratings.
@@ -179,9 +195,36 @@ class NoModelAvailable(Exception):
 
     def __init__(self, *, configured: bool, retry_at: datetime | None = None) -> None:
         super().__init__("No model could answer")
+        # Whether there's any that could, now or later.
         self.configured = configured
         # When the first of them should take questions again, if any said so.
         self.retry_at = retry_at
+
+
+class NobodyMay(NoModelAvailable):
+    """They've ruled out every company that could have answered, and have no model of their own."""
+
+    def __init__(self) -> None:
+        super().__init__(configured=False)
+
+
+async def refused_by(session: AsyncSession, user_id: uuid.UUID | None) -> frozenset[str]:
+    """The companies that mustn't read this person's texts."""
+    if user_id is None:
+        return frozenset()
+    said = await session.scalar(
+        select(Preferences.refused_providers).where(Preferences.user_id == user_id)
+    )
+    return frozenset(said or ())
+
+
+def allowed(models: Iterable[Model], refused: frozenset[str]) -> list[Model]:
+    """Raises NobodyMay when they've ruled out all of them."""
+    there = list(models)
+    left = [model for model in there if model.is_own or model.provider not in refused]
+    if there and not left:
+        raise NobodyMay
+    return left
 
 
 def only(purpose: Purpose, name: str | None, effort: str | None) -> tuple[Model, ...]:
@@ -248,6 +291,7 @@ async def _ask[T](
     ]
     if not candidates:
         raise NoModelAvailable(configured=False)
+    candidates = allowed(candidates, await refused_by(session, user_id))
     prompt_tokens = estimate_tokens(f"{system}{user}{schema or ''}")
     prompt_tokens += PICTURE_TOKENS * len(pictures)
     resting = await models_at_rest(session, user_id)
@@ -326,12 +370,14 @@ async def first_free(
     user_id: uuid.UUID | None = None,
 ) -> Model | None:
     """Who would answer this right now."""
+    refused = await refused_by(session, user_id)
     resting = await models_at_rest(session, user_id)
     tokens = estimate_tokens(prompt)
     for model in models:
         room = _room(model, tokens, max_output)
         if (
             can_ask(settings, model)
+            and (model.is_own or model.provider not in refused)
             and (model.provider, model.name) not in resting
             and room >= max(min_output, model.needs)
         ):
@@ -355,6 +401,8 @@ async def make_vectors(
     """A vector for each text. Commits the session before it asks, as `ask` does."""
     if not is_configured(settings, "cloudflare"):
         raise NoModelAvailable(configured=False)
+    if "cloudflare" in await refused_by(session, user_id):
+        raise NobodyMay
     until = (await models_at_rest(session)).get(("cloudflare", model.name))
     await session.commit()
     if until:
@@ -401,6 +449,7 @@ async def listen(
     candidates = [model for model in LISTENERS if is_configured(settings, model.provider)]
     if not candidates:
         raise NoModelAvailable(configured=False)
+    candidates = allowed(candidates, await refused_by(session, user_id))
     resting = await models_at_rest(session)
     await session.commit()
     comes_back: list[datetime] = []
@@ -461,13 +510,37 @@ async def models_at_rest(
     session: AsyncSession, user_id: uuid.UUID | None = None
 ) -> dict[tuple[str, str], datetime]:
     """Models to leave alone, and until when. An own one only rests for the person whose account
-    it was."""
+    it was, and those at Azure rest for everyone once the day's dollars are spent."""
+    now = datetime.now(UTC)
+    today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    paid_today = and_(ModelCall.provider == "azure", ModelCall.created_at >= today)
     rows = await session.execute(
-        select(ModelCall.provider, ModelCall.model, func.max(ModelCall.retry_at))
+        select(
+            ModelCall.provider,
+            ModelCall.model,
+            func.max(ModelCall.retry_at).filter(ModelCall.retry_at > now),
+            func.sum(ModelCall.input_tokens).filter(paid_today),
+            func.sum(ModelCall.output_tokens).filter(paid_today),
+        )
         .where(
-            ModelCall.retry_at > datetime.now(UTC),
-            or_(ModelCall.provider != "openrouter", ModelCall.user_id == user_id),
+            or_(
+                and_(
+                    ModelCall.retry_at > now,
+                    or_(ModelCall.provider.in_(SHARED), ModelCall.user_id == user_id),
+                ),
+                paid_today,
+            )
         )
         .group_by(ModelCall.provider, ModelCall.model)
     )
-    return {(provider, model): until for provider, model, until in rows if until}
+    prices = {model.name: model for model in AZURE_MODELS}
+    resting: dict[tuple[str, str], datetime] = {}
+    spent = 0.0
+    for provider, name, until, read, written in rows:
+        if until:
+            resting[provider, name] = until
+        if provider == "azure" and name in prices:
+            spent += prices[name].costs(read or 0, written or 0)
+    if spent >= AZURE_DOLLARS_A_DAY:
+        resting |= {("azure", name): today + timedelta(days=1) for name in prices}
+    return resting

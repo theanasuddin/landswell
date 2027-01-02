@@ -21,7 +21,7 @@ from landswell.interviews import store as preparing
 from landswell.letters import store
 from landswell.llm import openrouter, own
 from landswell.llm.fair import TAKES_A_MODEL, PartUsed
-from landswell.llm.router import NoModelAvailable
+from landswell.llm.router import NobodyMay, NoModelAvailable
 from landswell.outreach import people
 from landswell.outreach import store as emails
 from landswell.sheets import store as sheets
@@ -168,6 +168,12 @@ _PROBLEMS: dict[type[Exception], tuple[int, str, str]] = {
         503,
         "models_busy",
         "The free models are busy right now. Try again in a few minutes.",
+    ),
+    NobodyMay: (
+        409,
+        "nobody_may",
+        "You've ruled out every company that could do this. Allow one in the settings, under "
+        "Models.",
     ),
     own.NoSuchModel: (404, "not_found", "That model isn't on the list any more. Pick another."),
     own.NotConnected: (

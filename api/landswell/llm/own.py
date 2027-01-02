@@ -22,8 +22,8 @@ from landswell.db import repositories
 from landswell.db.models import ModelAccount, ModelCall, Preferences
 from landswell.llm.catalog import KINDS, Kind, Listed
 from landswell.llm.openrouter import KEEP_NOTHING
-from landswell.llm.providers import Model
-from landswell.llm.router import ROUTES, Purpose, Routes
+from landswell.llm.providers import SHARED, Model, Shared, can_ask
+from landswell.llm.router import ROUTES, Purpose, Routes, refused_by
 from landswell.tasks.queue import enqueue
 
 # The question that each kind of work begins with, which says who usually does it.
@@ -97,11 +97,13 @@ class Chosen(BaseModel):
         )
 
 
-def usual(kind: Kind) -> list[Model]:
-    """The shared models for a kind of work, each once, in the order they're asked."""
+def usual(settings: Settings, kind: Kind, refused: frozenset[str] = frozenset()) -> list[Model]:
+    """The shared models for a kind of work that may be asked, each once, in the order they're
+    asked."""
     once: dict[str, Model] = {}
     for model in ROUTES[_FIRST[kind]]:
-        once.setdefault(model.short_name, model)
+        if can_ask(settings, model) and model.provider not in refused:
+            once.setdefault(model.short_name, model)
     return list(once.values())
 
 
@@ -121,9 +123,7 @@ async def read_chosen(session: AsyncSession, user_id: uuid.UUID) -> dict[Kind, C
 async def choose(
     session: AsyncSession, user_id: uuid.UUID, kind: Kind, chosen: Chosen | None
 ) -> None:
-    """None leaves it to us again. Commits. Raises NoSuchModel or NotConnected."""
-    if chosen and not chosen.own and chosen.name not in [each.short_name for each in usual(kind)]:
-        raise NoSuchModel
+    """None leaves it to us again. Commits. Raises NotConnected."""
     if chosen and chosen.own and await account_of(session, user_id) is None:
         raise NotConnected
     now = await _to_change(session, user_id)
@@ -131,6 +131,26 @@ async def choose(
     if chosen:
         now[kind] = chosen
     await _keep(session, user_id, now)
+
+
+async def let_read(
+    session: AsyncSession, settings: Settings, user_id: uuid.UUID, company: Shared, *, yes: bool
+) -> None:
+    """Whether a company's models may read anything of theirs from now on. Models of theirs that
+    only it runs are left to us again. Commits."""
+    chosen = await _to_change(session, user_id)
+    before = await refused_by(session, user_id)
+    refused = before - {company} if yes else before | {company}
+    left: dict[Kind, Chosen] = {
+        kind: each
+        for kind, each in chosen.items()
+        if each.own or each.name in [one.short_name for one in usual(settings, kind, refused)]
+    }
+    values = {
+        "refused_providers": [each for each in SHARED if each in refused],
+        "models": _as_kept(left),
+    }
+    await repositories.save_quietly(session, Preferences.user_id == user_id, values)
 
 
 async def _to_change(session: AsyncSession, user_id: uuid.UUID) -> dict[Kind, Chosen]:
@@ -142,9 +162,12 @@ async def _to_change(session: AsyncSession, user_id: uuid.UUID) -> dict[Kind, Ch
 
 
 async def _keep(session: AsyncSession, user_id: uuid.UUID, chosen: dict[Kind, Chosen]) -> None:
-    values = {kind: each.model_dump(exclude_defaults=True) for kind, each in chosen.items()}
     whose = Preferences.user_id == user_id
-    await repositories.save_quietly(session, whose, {"models": values})
+    await repositories.save_quietly(session, whose, {"models": _as_kept(chosen)})
+
+
+def _as_kept(chosen: Mapping[Kind, Chosen]) -> dict[str, Any]:
+    return {kind: each.model_dump(exclude_defaults=True) for kind, each in chosen.items()}
 
 
 # Companies come and go at OpenRouter, and one that kept nothing may begin to
@@ -221,7 +244,7 @@ async def last_call(session: AsyncSession, user_id: uuid.UUID) -> ModelCall | No
         select(ModelCall)
         .where(
             ModelCall.user_id == user_id,
-            ModelCall.provider == "openrouter",
+            ModelCall.provider.not_in(SHARED),
             ModelCall.created_at > datetime.now(UTC) - LATELY,
         )
         .order_by(ModelCall.id.desc())

@@ -200,7 +200,7 @@ flowchart LR
 | [`web/`](web) | Next.js 16 app, the part people use | Vercel (Hobby) |
 | [`api/`](api) | FastAPI service: data, matching, documents and the agent | Vercel Python function, Dublin |
 | Database, sign-in, files | Postgres with pgvector, Supabase Auth, Supabase Storage | Supabase (Free), Ireland |
-| Language models | gpt-oss and Qwen, with Gemma for translations. People can pick others | Groq (Free), Cloudflare Workers AI (Free), and OpenRouter through people's own accounts |
+| Language models | gpt-oss and Qwen, with Gemma for translations. People can pick others | Groq (Free), Cloudflare Workers AI (Free), Azure (a student's credit), and OpenRouter through people's own accounts |
 
 Nothing here costs money, unless someone picks a paid model for themselves. When one model is used up, the next one answers, and when all are, the work
 waits. [The architecture](docs/architecture.md) explains each part, and
@@ -247,6 +247,7 @@ waits. [The architecture](docs/architecture.md) explains each part, and
 36. [A second step at sign-in, for whoever wants one](docs/decisions/0036-signing-in-with-two-steps.md)
 37. [A public page shows whether everything runs](docs/decisions/0037-a-page-that-shows-what-runs.md)
 38. [Whole ads stay in the database](docs/decisions/0038-what-leaves-the-database.md)
+39. [Two models at Azure step in, and people say who may read their texts](docs/decisions/0039-two-models-at-azure.md)
 
 </details>
 

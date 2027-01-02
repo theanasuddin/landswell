@@ -133,7 +133,7 @@ export function WritingProblem({
   const free = retryAt ? new Date(retryAt) : null;
   const said = {
     models_busy: `The free models are all busy. ${free && free > new Date() ? `The first one is free again at ${timeLabel(free)}.` : "Try again in a few minutes."}`,
-    models_missing: "There's no model on this server that could write one.",
+    models_missing: "No model may write one. The settings say which ones you allow, under Models.",
     broke_off: brokeOff,
   }[problem];
   return (

@@ -1302,6 +1302,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/models/companies/{company}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Let Company Read
+         * @description Whether the models that a company runs may read anything of theirs.
+         */
+        put: operations["let_company_read_models_companies__company__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/models/offered": {
         parameters: {
             query?: never;
@@ -6516,9 +6536,31 @@ export interface components {
         ModelChoicesOut: {
             /** Work */
             work: components["schemas"]["WorkOut"][];
+            /** Companies */
+            companies: components["schemas"]["ModelCompanyOut"][];
             account: components["schemas"]["ModelAccountOut"] | null;
             /** Connect At */
             connect_at: string | null;
+        };
+        /** ModelCompanyIn */
+        ModelCompanyIn: {
+            /** Allowed */
+            allowed: boolean;
+        };
+        /**
+         * ModelCompanyOut
+         * @description A company that runs shared models, and whether it may read this person's texts.
+         */
+        ModelCompanyOut: {
+            /**
+             * Company
+             * @enum {string}
+             */
+            company: "groq" | "cloudflare" | "azure";
+            /** Models */
+            models: string[];
+            /** Allowed */
+            allowed: boolean;
         };
         /** ModelPickIn */
         ModelPickIn: {
@@ -13287,6 +13329,59 @@ export interface operations {
             };
             /** @description OpenRouter doesn't answer */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    let_company_read_models_companies__company__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company: "groq" | "cloudflare" | "azure";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelCompanyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelChoicesOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

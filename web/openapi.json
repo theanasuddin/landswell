@@ -5997,6 +5997,89 @@
         }
       }
     },
+    "/models/companies/{company}": {
+      "put": {
+        "tags": [
+          "models"
+        ],
+        "summary": "Let Company Read",
+        "description": "Whether the models that a company runs may read anything of theirs.",
+        "operationId": "let_company_read_models_companies__company__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "groq",
+                "cloudflare",
+                "azure"
+              ],
+              "type": "string",
+              "title": "Company"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelCompanyIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelChoicesOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The demo doesn't do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields need fixing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/models/offered": {
       "get": {
         "tags": [
@@ -27582,6 +27665,13 @@
             "type": "array",
             "title": "Work"
           },
+          "companies": {
+            "items": {
+              "$ref": "#/components/schemas/ModelCompanyOut"
+            },
+            "type": "array",
+            "title": "Companies"
+          },
           "account": {
             "anyOf": [
               {
@@ -27607,10 +27697,56 @@
         "type": "object",
         "required": [
           "work",
+          "companies",
           "account",
           "connect_at"
         ],
         "title": "ModelChoicesOut"
+      },
+      "ModelCompanyIn": {
+        "properties": {
+          "allowed": {
+            "type": "boolean",
+            "title": "Allowed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "allowed"
+        ],
+        "title": "ModelCompanyIn"
+      },
+      "ModelCompanyOut": {
+        "properties": {
+          "company": {
+            "type": "string",
+            "enum": [
+              "groq",
+              "cloudflare",
+              "azure"
+            ],
+            "title": "Company"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Models"
+          },
+          "allowed": {
+            "type": "boolean",
+            "title": "Allowed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company",
+          "models",
+          "allowed"
+        ],
+        "title": "ModelCompanyOut",
+        "description": "A company that runs shared models, and whether it may read this person's texts."
       },
       "ModelPickIn": {
         "properties": {

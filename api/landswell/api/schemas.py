@@ -48,6 +48,7 @@ from landswell.letters.plan import Length as LetterLength
 from landswell.letters.store import Decision, Problem
 from landswell.letters.text import LineKind
 from landswell.llm.catalog import Kind as ModelWork
+from landswell.llm.providers import Shared as ModelCompany
 from landswell.llm.trouble import Trouble
 from landswell.matching.evidence import Met
 from landswell.matching.measure import Rating
@@ -399,8 +400,22 @@ class ModelAccountOut(BaseModel):
     said: str | None
 
 
+class ModelCompanyOut(BaseModel):
+    """A company that runs shared models, and whether it may read this person's texts."""
+
+    company: ModelCompany
+    # What people call the models it runs here.
+    models: list[str]
+    allowed: bool
+
+
+class ModelCompanyIn(BaseModel):
+    allowed: bool
+
+
 class ModelChoicesOut(BaseModel):
     work: list[WorkOut]
+    companies: list[ModelCompanyOut]
     account: ModelAccountOut | None
     # OpenRouter's page where they say yes. None when this server has nothing to lock a key with.
     connect_at: str | None

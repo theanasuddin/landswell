@@ -102,6 +102,7 @@ export type Part = Schemas["PartOut"];
 export type ModelUse = Schemas["ModelUseOut"];
 /** Which model someone wants for what, and the account that pays for the ones that aren't free. */
 export type ModelChoices = Schemas["ModelChoicesOut"];
+export type ModelCompany = ModelChoices["companies"][number]["company"];
 export type WorkKind = ModelChoices["work"][number]["kind"];
 /** One of the free models that everyone here shares. */
 export type SharedModel = Schemas["SharedModelOut"];

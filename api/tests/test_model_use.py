@@ -55,7 +55,8 @@ async def test_what_they_did(
 
     assert response.status_code == 200, response.text
     models = {(each.pop("name"), each.pop("provider")): each for each in response.json()["models"]}
-    assert len(models) == len(MODELS)
+    # There's no key for Azure here.
+    assert len(models) == len([each for each in MODELS if each.provider != "azure"])
     assert models["gpt-oss-120b", "Groq"] == {
         "questions": 3,
         "questions_a_day": 100,

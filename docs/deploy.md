@@ -85,7 +85,14 @@ After that, a push to `main` that changes a migration migrates `prod` on its own
    The first three of the last six belong to the models. Without them CVs are read by rules
    only, ads in other languages stay as they are, and scores don't compare the meaning of
    texts. The other three are for emails. Without them nobody gets any, and today's picks are
-   only in the app. For another mail provider add `SMTP_HOST` and `SMTP_PORT` (465 or 587;
+   only in the app.
+
+   `AZURE_API_KEY` and `AZURE_ENDPOINT` are for two more models that step in when Groq is busy, at Microsoft
+   Azure. They cost a little, which a student's credit pays, and the app stops at 20 cents a day. At
+   ai.azure.com, deploy `gpt-oss-120b` and `gpt-4.1-mini` under exactly these names, as Global Standard. The
+   project's home page shows the two values as "API key" and "Azure OpenAI endpoint".
+
+   For another mail provider add `SMTP_HOST` and `SMTP_PORT` (465 or 587;
    Vercel blocks 25). `CORS_ALLOWED_ORIGINS` takes more addresses that may call the API, with
    commas between them. `SEALING_SECRET` locks the keys to people's own OpenRouter accounts. Any
    long random text will do, for example from `openssl rand -base64 32`. Without it the key to Groq

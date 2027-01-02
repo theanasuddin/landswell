@@ -4,6 +4,7 @@ import hashlib
 import hmac
 from functools import lru_cache
 from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -34,6 +35,11 @@ class Settings(BaseSettings):
     cloudflare_api_token: SecretStr | None = None
     cloudflare_account_id: str | None = None
     cloudflare_url: str = "https://api.cloudflare.com/client/v4"
+    # Two more that step in when those are busy, at Microsoft Azure. They cost a little, which a
+    # student's credit there pays. The address is the one of the resource:
+    # https://<resource>.openai.azure.com/openai/v1
+    azure_api_key: SecretStr | None = None
+    azure_endpoint: str | None = None
     # A search on the web when we read up on an employer. It works without a key as well, a few
     # times an hour.
     tavily_api_key: SecretStr | None = None
@@ -93,6 +99,8 @@ class Settings(BaseSettings):
         "groq_api_key",
         "cloudflare_api_token",
         "cloudflare_account_id",
+        "azure_api_key",
+        "azure_endpoint",
         "tavily_api_key",
         "sealing_secret",
         "blob_store_id",
@@ -134,6 +142,15 @@ class Settings(BaseSettings):
         one."""
         secrets = (self.sealing_secret, self.groq_api_key, self.cloudflare_api_token)
         return [secret.get_secret_value() for secret in secrets if secret]
+
+    @field_validator("azure_endpoint")
+    @classmethod
+    def _speaks_openai(cls, value: str | None) -> str | None:
+        """Azure's pages show several addresses of the same resource, with and without a path."""
+        if value is None:
+            return None
+        host = urlsplit(value if "//" in value else f"https://{value}").hostname
+        return f"https://{host}/openai/v1" if host else None
 
     @field_validator("blob_store_id")
     @classmethod

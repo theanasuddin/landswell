@@ -22,6 +22,7 @@ vi.mock("@/lib/api/models", () => ({
     return { data: enabled ? credit.data : undefined };
   },
 }));
+vi.mock("@/components/models/companies", () => ({ Companies: () => null }));
 vi.mock("@/components/models/connect-button", () => ({
   ConnectButton: ({ children = "Connect OpenRouter" }: { children?: string }) => <button>{children}</button>,
 }));

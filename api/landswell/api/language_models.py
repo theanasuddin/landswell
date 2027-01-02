@@ -13,6 +13,8 @@ from landswell.api.schemas import (
     ErrorOut,
     ModelAccountOut,
     ModelChoicesOut,
+    ModelCompanyIn,
+    ModelCompanyOut,
     ModelPickIn,
     ModelsOut,
     ModelUseOut,
@@ -39,9 +41,10 @@ from landswell.llm.catalog import (
     strongest,
 )
 from landswell.llm.own import Chosen
-from landswell.llm.providers import PROVIDER_NAMES
+from landswell.llm.providers import PROVIDER_NAMES, SHARED, Model, Shared, is_configured
+from landswell.llm.router import refused_by
 from landswell.llm.trouble import in_words, trouble_with
-from landswell.llm.use import use_of_models
+from landswell.llm.use import there, use_of_models
 
 router = APIRouter(
     prefix="/models",
@@ -50,29 +53,6 @@ router = APIRouter(
     dependencies=[not_in_the_demo("The demo doesn't ask any models.")],
 )
 _DOWN: Responses = {503: {"model": ErrorOut, "description": "OpenRouter doesn't answer"}}
-
-
-@router.get("")
-async def list_models(user: CurrentUserDep, session: SessionDep) -> ModelsOut:
-    """How much each shared model did in the last 24 hours, for everyone together."""
-    return ModelsOut(
-        models=[
-            ModelUseOut(
-                name=use.model.short_name,
-                provider=PROVIDER_NAMES[use.model.provider],
-                questions=use.questions,
-                questions_a_day=use.model.questions_a_day,
-                tokens=use.tokens,
-                tokens_a_day=use.model.tokens_a_day,
-                seconds=use.seconds,
-                back_at=use.back_at,
-            )
-            for use in await use_of_models(session)
-        ]
-    )
-
-
-# Which one for what
 
 
 def _settings(request: Request) -> Settings:
@@ -87,9 +67,35 @@ SettingsDep = Annotated[Settings, Depends(_settings)]
 CatalogDep = Annotated[Catalog, Depends(_catalog)]
 
 
+@router.get("")
+async def list_models(
+    user: CurrentUserDep, session: SessionDep, settings: SettingsDep
+) -> ModelsOut:
+    """How much each shared model did in the last 24 hours, for everyone together."""
+    return ModelsOut(
+        models=[
+            ModelUseOut(
+                name=use.model.short_name,
+                provider=PROVIDER_NAMES[use.model.provider],
+                questions=use.questions,
+                questions_a_day=use.model.questions_a_day,
+                tokens=use.tokens,
+                tokens_a_day=use.model.tokens_a_day,
+                seconds=use.seconds,
+                back_at=use.back_at,
+            )
+            for use in await use_of_models(session, settings)
+        ]
+    )
+
+
+# Which one for what
+
+
 async def _now(session: SessionDep, settings: Settings, user: CurrentUser) -> ModelChoicesOut:
     chosen = await own.read_chosen(session, user.id)
     account = await own.account_of(session, user.id)
+    refused = await refused_by(session, user.id)
     return ModelChoicesOut(
         work=[
             WorkOut(
@@ -97,10 +103,19 @@ async def _now(session: SessionDep, settings: Settings, user: CurrentUser) -> Mo
                 picked=_picked(chosen.get(kind)),
                 usual=[
                     SharedModelOut(name=model.short_name, title=model.title)
-                    for model in own.usual(kind)
+                    for model in own.usual(settings, kind, refused)
                 ],
             )
             for kind in KINDS
+        ],
+        companies=[
+            ModelCompanyOut(
+                company=each,
+                models=[model.title for model in there(settings) if model.provider == each],
+                allowed=each not in refused,
+            )
+            for each in SHARED
+            if is_configured(settings, each)
         ],
         account=await _account(session, settings, account, chosen) if account else None,
         connect_at=f"{settings.openrouter_site}/auth" if can_seal(settings) else None,
@@ -155,11 +170,13 @@ async def pick_model(
     """It's asked first from now on. The shared ones still answer when it can't."""
     await repositories.get_or_create_profile(session, user.id, user.email)
     with in_plain_words():
-        await own.choose(session, user.id, kind, await _found(kind, body, catalog))
+        refused = await refused_by(session, user.id)
+        shared = own.usual(settings, kind, refused)
+        await own.choose(session, user.id, kind, await _found(body, shared, catalog))
     return await _now(session, settings, user)
 
 
-async def _found(kind: Kind, wanted: ModelPickIn, catalog: Catalog) -> Chosen | None:
+async def _found(wanted: ModelPickIn, shared: list[Model], catalog: Catalog) -> Chosen | None:
     if wanted.name is None:
         return None
     if wanted.own:
@@ -167,10 +184,24 @@ async def _found(kind: Kind, wanted: ModelPickIn, catalog: Catalog) -> Chosen | 
         if listed is None:
             raise own.NoSuchModel
         return Chosen.from_list(listed)
-    for model in own.usual(kind):
+    for model in shared:
         if model.short_name == wanted.name:
             return Chosen(name=model.short_name, title=model.title)
     raise own.NoSuchModel
+
+
+@router.put("/companies/{company}")
+async def let_company_read(
+    company: Shared,
+    body: ModelCompanyIn,
+    user: CurrentUserDep,
+    session: SessionDep,
+    settings: SettingsDep,
+) -> ModelChoicesOut:
+    """Whether the models that a company runs may read anything of theirs."""
+    await repositories.get_or_create_profile(session, user.id, user.email)
+    await own.let_read(session, settings, user.id, company, yes=body.allowed)
+    return await _now(session, settings, user)
 
 
 @router.get("/offered", responses=_DOWN)

@@ -47,7 +47,7 @@ from landswell.agent.instructions import instructions
 from landswell.agent.models import RoutedModel
 from landswell.agent.tools import propose, save_ticked, tools_for
 from landswell.llm.providers import Model
-from landswell.llm.router import NoModelAvailable, ask
+from landswell.llm.router import NobodyMay, NoModelAvailable, ask
 
 log = logging.getLogger(__name__)
 
@@ -78,6 +78,10 @@ _CUT_SHORT: dict[CutShort, str] = {
     "models_missing": "No language model is set up here, so the agent can't work on this.",
     "time": "The agent ran out of time before it was done.",
 }
+_NOBODY_MAY = (
+    "You've ruled out every company that runs a model for the agent. Allow one in the settings, "
+    "under Models."
+)
 
 
 @dataclass(frozen=True)
@@ -193,6 +197,7 @@ async def pursue(
     )
     cut_short: CutShort = "time"
     retry_at: datetime | None = None
+    why: str | None = None
     said: str | None = None
     try:
         async with asyncio.timeout(deadline.at_most):
@@ -240,6 +245,7 @@ async def pursue(
     except NoModelAvailable as exc:
         cut_short = "models_busy" if exc.configured else "models_missing"
         retry_at = exc.retry_at
+        why = _NOBODY_MAY if isinstance(exc, NobodyMay) else None
     except (TimeoutError, MaxTurnsExceeded):
         log.warning("A run ended after %d questions", steps.questions)
     finally:
@@ -247,7 +253,7 @@ async def pursue(
     if said is not None:
         # It had an answer, and was only asked to look closer.
         return await _answer_or_ask(desk, said, goal)
-    answer = await best_so_far(desk, _CUT_SHORT[cut_short])
+    answer = await best_so_far(desk, why or _CUT_SHORT[cut_short])
     return Outcome("done", answer, cut_short=cut_short, retry_at=retry_at)
 
 

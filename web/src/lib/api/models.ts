@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { demoToken } from "@/lib/demo";
 
-import { getApi, type ModelChoices, type WorkKind } from "./client";
+import { getApi, type ModelChoices, type ModelCompany, type WorkKind } from "./client";
 import { call } from "./errors";
 import { allTextsKey, creditKey, modelChoicesKey, offeredModelsKey } from "./keys";
 
@@ -59,6 +59,13 @@ export function usePickModel() {
     }
     return choices!;
   });
+}
+
+/** Whether a company's models may read anything of theirs. */
+export function useLetCompanyRead() {
+  return useChange(({ company, allowed }: { company: ModelCompany; allowed: boolean }) =>
+    call(getApi().PUT("/models/companies/{company}", { params: { path: { company } }, body: { allowed } })),
+  );
 }
 
 /** With what OpenRouter sent back with them. */

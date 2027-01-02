@@ -7,8 +7,11 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from landswell.core.config import Settings
 from landswell.db.models import ModelCall
 from landswell.llm.providers import (
+    AZURE_GPT_41_MINI,
+    AZURE_GPT_OSS_120B,
     CLOUDFLARE_GEMMA,
     CLOUDFLARE_GPT_OSS_120B,
     CLOUDFLARE_QWEN,
@@ -16,6 +19,7 @@ from landswell.llm.providers import (
     GROQ_GPT_OSS_120B,
     GROQ_QWEN,
     Model,
+    can_ask,
 )
 from landswell.llm.router import models_at_rest
 
@@ -28,7 +32,14 @@ MODELS = (
     CLOUDFLARE_GPT_OSS_120B,
     CLOUDFLARE_QWEN,
     CLOUDFLARE_GEMMA,
+    AZURE_GPT_OSS_120B,
+    AZURE_GPT_41_MINI,
 )
+
+
+def there(settings: Settings) -> list[Model]:
+    """Those that this server can ask."""
+    return [model for model in MODELS if can_ask(settings, model)]
 
 
 @dataclass(frozen=True)
@@ -42,7 +53,9 @@ class Use:
     back_at: datetime | None
 
 
-async def use_of_models(session: AsyncSession, now: datetime | None = None) -> list[Use]:
+async def use_of_models(
+    session: AsyncSession, settings: Settings, now: datetime | None = None
+) -> list[Use]:
     now = now or datetime.now(UTC)
     rows = await session.execute(
         select(
@@ -59,7 +72,7 @@ async def use_of_models(session: AsyncSession, now: datetime | None = None) -> l
     said = {(provider, name): numbers for provider, name, *numbers in rows}
     resting = await models_at_rest(session)
     found: list[Use] = []
-    for model in MODELS:
+    for model in there(settings):
         key = (model.provider, model.name)
         questions, tokens, milliseconds = said.get(key, (0, 0, None))
         seconds = None if milliseconds is None else round(milliseconds / 1000, 1)

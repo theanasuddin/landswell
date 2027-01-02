@@ -34,14 +34,17 @@ from landswell.llm.providers import (
     can_ask,
     chat_url,
     key_for,
+    limit_name,
     refusal,
 )
 from landswell.llm.router import (
     ROUTES,
     NoModelAvailable,
+    allowed,
     call_made,
     estimate_tokens,
     models_at_rest,
+    refused_by,
 )
 from landswell.llm.trouble import in_words, trouble_with
 
@@ -102,6 +105,8 @@ class RoutedModel(SdkModel):
         self._models = [
             model for model in models or ROUTES["run_agent"] if can_ask(settings, model)
         ]
+        # The companies that the person has ruled out, once we've looked.
+        self._refused: frozenset[str] | None = None
         self._http = http_client
         self._clients: dict[Provider, AsyncOpenAI] = {}
         # How many tokens a question really had for each that we guessed.
@@ -133,6 +138,10 @@ class RoutedModel(SdkModel):
     ) -> ModelResponse:
         if not self._models:
             raise NoModelAvailable(configured=False)
+        if self._refused is None:
+            async with self._sessions() as session:
+                self._refused = await refused_by(session, self._user_id)
+        self._models = allowed(self._models, self._refused)
         last = await self._before()
         if last:
             before = input if isinstance(input, list) else [{"role": "user", "content": input}]
@@ -264,7 +273,7 @@ class RoutedModel(SdkModel):
         return OpenAIChatCompletionsModel(model.name, client)
 
     def _options(self, model: Model, room: int, last: bool) -> ModelSettings:
-        limit = "max_completion_tokens" if model.provider == "groq" else "max_tokens"
+        limit = limit_name(model.provider)
         return ModelSettings(
             temperature=0 if model.warm else None,
             # The tools stay in the question, so the provider still knows how it begins.
