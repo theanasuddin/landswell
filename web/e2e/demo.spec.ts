@@ -1,4 +1,4 @@
-import { API, expect, fileFrom, leaveDemo, openDemo, test, watchLetter } from "./visitor";
+import { API, expect, fileFrom, leaveDemo, openDemo, takeTour, test, watchLetter } from "./visitor";
 
 test("a visitor tries what the demo has to offer", async ({ page }) => {
   const menu = page.getByRole("navigation", { name: "Main" });
@@ -9,6 +9,8 @@ test("a visitor tries what the demo has to offer", async ({ page }) => {
     await expect(page.getByRole("list", { name: "Right now" })).toContainText(/\d ?open jobs/);
   });
   await openDemo(page);
+
+  await test.step("the tour", () => takeTour(page));
 
   await test.step("why a job got its score", async () => {
     await page.getByRole("link", { name: "See why a job got its score" }).click();
@@ -216,6 +218,7 @@ test.describe("on a phone", () => {
 
   test("every page fits", async ({ page, context, request }) => {
     await openDemo(page);
+    await test.step("the tour", () => takeTour(page));
     const key = (await context.cookies()).find(({ name }) => name === "cp-demo")!.value;
     const read = async (path: string) =>
       (await request.get(API + path, { headers: { Authorization: `Bearer ${key}` } })).json();

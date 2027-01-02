@@ -1,11 +1,12 @@
 "use client";
 
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { ChevronDown, LogOut, MessageSquareText, Settings } from "lucide-react";
+import { ChevronDown, Compass, LogOut, MessageSquareText, Settings } from "lucide-react";
 import Link from "next/link";
 
 import { useInDemo } from "@/components/demo/use-in-demo";
 import { useMessageDialog } from "@/components/messages/message-context";
+import { useTour } from "@/components/tour/tour-context";
 import { Skeleton } from "@/components/ui/skeleton";
 import { menuContentClasses, menuItemClasses } from "@/components/ui/menu";
 import { useMe } from "@/lib/api/queries";
@@ -22,6 +23,7 @@ export function UserMenu({ onNavigate }: { onNavigate?: () => void }) {
   const { data: me, isPending } = useMe();
   const inDemo = useInDemo();
   const { setOpen: setMessageOpen } = useMessageDialog();
+  const tour = useTour();
 
   if (isPending) {
     return (
@@ -60,6 +62,16 @@ export function UserMenu({ onNavigate }: { onNavigate?: () => void }) {
               <Settings className="size-4" aria-hidden="true" />
               Settings
             </Link>
+          </DropdownMenu.Item>
+          <DropdownMenu.Item
+            className={menuItemClasses}
+            onSelect={() => {
+              onNavigate?.();
+              tour.start();
+            }}
+          >
+            <Compass className="size-4" aria-hidden="true" />
+            Show me around
           </DropdownMenu.Item>
           {inDemo ? null : (
             <DropdownMenu.Item

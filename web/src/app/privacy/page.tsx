@@ -14,7 +14,7 @@ const page = publicPage(
 export const metadata: Metadata = { ...page, openGraph: { ...page.openGraph, images: "/opengraph-image.png" } };
 
 const KEPT = [
-  "Your email address, and when you last had the app open, to the hour.",
+  "Your email address, when you last had the app open, to the hour, and whether you've taken the tour.",
   "Where you're signed in: since when, with which browser and from which IP address, until you sign out there. If you've turned on a code from your phone, also the key your phone has, and a fingerprint of your spare code.",
   "Your CV files, the text in them, the profile you made from it, the versions of your CV, and which advice on it you turned down. People you name as references are part of that.",
   "The certificates, letters of reference and other documents you add, with the text in them, who they're from and what you've covered in them.",

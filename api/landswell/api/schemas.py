@@ -474,6 +474,8 @@ class MeOut(BaseModel):
     profile: ProfileOut
     preferences: PreferencesOut
     scoring: ScoringOut
+    # They've taken the tour, or don't want it.
+    toured: bool
 
 
 class EmailSettingsIn(BaseModel):

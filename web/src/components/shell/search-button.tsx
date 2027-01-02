@@ -14,6 +14,7 @@ export function SearchButton() {
   return (
     <button
       type="button"
+      data-tour="search"
       onClick={() => setOpen(true)}
       className="flex w-full items-center gap-2 rounded-lg bg-surface px-3 py-2 text-sm text-fg-muted ring-1 ring-inset ring-line transition-colors hover:text-fg hover:ring-hue"
     >

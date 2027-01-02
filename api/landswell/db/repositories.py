@@ -55,6 +55,17 @@ async def mark_seen(session: AsyncSession, user_id: uuid.UUID) -> None:
     await session.commit()
 
 
+async def mark_toured(session: AsyncSession, user_id: uuid.UUID) -> None:
+    """Nobody offers them the tour again. That's no change to the profile either."""
+    await session.execute(
+        update(Profile)
+        .where(Profile.user_id == user_id, Profile.toured_at.is_(None))
+        .values(toured_at=func.now(), updated_at=Profile.updated_at)
+        .execution_options(synchronize_session=False)
+    )
+    await session.commit()
+
+
 async def get_preferences(session: AsyncSession, user_id: uuid.UUID) -> Preferences:
     return (
         await session.execute(select(Preferences).where(Preferences.user_id == user_id))

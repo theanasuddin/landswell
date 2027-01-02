@@ -27,6 +27,25 @@ export async function openDemo(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { level: 1, name: "Hi, Mira" })).toBeVisible();
 }
 
+/** Takes the tour to its end. At every stop something has the light, and the card doesn't lie on it. */
+export async function takeTour(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Show me around" }).first().click();
+  const card = page.getByRole("dialog");
+  for (let stop = 1; stop <= 6; stop++) {
+    await expect(card.getByText(`${stop} of 6`)).toBeVisible();
+    const apart = async () => {
+      const [light, over] = [await page.getByTestId("light").boundingBox({ timeout: 1_000 }), await card.boundingBox()];
+      if (!light || !over) return false;
+      const beside = light.x + light.width <= over.x || over.x + over.width <= light.x;
+      return beside || light.y + light.height <= over.y || over.y + over.height <= light.y;
+    };
+    await expect.poll(() => apart().catch(() => false), `stop ${stop} of the tour`).toBe(true);
+    await card.getByRole("button", { name: stop < 6 ? "Next" : "Done" }).click();
+  }
+  await expect(card).toBeHidden();
+  await expect(page).toHaveURL(/\/today$/);
+}
+
 /** Watches a letter being written, to the end. False while no model has written one to show.
  * Checks that are new find something in the letter from before now and then. It stays until a
  * model has written the next one, half an hour later or so. */

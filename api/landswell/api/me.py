@@ -68,7 +68,15 @@ async def read_me(user: CurrentUserDep, session: SessionDep) -> MeOut:
         profile=ProfileOut.model_validate(profile),
         preferences=PreferencesOut.model_validate(preferences),
         scoring=_scoring(preferences),
+        toured=profile.toured_at is not None,
     )
+
+
+@router.put("/tour", status_code=204)
+async def end_tour_offers(user: CurrentUserDep, session: SessionDep) -> None:
+    """They've begun the tour or said no to it, so Today doesn't offer it any more."""
+    await repositories.get_or_create_profile(session, user.id, user.email)
+    await repositories.mark_toured(session, user.id)
 
 
 @router.get("/shares")

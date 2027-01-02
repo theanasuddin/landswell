@@ -124,3 +124,28 @@ async def test_a_phone_number(client: httpx.AsyncClient, make_token: TokenFactor
     assert refused.status_code == 422
     assert refused.json()["error"]["fields"][0]["path"] == "phone"
     assert (await save(phone="")).json()["phone"] is None
+
+
+async def test_the_tour_is_offered_until_someone_takes_it_or_says_no(
+    client: httpx.AsyncClient, make_token: TokenFactory
+) -> None:
+    me, someone_else = auth(make_token()), auth(make_token())
+    before = (await client.get("/me", headers=me)).json()
+    assert before["toured"] is False
+
+    for _ in range(2):
+        assert (await client.put("/me/tour", headers=me)).status_code == 204
+
+    after = (await client.get("/me", headers=me)).json()
+    assert after["toured"] is True
+    # A change to the profile would have every job scored again.
+    assert after["profile"] == before["profile"]
+    assert (await client.get("/me", headers=someone_else)).json()["toured"] is False
+
+
+async def test_someone_can_say_no_before_anything_else(
+    client: httpx.AsyncClient, make_token: TokenFactory
+) -> None:
+    me = auth(make_token())
+    assert (await client.put("/me/tour", headers=me)).status_code == 204
+    assert (await client.get("/me", headers=me)).json()["toured"] is True

@@ -11,7 +11,10 @@ const linkClasses = "font-medium text-accent-text underline-offset-4 hover:under
 /** A job's score in a list. */
 export function ScoreMark({ match, className }: { match: Match; className?: string }) {
   return (
-    <p className={cn("shrink-0 text-right leading-none", STRENGTH_TONES[match.strength], className)}>
+    <p
+      data-tour="score"
+      className={cn("shrink-0 text-right leading-none", STRENGTH_TONES[match.strength], className)}
+    >
       <span className="sr-only">Score </span>
       <span className="block text-2xl font-semibold tabular-nums">{match.score}</span>
       <span className="mt-1 block text-xs">

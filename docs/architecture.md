@@ -48,6 +48,11 @@ the same to assistants. The pages behind the sign-in ask not to be listed. The l
 README and the pictures that shared links show. `pnpm brand:screens` takes the README's pictures of the
 app, from the demo.
 
+The tour for the first visit (`components/tour`) goes from page to page with a card and puts a light on
+what the card is about. `stops.ts` has the six stops, each with a path and selectors for what to point at,
+and the robot takes the tour on a desktop and a phone, so a stop that has nothing to show fails there.
+Today offers it until `profiles.toured_at` is set, which both answers do.
+
 Sign-in links land on `/auth/confirm`, which handles both Supabase link styles: a
 `token_hash` (from our email templates, works in any browser) and a `code` (GitHub
 sign-in, same browser only). A link from an email leads on to a page with a button, and only

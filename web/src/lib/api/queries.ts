@@ -76,6 +76,15 @@ export function useMe() {
   });
 }
 
+/** Today offers the tour until this. What the answer is doesn't matter to anything else. */
+export function useEndTourOffers() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => call(getApi().PUT("/me/tour")),
+    onMutate: () => queryClient.setQueryData<Me>(meKey, (me) => (me ? { ...me, toured: true } : me)),
+  });
+}
+
 export function useSavePreferences() {
   const queryClient = useQueryClient();
   return useMutation({

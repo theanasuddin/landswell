@@ -103,6 +103,8 @@ class Profile(Base):
     stories: Mapped[list[dict[str, Any]]] = _json_list()
     # When they last had the app open, give or take an hour.
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When they began the tour of the app, or said they don't need one.
+    toured_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _created_at()
     updated_at: Mapped[datetime] = _updated_at()
 

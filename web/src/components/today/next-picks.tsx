@@ -21,7 +21,7 @@ export function NextPicks() {
   if (!next) return null;
   if (!next.at) {
     return (
-      <p className="flex items-start gap-2.5 text-sm leading-relaxed text-fg-muted" role="status">
+      <p data-tour="next-picks" className="flex items-start gap-2.5 text-sm leading-relaxed text-fg-muted" role="status">
         <LoaderCircle className="mt-0.5 size-4 shrink-0 animate-spin text-accent-text" aria-hidden="true" />
         <span>
           Picking today&apos;s jobs for you. That takes a minute or two, and then they&apos;re here
@@ -31,7 +31,7 @@ export function NextPicks() {
     );
   }
   return (
-    <p className="text-sm leading-relaxed text-fg-muted">
+    <p data-tour="next-picks" className="text-sm leading-relaxed text-fg-muted">
       The next picks come {whenLabel(new Date(next.at))}, here{next.by_email ? " and by email" : ""}.{" "}
       <Link href="/settings#emails" className="font-medium text-accent-text underline-offset-4 hover:underline">
         Change the hour

@@ -7,6 +7,7 @@ import {
   Bot,
   Building2,
   Check,
+  Compass,
   Cpu,
   Eye,
   FileUp,
@@ -34,6 +35,7 @@ import { useInDemo } from "@/components/demo/use-in-demo";
 import { useMessageDialog } from "@/components/messages/message-context";
 import { ThemeIcon } from "@/components/theme/theme-icon";
 import { useThemePreference } from "@/components/theme/use-theme-preference";
+import { useTour } from "@/components/tour/tour-context";
 import { Kbd } from "@/components/ui/kbd";
 import { Problem } from "@/components/ui/problem";
 import { addJobHref, isAddress, siteOf } from "@/lib/adding";
@@ -180,6 +182,7 @@ function Palette({ close }: { close: () => void }) {
   const [theme, setTheme] = useThemePreference();
   const inDemo = useInDemo();
   const { setOpen: setMessageOpen } = useMessageDialog();
+  const tour = useTour();
   const { data: kept } = useSearches();
   const [typed, setTyped] = useState("");
   const words = typed.trim();
@@ -369,6 +372,14 @@ function Palette({ close }: { close: () => void }) {
               Rate 40 jobs
             </Item>
           )}
+          <Item
+            value="Show me around"
+            keywords={["tour", "help", "guide", "intro", "how", "start", "first steps"]}
+            onSelect={() => run(tour.start)}
+          >
+            <Compass aria-hidden="true" />
+            Show me around
+          </Item>
           {inDemo ? null : (
             <Item
               value="Send feedback"

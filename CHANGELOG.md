@@ -118,6 +118,8 @@ New:
 - You can correct a job that you added, or delete it.
 - Everything you have here is copied once a week, encrypted, and kept apart from the database for five weeks. Each
   copy is opened and loaded as a test.
+- A tour of six stops shows you what's where. Today offers it once, and it's in the search and in your menu whenever
+  you want it again.
 - Three pages for anyone who looks for work, with no account. One shows
   [what tech jobs in Finland ask for](https://landswell.vercel.app/skills) right now: skills, Finnish, experience and
   pay, counted from the open jobs every hour. One has the [five CV designs](https://landswell.vercel.app/cv-designs),

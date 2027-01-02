@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { StartHere } from "@/components/demo/start-here";
 import { useInDemo } from "@/components/demo/use-in-demo";
 import { JOB_BACK_KEY } from "@/components/jobs/back-link";
+import { TourOffer } from "@/components/tour/tour-offer";
 import { LoadError } from "@/components/ui/load-error";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -63,7 +64,7 @@ export function TodayView() {
         </div>
       ) : (
         <div className="space-y-8">
-          {inDemo ? <StartHere /> : null}
+          {inDemo ? <StartHere /> : <TourOffer />}
           <AgentNotice />
           <SetupChecklist profile={profile.data} preferences={me.data.preferences} />
           <ComingUp />

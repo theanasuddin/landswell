@@ -7,6 +7,7 @@ import { StartHere } from "./start-here";
 
 let letter: { state: string } | null;
 let interview: { on: string } | null = null;
+vi.mock("@/components/tour/tour-context", () => ({ useTour: () => ({ start: vi.fn() }) }));
 vi.mock("@/lib/api/queries", () => ({
   usePicks: () => ({
     data: { jobs: [{ job: { id: 3, match: { score: 64 } } }, { job: { id: 7, match: { score: 81 } } }] },

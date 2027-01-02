@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CommandPalette } from "./command-palette";
 
 const { push, setOpen } = vi.hoisted(() => ({ push: vi.fn(), setOpen: vi.fn() }));
+vi.mock("@/components/tour/tour-context", () => ({ useTour: () => ({ start: vi.fn() }) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }), usePathname: () => "/today" }));
 vi.mock("./palette-context", () => ({ usePalette: () => ({ open: true, setOpen }) }));
 vi.mock("@/components/messages/message-context", () => ({ useMessageDialog: () => ({ setOpen: vi.fn() }) }));

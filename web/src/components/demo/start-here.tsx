@@ -4,6 +4,8 @@ import { ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
 import { useId, useState } from "react";
 
+import { useTour } from "@/components/tour/tour-context";
+import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { useClientValue } from "@/components/ui/use-client-value";
 import { useApplications } from "@/lib/api/applications";
@@ -20,6 +22,7 @@ type Idea = { key: string; title: string; body: string; href: string };
 /** What a visitor of the demo can do first, so they see what the app is for in a few minutes. */
 export function StartHere() {
   const id = useId();
+  const { start } = useTour();
   const tried = useClientValue(readTried, "").split(" ");
   // Storage tells nobody that it changed.
   const [, look] = useState(0);
@@ -90,6 +93,12 @@ export function StartHere() {
         id={id}
         title="Start here"
         description="Mira builds backends in Tampere and looks for a team that works in English. The open jobs are real. Those she has applied to are made up."
+        action={
+          <Button variant="secondary" size="sm" className="shrink-0" onClick={start}>
+            Show me around
+          </Button>
+        }
+        stacks
       />
       <ol className="-mx-3 -mb-2">
         {ideas.map(({ key, title, body, href }) => {

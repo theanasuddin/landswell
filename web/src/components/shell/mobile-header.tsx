@@ -24,7 +24,13 @@ export function MobileHeader() {
     <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-fill/85 px-4 backdrop-blur lg:hidden">
       <Logo href="/today" />
       <div className="flex items-center gap-1">
-        <button type="button" className={iconButton} onClick={() => setPaletteOpen(true)} aria-label="Search or jump to">
+        <button
+          type="button"
+          data-tour="search"
+          className={iconButton}
+          onClick={() => setPaletteOpen(true)}
+          aria-label="Search or jump to"
+        >
           <Search className="size-5" aria-hidden="true" />
         </button>
         <Dialog.Root open={open} onOpenChange={setOpen}>
