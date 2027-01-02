@@ -10,8 +10,10 @@ from typing import Literal
 from landswell.llm.places import Place
 
 Trouble = Literal[
-    "no_credit", "limit", "disconnected", "nobody", "busy", "flagged", "slow", "failed"
-]
+    "no_credit", "limit", "disconnected", "nobody", "busy", "flagged", "slow", "failed",
+    # On their own computer.
+    "away", "not_running", "shut",
+]  # fmt: skip
 
 # At OpenRouter, which most people come to from our own button.
 _WHY: dict[Trouble, str] = {
@@ -23,6 +25,9 @@ _WHY: dict[Trouble, str] = {
     "flagged": "a safety check at OpenRouter stopped the question",
     "slow": "it took too long",
     "failed": "something went wrong at OpenRouter",
+    "away": "nobody was there",
+    "not_running": "it isn't running",
+    "shut": "it turned us away",
 }
 # Anywhere else.
 _WHY_THERE: dict[Trouble, str] = {
@@ -34,7 +39,13 @@ _WHY_THERE: dict[Trouble, str] = {
     "flagged": "{there} turned the question down",
     "slow": "it took too long",
     "failed": "something went wrong at {there}",
+    "away": "Landswell has to be open on the computer that has it",
+    "not_running": "{there} isn't running",
+    "shut": "{there} doesn't let this page in",
 }
+# What `landswell.llm.elsewhere` writes down when a question doesn't get to their computer.
+NOBODY_CAME, NOT_RUNNING, SHUT = "Nobody came for it", "Nothing answers there", "No way in"
+_HERE: dict[str, Trouble] = {NOBODY_CAME: "away", NOT_RUNNING: "not_running", SHUT: "shut"}
 _CODES: dict[int, Trouble] = {401: "disconnected", 402: "no_credit", 404: "nobody", 429: "busy"}
 # Few use the codes as they're meant. Anthropic says 400 when there's no credit left, and so does
 # Google when the key is wrong.
@@ -54,6 +65,8 @@ _SIGNS: tuple[tuple[re.Pattern[str], Trouble], ...] = (
 def trouble_with(status: str, error: str | None, *, elsewhere: bool = False) -> Trouble:
     """From what the log of model calls says about it."""
     said = error or ""
+    if why := _HERE.get(said):
+        return why
     code = int(match[0]) if (match := re.match(r"\d{3}(?=:)", said)) else 0
     if elsewhere and 400 <= code < 500:
         for sign, trouble in _SIGNS:

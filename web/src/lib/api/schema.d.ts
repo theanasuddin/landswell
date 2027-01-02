@@ -1245,6 +1245,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/models/errands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Look For Errands
+         * @description The questions for programs that this page can reach. Waits for the first one. `working`
+         *     are those that it hasn't got an answer to yet.
+         */
+        get: operations["look_for_errands_models_errands_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/models/errands/{errand_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Bring Answer
+         * @description What the program said, or what kept the page from asking it. Nothing happens when nobody
+         *     waits for it any more.
+         */
+        put: operations["bring_answer_models_errands__errand_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/models": {
         parameters: {
             query?: never;
@@ -5369,6 +5411,48 @@ export interface components {
             /** Made By */
             made_by: string;
         };
+        /** ErrandAnswerIn */
+        ErrandAnswerIn: {
+            /** Status */
+            status?: number | null;
+            /**
+             * Content
+             * @default
+             */
+            content: string;
+            /** Retry After */
+            retry_after?: string | null;
+            /** Hindered */
+            hindered?: ("not_running" | "shut" | "slow" | "too_long") | null;
+        };
+        /**
+         * ErrandOut
+         * @description A question for a program on the person's own computer.
+         */
+        ErrandOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Url */
+            url: string;
+            /** Headers */
+            headers: {
+                [key: string]: string;
+            };
+            /** Body */
+            body: {
+                [key: string]: unknown;
+            } | null;
+            /** Seconds */
+            seconds: number;
+        };
+        /** ErrandsOut */
+        ErrandsOut: {
+            /** Errands */
+            errands: components["schemas"]["ErrandOut"][];
+        };
         /** ErrorBody */
         ErrorBody: {
             /** Code */
@@ -6634,7 +6718,7 @@ export interface components {
             /** Page */
             page: string;
             /** Trouble */
-            trouble: ("no_credit" | "limit" | "disconnected" | "nobody" | "busy" | "flagged" | "slow" | "failed") | null;
+            trouble: ("no_credit" | "limit" | "disconnected" | "nobody" | "busy" | "flagged" | "slow" | "failed" | "away" | "not_running" | "shut") | null;
             /** Said */
             said: string | null;
         };
@@ -6712,7 +6796,7 @@ export interface components {
              */
             connected_at: string;
             /** Trouble */
-            trouble: ("no_credit" | "limit" | "disconnected" | "nobody" | "busy" | "flagged" | "slow" | "failed") | null;
+            trouble: ("no_credit" | "limit" | "disconnected" | "nobody" | "busy" | "flagged" | "slow" | "failed" | "away" | "not_running" | "shut") | null;
             /** Said */
             said: string | null;
         };
@@ -6751,6 +6835,10 @@ export interface components {
             keys_at: string;
             /** Needs */
             needs: ("resource" | "region" | "address") | null;
+            /** Here */
+            here: boolean;
+            /** Address */
+            address: string;
         };
         /** ModelProvidersOut */
         ModelProvidersOut: {
@@ -13333,6 +13421,108 @@ export interface operations {
             };
             /** @description There's no such thing */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    look_for_errands_models_errands_get: {
+        parameters: {
+            query: {
+                at: string[];
+                working?: string[];
+                wait?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrandsOut"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Some fields need fixing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    bring_answer_models_errands__errand_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                errand_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ErrandAnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description The demo doesn't do this */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

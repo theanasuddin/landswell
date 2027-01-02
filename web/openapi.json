@@ -5770,6 +5770,177 @@
         }
       }
     },
+    "/models/errands": {
+      "get": {
+        "tags": [
+          "models"
+        ],
+        "summary": "Look For Errands",
+        "description": "The questions for programs that this page can reach. Waits for the first one. `working`\nare those that it hasn't got an answer to yet.",
+        "operationId": "look_for_errands_models_errands_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "at",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 10,
+              "title": "At"
+            }
+          },
+          {
+            "name": "working",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "maxItems": 20,
+              "default": [],
+              "title": "Working"
+            }
+          },
+          {
+            "name": "wait",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 10.0,
+              "minimum": 0,
+              "default": 10.0,
+              "title": "Wait"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrandsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The demo doesn't do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields need fixing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/models/errands/{errand_id}": {
+      "put": {
+        "tags": [
+          "models"
+        ],
+        "summary": "Bring Answer",
+        "description": "What the program said, or what kept the page from asking it. Nothing happens when nobody\nwaits for it any more.",
+        "operationId": "bring_answer_models_errands__errand_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "errand_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Errand Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrandAnswerIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in, or the session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The demo doesn't do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields need fixing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/models": {
       "get": {
         "tags": [
@@ -23630,6 +23801,122 @@
         "title": "EnglishVersionOut",
         "description": "Written by a model, for ads in other languages."
       },
+      "ErrandAnswerIn": {
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 599.0,
+                "minimum": 100.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 4000000,
+            "title": "Content",
+            "default": ""
+          },
+          "retry_after": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retry After"
+          },
+          "hindered": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "not_running",
+                  "shut",
+                  "slow",
+                  "too_long"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hindered"
+          }
+        },
+        "type": "object",
+        "title": "ErrandAnswerIn"
+      },
+      "ErrandOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Headers"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "url",
+          "headers",
+          "body",
+          "seconds"
+        ],
+        "title": "ErrandOut",
+        "description": "A question for a program on the person's own computer."
+      },
+      "ErrandsOut": {
+        "properties": {
+          "errands": {
+            "items": {
+              "$ref": "#/components/schemas/ErrandOut"
+            },
+            "type": "array",
+            "title": "Errands"
+          }
+        },
+        "type": "object",
+        "required": [
+          "errands"
+        ],
+        "title": "ErrandsOut"
+      },
       "ErrorBody": {
         "properties": {
           "code": {
@@ -28083,7 +28370,10 @@
                   "busy",
                   "flagged",
                   "slow",
-                  "failed"
+                  "failed",
+                  "away",
+                  "not_running",
+                  "shut"
                 ]
               },
               {
@@ -28339,7 +28629,10 @@
                   "busy",
                   "flagged",
                   "slow",
-                  "failed"
+                  "failed",
+                  "away",
+                  "not_running",
+                  "shut"
                 ]
               },
               {
@@ -28462,6 +28755,14 @@
               }
             ],
             "title": "Needs"
+          },
+          "here": {
+            "type": "boolean",
+            "title": "Here"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
           }
         },
         "type": "object",
@@ -28470,7 +28771,9 @@
           "name",
           "home",
           "keys_at",
-          "needs"
+          "needs",
+          "here",
+          "address"
         ],
         "title": "ModelProviderOut",
         "description": "Somewhere people can have an account for models."

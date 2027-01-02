@@ -81,6 +81,11 @@ class Model:
         return self.key is not None or self.at is not None
 
     @property
+    def is_slow(self) -> bool:
+        """On someone's own computer a letter can take a few minutes."""
+        return self.at is not None and self.at.is_here
+
+    @property
     def in_log(self) -> str:
         """Who runs it, as the log of model calls has it."""
         return self.at.in_log if self.at else self.provider

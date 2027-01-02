@@ -246,9 +246,9 @@ function List({
                 of knowledge, science and code. They don&apos;t say how well it writes.
               </p>
               <p>
-                Do you have a key from OpenAI, Anthropic, Google, Microsoft or anyone else?{" "}
+                Do you have a key from OpenAI, Anthropic, Google or anyone else, or models on this computer?{" "}
                 <button type="button" onClick={onAdd} className={linkClasses}>
-                  Add it
+                  Add yours
                 </button>
               </p>
               {offer && !offer.strict ? (
@@ -362,8 +362,10 @@ export function ModelPicker({
   return (
     <Dialog.Root open={open} onOpenChange={change}>
       <DialogPanel
-        title={adding ? "Add a key" : WORK[kind].title}
-        description={adding ? "Whose models do you have an account for?" : aboutKeeping(choices, offered.data)}
+        title={adding ? "Add models of your own" : WORK[kind].title}
+        description={
+          adding ? "Run them on this computer, or use an account you have somewhere." : aboutKeeping(choices, offered.data)
+        }
         first={mouse ? box : undefined}
         className="flex max-w-xl! flex-col overflow-hidden!"
       >

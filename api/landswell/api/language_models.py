@@ -134,7 +134,7 @@ async def now_for(session: SessionDep, settings: Settings, user: CurrentUser) ->
         account=_account(settings, account, chosen, last.get("openrouter")) if account else None,
         connect_at=f"{settings.openrouter_site}/auth" if can_seal(settings) else None,
         connections=[
-            _connection(settings, row, chosen, last)
+            _connection(session, settings, row, chosen, last)
             for row in await connections.connections_of(session, user.id)
         ],
     )
@@ -147,6 +147,7 @@ def _picked(chosen: Chosen | None) -> PickedModelOut | None:
 
 
 def _connection(
+    session: SessionDep,
     settings: Settings,
     row: ModelConnection,
     chosen: dict[Kind, Chosen],
@@ -161,7 +162,7 @@ def _connection(
             "said": None,
         }
     )
-    place = connections.place_of(settings, row)
+    place = connections.place_of(session, settings, row)
     if place is None:
         out.trouble = "disconnected"
         out.said = "We've lost the key to this account. Paste it again."
@@ -349,8 +350,7 @@ async def connect_place(
     await repositories.get_or_create_profile(session, user.id, user.email)
     await session.commit()
     model_places.count_one(user.id)
-    place, row = await model_places.reach(body, uuid.uuid4())
-    row.user_id = user.id
+    place, row = await model_places.reach(session, settings, user.id, body)
     row.sealed_key = connections.lock(settings, place.key, user.id)
     with in_plain_words():
         await connections.add(session, row)
@@ -369,7 +369,7 @@ async def change_key(
     row = await _theirs(session, user, connection_id)
     await session.commit()
     model_places.count_one(user.id)
-    await model_places.try_key(row, body.key)
+    await model_places.try_key(session, settings, row, body.key)
     row.sealed_key = connections.lock(settings, model_places.read_key(body.key), user.id)
     row.connected_at = datetime.now(UTC)
     await session.commit()
@@ -400,7 +400,7 @@ async def list_connected(
     await session.commit()
     model_places.count_one(user.id)
     with in_plain_words():
-        found, strongest_there = await model_places.models_there(settings, row, catalog)
+        found, strongest_there = await model_places.models_there(session, settings, row, catalog)
     return ConnectedModelsOut(
         models=[
             ConnectedModelOut(name=each.name, title=each.title, strength=strength)

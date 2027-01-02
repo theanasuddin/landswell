@@ -1077,6 +1077,7 @@ one of 24 companies or at any other address (`model_connections`):
 | `llm/connections.py` | someone's keys and addresses |
 | `llm/formats.py` | the three formats a model can speak, and what to change after a refusal |
 | `llm/elsewhere.py` | asks a model at such a place, and finds out how it wants to be asked |
+| `llm/errands.py` | questions to a model on someone's own computer, which the open page carries there |
 | `agent/places.py` | the same for the agent, with its tools |
 | `llm/trouble.py` | why someone's own model had no answer, in words for them |
 | `core/sealing.py` | locks a key before it's stored |
@@ -1086,11 +1087,12 @@ refusal says what it doesn't put up with, so `formats.Learner` changes that and 
 is saved with the pick as its `manners`. A model that changes its mind later is learned anew while it works.
 
 In `web/`, `lib/models.ts` leads people to OpenRouter and takes them in again at `/settings/openrouter`,
-and `components/models` has the list, the buttons and the form for a key.
+and `components/models` has the list, the buttons and the form for a key. `lib/local-models.ts` finds
+programs on the computer that someone sits at, and `LocalModels` in the app's frame takes questions there.
 
 Decision 3 explains the choice of models, decision 4 what they do for the scores, decision 6 who writes
 letters and who corrects them, decision 16 what happens with pictures, decision 20 how people pick
-their own, and decision 40 how they bring a key.
+their own, decision 40 how they bring a key, and decision 41 how a model on their own computer is asked.
 
 ## Limits
 

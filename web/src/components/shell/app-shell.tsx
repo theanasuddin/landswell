@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 
 import { DemoBar } from "@/components/demo/demo-bar";
+import { LocalModels } from "@/components/models/local-models";
 import { MessageProvider } from "@/components/messages/message-context";
 import { MessageDialog } from "@/components/messages/message-dialog";
 import { TourProvider } from "@/components/tour/tour-context";
@@ -39,6 +40,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <CommandPalette />
             <MessageDialog />
             <ShareWorker />
+            <LocalModels />
           </TourProvider>
         </MessageProvider>
       </PaletteProvider>

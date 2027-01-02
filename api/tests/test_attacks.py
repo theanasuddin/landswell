@@ -75,8 +75,10 @@ async def test_nobody_reaches_what_someone_else_has(
                 method, filled(path, theirs), headers=stranger, **body_of(about)
             )
             answers[method, path] = response.status_code
-    # Taking something off one's own list is fine whether or not it was on it.
+    # Taking something off one's own list is fine whether or not it was on it, and so is answering a
+    # question that nobody asked.
     harmless = {
+        ("PUT", "/models/errands/{errand_id}"),
         ("DELETE", "/jobs/{job_id}/feedback"),
         ("DELETE", "/jobs/{job_id}/saved"),
         ("DELETE", "/agent/chats/{chat_id}"),

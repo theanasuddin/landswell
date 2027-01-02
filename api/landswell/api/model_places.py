@@ -16,9 +16,20 @@ from landswell.db.models import ModelConnection
 from landswell.llm import connections, elsewhere
 from landswell.llm.catalog import Catalog, Kind, short_name
 from landswell.llm.elsewhere import CannotDo, Found
+from landswell.llm.errands import Errands
 from landswell.llm.formats import Speaks
 from landswell.llm.own import Chosen, NoSuchModel, NotConnected, read_chosen
-from landswell.llm.places import BY_ID, CUSTOM, NotAnAddress, Place, address_at, read_address
+from landswell.llm.places import (
+    BY_ID,
+    CUSTOM,
+    NotAnAddress,
+    Place,
+    Provider,
+    address_at,
+    is_here,
+    read_address,
+    read_address_here,
+)
 from landswell.llm.providers import ModelError
 from landswell.llm.trouble import in_words, trouble_with
 
@@ -41,12 +52,17 @@ def read_key(said: SecretStr | None) -> SecretStr | None:
     return SecretStr(key) if key else None
 
 
-async def reach(body: ModelConnectionIn, new_id: uuid.UUID) -> tuple[Place, ModelConnection]:
+async def reach(
+    session: AsyncSession, settings: Settings, user_id: uuid.UUID, body: ModelConnectionIn
+) -> tuple[Place, ModelConnection]:
     """Where their models are, once we've been there. Raises ApiError."""
-    key = read_key(body.key)
+    key, new_id = read_key(body.key), uuid.uuid4()
     if body.provider == CUSTOM:
         places = _own_server(body, key, new_id)
-    elif provider := BY_ID.get(body.provider):
+    elif (provider := BY_ID.get(body.provider)) and provider.here:
+        errands = Errands.by(session, settings, user_id)
+        places = _on_their_computer(body, provider, key, new_id, errands)
+    elif provider:
         if key is None:
             raise ApiError(422, "no_key", "Paste a key.", field="key")
         try:
@@ -58,7 +74,7 @@ async def reach(body: ModelConnectionIn, new_id: uuid.UUID) -> tuple[Place, Mode
         raise ApiError(422, "no_such_provider", "We don't know this one.", field="provider")
     place = await _first_there(places)
     row = ModelConnection(
-        id=new_id, provider=body.provider, name=place.name, speaks=place.speaks,
+        id=new_id, user_id=user_id, provider=body.provider, name=place.name, speaks=place.speaks,
         address=place.address, header=place.header,
     )  # fmt: skip
     return place, row
@@ -78,6 +94,22 @@ def _own_server(body: ModelConnectionIn, key: SecretStr | None, new_id: uuid.UUI
     return [Place(new_id, name, at, speaks, key, header) for at in address.at]
 
 
+def _on_their_computer(
+    body: ModelConnectionIn,
+    provider: Provider,
+    key: SecretStr | None,
+    new_id: uuid.UUID,
+    errands: Errands,
+) -> list[Place]:
+    try:
+        address = read_address_here(body.place or provider.address)
+    except NotAnAddress as exc:
+        raise ApiError(422, "not_an_address", str(exc), field="place") from exc
+    name = " ".join((body.name or "").split())
+    name = name or (provider.name if provider.keys_at else "Your computer")
+    return [Place(new_id, name, at, "chat", key, errands=errands) for at in address.at]
+
+
 async def _first_there(places: list[Place]) -> Place:
     """The first of a few addresses that has something to say about models."""
     for place in places:
@@ -90,6 +122,9 @@ async def _first_there(places: list[Place]) -> Place:
             if why == "disconnected":
                 said = f"{place.name} doesn't accept this key."
                 raise ApiError(422, "key_refused", said, field="key") from exc
+            if why in ("away", "not_running", "shut"):
+                said = in_words(place.name, why, place)
+                raise ApiError(422, "cannot_reach", said, field="place") from exc
             if exc.status in ("timeout", "unavailable"):
                 said = f"{place.name} didn't answer. Check the address, or try again later."
                 raise ApiError(422, "cannot_reach", said, field="place") from exc
@@ -100,18 +135,22 @@ async def _first_there(places: list[Place]) -> Place:
     return places[0]
 
 
-async def try_key(row: ModelConnection, key: SecretStr) -> None:
+async def try_key(
+    session: AsyncSession, settings: Settings, row: ModelConnection, key: SecretStr
+) -> None:
     """Raises ApiError when the place doesn't accept it."""
     speaks: Speaks = row.speaks  # type: ignore[assignment]
-    await _first_there([Place(row.id, row.name, row.address, speaks, read_key(key), row.header)])
+    errands = Errands.by(session, settings, row.user_id) if is_here(row.address) else None
+    place = Place(row.id, row.name, row.address, speaks, read_key(key), row.header, errands)
+    await _first_there([place])
 
 
 async def models_there(
-    settings: Settings, row: ModelConnection | None, catalog: Catalog
+    session: AsyncSession, settings: Settings, row: ModelConnection | None, catalog: Catalog
 ) -> tuple[list[tuple[Found, int | None]], str | None]:
     """What a connection has, each with its strength if anyone has measured it, and the name of
     the strongest."""
-    place = _open(settings, row)
+    place = _open(session, settings, row)
     provider = BY_ID.get(row.provider) if row else None
     if provider and not provider.lists:
         return [], None
@@ -149,7 +188,7 @@ async def found_there(
     if not name:
         raise NoSuchModel
     row = await connections.find(session, user_id, wanted.at)
-    place = _open(settings, row)
+    place = _open(session, settings, row)
     chosen = await read_chosen(session, user_id)
     await session.commit()
     for work, each in chosen.items():
@@ -170,8 +209,8 @@ async def found_there(
     return Chosen(name=name, title=title, own=True, at=place.id, manners=manners)
 
 
-def _open(settings: Settings, row: ModelConnection | None) -> Place:
-    place = connections.place_of(settings, row) if row else None
+def _open(session: AsyncSession, settings: Settings, row: ModelConnection | None) -> Place:
+    place = connections.place_of(session, settings, row) if row else None
     if place is None:
         raise NotConnected
     return place

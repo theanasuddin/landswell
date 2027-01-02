@@ -43,7 +43,7 @@ from landswell.letters.sources import BothSides, read_both_sides
 from landswell.letters.store import QUIET, EmptyProfile, Problem, StillWriting
 from landswell.llm.fair import take_one
 from landswell.llm.own import routes_for
-from landswell.llm.router import NoModelAvailable
+from landswell.llm.router import NoModelAvailable, time_for
 from landswell.profile.store import ProfileParts, read_parts
 from landswell.reading.spelling import is_english
 
@@ -283,7 +283,7 @@ def write(
     settings: Settings,
     application_id: uuid.UUID,
     *,
-    seconds: float = MAX_SECONDS,
+    seconds: float | None = None,
 ) -> Live:
     """Has a model look for changes, in about so many seconds at most."""
 
@@ -297,7 +297,7 @@ def write(
         routes = await routes_for(session, settings, user_id, "cv")
         return Tailor(
             session, settings, sides, settled=settled, user_id=user_id, tell=tell, routes=routes,
-            seconds=seconds,
+            seconds=seconds or time_for(routes["suggest_cv"], MAX_SECONDS),
         )  # fmt: skip
 
     return read_by(a_model, sessions, application_id)

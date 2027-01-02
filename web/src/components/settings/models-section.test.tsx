@@ -86,7 +86,7 @@ describe("The models in the settings", () => {
 describe("Someone's own account", () => {
   it("is offered while there's none", () => {
     render(<ModelsSection inDemo={false} />);
-    expect(screen.getByRole("heading", { name: "Accounts of your own" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Models of your own" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Connect OpenRouter" })).toBeTruthy();
   });
 

@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Command } from "cmdk";
-import { ChevronRight, LoaderCircle, Search, Server } from "lucide-react";
+import { ChevronRight, Laptop, LoaderCircle, Search, Server } from "lucide-react";
 import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 
@@ -16,7 +16,8 @@ import type { ModelConnection, ModelProvider } from "@/lib/api/client";
 import { useConnectPlace, usePlaces } from "@/lib/api/models";
 import { fits, FORMATS, placeSchema, PLACE_FIELDS, type PlaceValues } from "@/lib/models";
 
-import { itemClasses } from "./model-row";
+import { ConnectProgram } from "./connect-program";
+import { groupClasses, itemClasses } from "./model-row";
 
 const linkClasses = "font-medium text-accent-text underline-offset-4 hover:underline";
 const takeFocus = (element: HTMLElement | null) => element?.focus();
@@ -24,11 +25,24 @@ const takeFocus = (element: HTMLElement | null) => element?.focus();
 /** A server that isn't on the list. */
 const CUSTOM = "custom";
 
-/** Connecting an account: where it is, and then its key. */
-export function ConnectPlace({ onDone, onBack }: { onDone: (connection: ModelConnection) => void; onBack?: () => void }) {
+/** Connecting a program on this computer or an account anywhere: which one, and then its address or
+ * its key. */
+export function ConnectPlace({
+  onDone,
+  onBack,
+}: {
+  onDone: (connection: ModelConnection) => void;
+  onBack?: () => void;
+}) {
   const places = usePlaces();
   const [picked, setPicked] = useState<ModelProvider | typeof CUSTOM | null>(null);
-  if (picked) return <PlaceForm provider={picked === CUSTOM ? null : picked} onDone={onDone} onBack={() => setPicked(null)} />;
+  const programs = places.data?.providers.filter(({ here }) => here) ?? [];
+  const companies = places.data?.providers.filter(({ here }) => !here) ?? [];
+  if (picked && picked !== CUSTOM && picked.here) {
+    return <ConnectProgram provider={picked} onDone={onDone} onBack={() => setPicked(null)} />;
+  }
+  if (picked)
+    return <PlaceForm provider={picked === CUSTOM ? null : picked} onDone={onDone} onBack={() => setPicked(null)} />;
   return (
     <Command
       label="Companies"
@@ -41,11 +55,14 @@ export function ConnectPlace({ onDone, onBack }: { onDone: (connection: ModelCon
         <Command.Input
           ref={takeFocus}
           maxLength={80}
-          placeholder="Find a company"
+          placeholder="Find a company or a program"
           className="h-12 w-full bg-transparent text-sm text-fg outline-none placeholder:text-fg-muted"
         />
       </div>
-      <Command.List label="Companies" className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 [scrollbar-width:thin]">
+      <Command.List
+        label="Companies"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 [scrollbar-width:thin]"
+      >
         {places.data ? null : places.error ? (
           <div className="px-3 py-4">
             <Problem error={places.error} />
@@ -57,19 +74,41 @@ export function ConnectPlace({ onDone, onBack }: { onDone: (connection: ModelCon
             <Skeleton className="h-9 rounded-lg" />
           </div>
         )}
-        {places.data?.providers.map((provider) => (
-          <Command.Item
-            key={provider.id}
-            value={provider.id}
-            keywords={[provider.name, provider.home, provider.id]}
-            onSelect={() => setPicked(provider)}
-            className={`${itemClasses} items-center!`}
-          >
-            <span className="min-w-0 flex-1 font-medium text-fg">{provider.name}</span>{" "}
-            <span className="text-xs text-fg-muted">{provider.home}</span>
-            <ChevronRight className="size-4 shrink-0 text-fg-muted" aria-hidden="true" />
-          </Command.Item>
-        ))}
+        {programs.length ? (
+          <Command.Group heading="On this computer" className={groupClasses}>
+            {programs.map((provider) => (
+              <Command.Item
+                key={provider.id}
+                value={provider.id}
+                keywords={[provider.name, "this computer", "local", "laptop", "llama.cpp", "vllm", "jan", "localhost"]}
+                onSelect={() => setPicked(provider)}
+                className={`${itemClasses} items-center!`}
+              >
+                <Laptop className="size-4 shrink-0 text-fg-muted" aria-hidden="true" />
+                <span className="min-w-0 flex-1 font-medium text-fg">{provider.name}</span>{" "}
+                <span className="text-xs text-fg-muted">{provider.id === "here" ? "llama.cpp, Jan, vLLM" : null}</span>
+                <ChevronRight className="size-4 shrink-0 text-fg-muted" aria-hidden="true" />
+              </Command.Item>
+            ))}
+          </Command.Group>
+        ) : null}
+        {companies.length ? (
+          <Command.Group heading="With a key" className={groupClasses}>
+            {companies.map((provider) => (
+              <Command.Item
+                key={provider.id}
+                value={provider.id}
+                keywords={[provider.name, provider.home, provider.id]}
+                onSelect={() => setPicked(provider)}
+                className={`${itemClasses} items-center!`}
+              >
+                <span className="min-w-0 flex-1 font-medium text-fg">{provider.name}</span>{" "}
+                <span className="text-xs text-fg-muted">{provider.home}</span>
+                <ChevronRight className="size-4 shrink-0 text-fg-muted" aria-hidden="true" />
+              </Command.Item>
+            ))}
+          </Command.Group>
+        ) : null}
         <Command.Item
           value={CUSTOM}
           keywords={["another", "other", "custom", "server", "address", "vllm", "litellm", "url", "compatible"]}
@@ -105,7 +144,11 @@ const WHERE = {
     hint: "In Foundry, under Overview. Any address of the resource will do.",
     placeholder: "https://your-resource.openai.azure.com",
   },
-  region: { label: "Region", hint: "The one your key was made in.", placeholder: "eu-north-1" },
+  region: {
+    label: "Region",
+    hint: "The one your key was made in.",
+    placeholder: "eu-north-1",
+  },
   address: {
     label: "Address",
     hint: "The one its documentation gives for OpenAI's or Anthropic's format.",
@@ -140,7 +183,10 @@ function PlaceForm({
   async function submit(values: PlaceValues) {
     setFormError(null);
     try {
-      const choices = await connect.mutateAsync({ provider: provider?.id ?? CUSTOM, ...values });
+      const choices = await connect.mutateAsync({
+        provider: provider?.id ?? CUSTOM,
+        ...values,
+      });
       // The newest comes last.
       onDone(choices.connections.at(-1)!);
     } catch (error) {
@@ -153,7 +199,11 @@ function PlaceForm({
     const fieldId = `${id}-${name}`;
     return {
       around: { id: fieldId, hint, error },
-      control: { id: fieldId, ...register(name), ...describedBy(fieldId, { hint, error }) },
+      control: {
+        id: fieldId,
+        ...register(name),
+        ...describedBy(fieldId, { hint, error }),
+      },
     };
   }
   const place = field("place", where?.hint);

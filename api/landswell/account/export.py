@@ -33,7 +33,8 @@ INSIDE = {
 }
 
 # Nothing to do with a person who has an account.
-NOT_THEIRS = {"demo_visitors"}
+# Questions on their way to a model are locked, and gone a minute later.
+NOT_THEIRS = {"demo_visitors", "model_errands"}
 
 # Our own bookkeeping, which says nothing about them or works like a key.
 LEFT_OUT = {

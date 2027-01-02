@@ -345,7 +345,7 @@ function Palette({ close }: { close: () => void }) {
           {inDemo ? null : (
             <Item
               value="Choose your models"
-              keywords={["ai", "language model", "openrouter", "claude", "gpt", "stronger", "automatic", "qwen", "openai", "anthropic", "gemini", "mistral", "azure", "key", "byok", "api key"]}
+              keywords={["ai", "language model", "openrouter", "claude", "gpt", "stronger", "automatic", "qwen", "openai", "anthropic", "gemini", "mistral", "azure", "key", "byok", "api key", "ollama", "lm studio", "local", "own computer"]}
               onSelect={() => run(() => router.push("/settings#models"))}
             >
               <Cpu aria-hidden="true" />

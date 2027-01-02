@@ -248,6 +248,29 @@ class ModelConnection(Base):
     connected_at: Mapped[datetime] = _created_at()
 
 
+class ModelErrand(Base):
+    """A question to a model on someone's own computer, while it waits for the page there to carry
+    it over, and then the answer until we've read it."""
+
+    __tablename__ = "model_errands"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey(f"{SCHEMA}.profiles.user_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    # Which program on that computer: "http://localhost:11434".
+    origin: Mapped[str] = mapped_column(Text, nullable=False)
+    sealed_question: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    sealed_answer: Mapped[bytes | None] = mapped_column(LargeBinary)
+    # When we last gave it to a page, and when that page last said that it has it.
+    taken_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class SecondStep(Base):
     """What goes with a second step at sign-in. Supabase keeps the phone itself."""
 

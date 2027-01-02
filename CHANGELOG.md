@@ -130,6 +130,8 @@ New:
 - Bring your own key. OpenAI, Anthropic, Google, Microsoft, Mistral and 19 others are in the list, and any other
   address works when it speaks one of their formats, such as your university's. Pick a model there and say what it
   should do: letters, your CV, interviews, the agent, or all four.
+- Use a model on your own computer, with Ollama, LM Studio or a program like them. The page you have open asks it,
+  so there's nothing to install. Landswell tells you what to switch on when the program doesn't let it in.
 
 Better:
 

@@ -9,8 +9,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from landswell.core.config import Settings
 from landswell.core.sealing import CannotOpen, seal, unseal
 from landswell.db.models import ModelConnection
+from landswell.llm.errands import Errands
 from landswell.llm.formats import Speaks
-from landswell.llm.places import Place
+from landswell.llm.places import Place, is_here
 
 MOST = 10
 
@@ -49,7 +50,7 @@ def lock(settings: Settings, key: SecretStr | None, user_id: uuid.UUID) -> bytes
     return seal(settings, key.get_secret_value(), user_id) if key else None
 
 
-def place_of(settings: Settings, row: ModelConnection) -> Place | None:
+def place_of(session: AsyncSession, settings: Settings, row: ModelConnection) -> Place | None:
     """Where to ask. None when the key was locked with a secret that the server no longer has."""
     key: SecretStr | None = None
     if row.sealed_key is not None:
@@ -58,4 +59,5 @@ def place_of(settings: Settings, row: ModelConnection) -> Place | None:
         except CannotOpen:
             return None
     speaks: Speaks = row.speaks  # type: ignore[assignment]
-    return Place(row.id, row.name, row.address, speaks, key, row.header)
+    errands = Errands.by(session, settings, row.user_id) if is_here(row.address) else None
+    return Place(row.id, row.name, row.address, speaks, key, row.header, errands)

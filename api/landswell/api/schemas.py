@@ -49,6 +49,7 @@ from landswell.letters.plan import Length as LetterLength
 from landswell.letters.store import Decision, Problem
 from landswell.letters.text import LineKind
 from landswell.llm.catalog import Kind as ModelWork
+from landswell.llm.errands import Hindrance
 from landswell.llm.formats import Speaks
 from landswell.llm.places import Needs
 from landswell.llm.providers import Shared as ModelCompany
@@ -418,10 +419,40 @@ class ModelProviderOut(BaseModel):
     keys_at: str
     # What else it takes: the address of their own resource, or a region.
     needs: Needs | None
+    # A program on their own computer, which the page has to reach by itself.
+    here: bool
+    # Where it usually is.
+    address: str
 
 
 class ModelProvidersOut(BaseModel):
     providers: list[ModelProviderOut]
+
+
+class ErrandOut(BaseModel):
+    """A question for a program on the person's own computer."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    url: str
+    headers: dict[str, str]
+    # Nothing for a look at which models there are.
+    body: dict[str, Any] | None
+    # How long it's worth waiting for the answer.
+    seconds: float
+
+
+class ErrandsOut(BaseModel):
+    errands: list[ErrandOut]
+
+
+class ErrandAnswerIn(BaseModel):
+    status: int | None = Field(default=None, ge=100, le=599)
+    content: str = Field(default="", max_length=4_000_000)
+    retry_after: str | None = Field(default=None, max_length=60)
+    # Instead of an answer, why there's none.
+    hindered: Hindrance | None = None
 
 
 class ModelConnectionOut(BaseModel):

@@ -105,7 +105,7 @@ class Chosen(BaseModel):
     def as_model_at(self, place: Place) -> Model:
         return Model(
             "own", self.name, title=self.title, thinks=ROOM_TO_THINK, at=place,
-            manners=self.manners,
+            manners=self.manners, request_limit=self.manners.context,
         )  # fmt: skip
 
 
@@ -314,7 +314,7 @@ async def _theirs(
     """None without a key that opens."""
     if chosen.at:
         row = await connections.find(session, user_id, chosen.at)
-        place = connections.place_of(settings, row) if row else None
+        place = connections.place_of(session, settings, row) if row else None
         return chosen.as_model_at(place) if place else None
     account = await account_of(session, user_id)
     key = key_of(settings, account) if account else None

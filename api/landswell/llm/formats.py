@@ -46,6 +46,8 @@ class Manners(BaseModel):
     without: tuple[Extra, ...] = ()
     # The longest answer it can be asked for.
     most: int | None = None
+    # How much it reads and writes at once, in tokens, where the person decides that.
+    context: int | None = None
 
     def less(self, extra: Extra) -> "Manners":
         return self.model_copy(update={"without": (*self.without, extra)})

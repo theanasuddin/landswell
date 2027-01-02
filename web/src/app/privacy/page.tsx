@@ -208,6 +208,11 @@ export default function PrivacyPage() {
             look at its terms first.
           </p>
           <p>
+            If you run a model on your own computer, the page you have open takes our questions to it. They wait on our
+            server until it does, locked, and they&apos;re deleted when the answer is back. When your computer doesn&apos;t
+            answer, one of the free models does, unless you&apos;ve switched off the companies that run them.
+          </p>
+          <p>
             The score of a job comes from fixed rules. No model has a say in it, and none is told the lowest
             salary you name.
           </p>

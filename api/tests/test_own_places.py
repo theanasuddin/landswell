@@ -90,8 +90,18 @@ async def pick(page: Page, at: str, name: str, kind: str = "writing") -> Any:
 async def test_the_list_of_places(page: Page) -> None:
     there = (await page.done("GET", "/places"))["providers"]
     assert [each["name"] for each in there[:3]] == ["OpenAI", "Anthropic", "Google Gemini"]
-    assert [each["id"] for each in there if each["needs"]] == ["azure", "bedrock"]
+    assert [each["id"] for each in there if each["needs"] and not each["here"]] == [
+        "azure",
+        "bedrock",
+    ]
+    assert [each["name"] for each in there if each["here"]] == [
+        "Ollama",
+        "LM Studio",
+        "Another program",
+    ]
     for provider in PROVIDERS:
+        if provider.here:
+            continue
         said = {"resource": "mine", "region": "eu-north-1"}.get(provider.needs or "")
         assert address_at(provider, said).startswith("https://")
         assert provider.keys_at.startswith("https://") and "—" not in provider.name

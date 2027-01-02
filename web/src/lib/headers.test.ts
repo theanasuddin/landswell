@@ -16,14 +16,14 @@ async function headersWith(settings: Record<string, string>): Promise<Record<str
 beforeEach(() => vi.resetModules());
 afterEach(() => vi.unstubAllEnvs());
 
-it("lets pages talk to our own services and nobody else", async () => {
+it("lets pages talk to our own services, programs on the same computer and nobody else", async () => {
   const headers = await headersWith({
     NEXT_PUBLIC_API_URL: "https://api.example.com/",
     NEXT_PUBLIC_SUPABASE_URL: "https://project.supabase.co",
     NODE_ENV: "production",
   });
   const policy = headers["Content-Security-Policy"]!.split("; ");
-  expect(policy).toContain("connect-src 'self' https://api.example.com https://project.supabase.co");
+  expect(policy).toContain("connect-src 'self' https://api.example.com https://project.supabase.co http://localhost:* http://127.0.0.1:*");
   expect(policy).toContain("script-src 'self' 'unsafe-inline'");
   expect(policy).toContain("frame-ancestors 'none'");
   expect(headers["X-Frame-Options"]).toBe("DENY");
@@ -37,7 +37,7 @@ it("lets people say their answers out loud, and nobody else listen in", async ()
 
 it("lets pages tell Sentry when something breaks, if it's in use", async () => {
   const headers = await headersWith({ NEXT_PUBLIC_SENTRY_DSN: "https://key@o1.ingest.de.sentry.io/2" });
-  expect(headers["Content-Security-Policy"]).toContain("connect-src 'self' https://o1.ingest.de.sentry.io;");
+  expect(headers["Content-Security-Policy"]).toContain("connect-src 'self' https://o1.ingest.de.sentry.io http://localhost:* http://127.0.0.1:*;");
 });
 
 it("lets React look around while someone works on it", async () => {

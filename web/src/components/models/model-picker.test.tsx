@@ -206,8 +206,8 @@ describe("The list of models", () => {
   it("connects another account on the way", () => {
     choices = choicesWith({}, null, [OPENAI]);
     const dialog = open();
-    fireEvent.click(dialog.getByRole("button", { name: "Add it" }));
-    expect(dialog.getByRole("heading", { name: "Add a key" })).toBeTruthy();
+    fireEvent.click(dialog.getByRole("button", { name: "Add yours" }));
+    expect(dialog.getByRole("heading", { name: "Add models of your own" })).toBeTruthy();
     fireEvent.click(dialog.getByRole("button", { name: "It's done" }));
     expect(dialog.getByRole("heading", { name: "A model for your letters and answers" })).toBeTruthy();
     expect(dialog.getByRole("status").textContent).toBe("OpenAI is connected. Pick one of its models for letters.");

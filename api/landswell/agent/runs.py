@@ -30,7 +30,7 @@ log = logging.getLogger(__name__)
 
 # A run at work stores something more often than this. One that has been quiet for longer
 # ended with the server it ran on.
-QUIET = timedelta(minutes=3)
+QUIET = timedelta(minutes=4, seconds=30)
 
 
 class NoSuchRun(Exception):

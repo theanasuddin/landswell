@@ -4,6 +4,7 @@ import { demoToken } from "@/lib/demo";
 import { publicEnv } from "@/lib/env";
 import { getSupabase } from "@/lib/supabase/client";
 
+import { fetchAndSay } from "./busy";
 import type { components, paths } from "./schema";
 
 export type Schemas = components["schemas"];
@@ -264,7 +265,7 @@ let client: ReturnType<typeof createClient<paths>> | undefined;
 /** Typed client for the Landswell API. Types come from web/openapi.json. */
 export function getApi() {
   if (!client) {
-    client = createClient<paths>({ baseUrl: publicEnv().apiUrl });
+    client = createClient<paths>({ baseUrl: publicEnv().apiUrl, fetch: fetchAndSay });
     client.use(withAccessToken);
   }
   return client;

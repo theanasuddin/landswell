@@ -16,16 +16,19 @@ import type { ModelChoices, ModelConnection, WorkKind } from "@/lib/api/client";
 import { messageOf } from "@/lib/api/errors";
 import { useChangeKey, useDisconnectPlace, usePickModel } from "@/lib/api/models";
 import { momentPhrase } from "@/lib/applications";
+import { findProgram, forgetHere, type InTheWay, isHere, rememberHere } from "@/lib/local-models";
 import { and, fits, KINDS, WORK } from "@/lib/models";
 
 import { ConnectPlace } from "./connect-place";
 import { ConnectedGroup } from "./connected-group";
+import { InTheWayNote } from "./in-the-way";
+import { useOriginsHere } from "./use-origins-here";
 
-/** Their accounts for models, other than the one at OpenRouter. */
+/** Their accounts for models, other than the one at OpenRouter, and programs on their computer. */
 export function Connections({ choices }: { choices: ModelChoices }) {
   if (!choices.connections.length) return null;
   return (
-    <ul className="divide-y divide-line border-y border-line" aria-label="Your other accounts">
+    <ul className="divide-y divide-line border-y border-line" aria-label="Your other models">
       {choices.connections.map((connection) => (
         <ConnectionRow key={connection.id} connection={connection} choices={choices} />
       ))}
@@ -38,6 +41,8 @@ function ConnectionRow({ connection, choices }: { connection: ModelConnection; c
   const disconnect = useDisconnectPlace();
   const [asking, setAsking] = useState(false);
   const [changing, setChanging] = useState(false);
+  const local = isHere(address);
+  const origins = useOriginsHere();
   const does = choices.work.filter(({ picked }) => picked?.at === id).map(({ kind }) => WORK[kind].words);
   return (
     <li className="space-y-2 py-3.5">
@@ -52,16 +57,19 @@ function ConnectionRow({ connection, choices }: { connection: ModelConnection; c
           </p>
         </div>
         <div className="-mx-2 flex shrink-0 items-center">
-          <Button size="sm" variant="ghost" onClick={() => setChanging(true)}>
-            <KeyRound aria-hidden="true" />
-            New key <span className="sr-only">for {name}</span>
-          </Button>
+          {local ? null : (
+            <Button size="sm" variant="ghost" onClick={() => setChanging(true)}>
+              <KeyRound aria-hidden="true" />
+              New key <span className="sr-only">for {name}</span>
+            </Button>
+          )}
           <Button size="sm" variant="ghost" onClick={() => setAsking(true)}>
             <Unplug aria-hidden="true" />
             Remove <span className="sr-only">{name}</span>
           </Button>
         </div>
       </div>
+      {local && !origins.includes(new URL(address).origin) ? <OnAnotherComputer connection={connection} /> : null}
       {said ? (
         <div role="status">
           <CheckNote className="text-sm!">{said}</CheckNote>
@@ -75,13 +83,53 @@ function ConnectionRow({ connection, choices }: { connection: ModelConnection; c
           if (!next) disconnect.reset();
         }}
         title={`Remove ${name}?`}
-        description={`Landswell forgets the key${does.length ? ", and free models do its work again" : ""}. The key itself stays in your account until you delete it there.`}
+        description={`Landswell forgets ${local ? "where it is" : "the key"}${does.length ? ", and free models do its work again" : ""}. ${local ? "The program on your computer stays as it is." : "The key itself stays in your account until you delete it there."}`}
         confirm="Remove"
         pending={disconnect.isPending}
         error={messageOf(disconnect.error)}
-        onConfirm={() => disconnect.mutate(id, { onSuccess: () => setAsking(false) })}
+        onConfirm={() =>
+          disconnect.mutate(id, {
+            onSuccess: ({ connections }) => {
+              setAsking(false);
+              // Unless another one uses the same program.
+              if (local && !connections.some((each) => isSame(each.address, address))) forgetHere(address);
+            },
+          })
+        }
       />
     </li>
+  );
+}
+
+const isSame = (one: string, other: string) => new URL(one).origin === new URL(other).origin;
+
+/** The program is on the computer where they connected it. That may be this one in another browser. */
+function OnAnotherComputer({ connection }: { connection: ModelConnection }) {
+  const [trying, setTrying] = useState(false);
+  const [inTheWay, setInTheWay] = useState<InTheWay | null>(null);
+
+  async function look() {
+    setTrying(true);
+    setInTheWay(null);
+    // If it has a key, that's with our server, and here it's enough that the program answers.
+    const found = await findProgram(connection.address, "");
+    if ("inTheWay" in found) setInTheWay(found.inTheWay);
+    else rememberHere(found.address);
+    setTrying(false);
+  }
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-fg-muted">
+        <p className="min-w-0 flex-1 basis-64 leading-relaxed">
+          You connected it in another browser. While you&apos;re in this one, free models do its work.
+        </p>
+        <Button size="sm" variant="secondary" disabled={trying} onClick={() => void look()}>
+          {trying ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : null}
+          Look for it here
+        </Button>
+      </div>
+      {inTheWay ? <InTheWayNote what={inTheWay} provider={connection.provider} name={connection.name} /> : null}
+    </div>
   );
 }
 
@@ -156,12 +204,16 @@ export function AddAccount({ choices }: { choices: ModelChoices }) {
     <>
       <Button variant="secondary" onClick={() => change(true)}>
         <Plus aria-hidden="true" />
-        Add a key
+        Add your own
       </Button>
       <Dialog.Root open={open} onOpenChange={change}>
         <DialogPanel
-          title={added ? `${added.name} is connected` : "Add a key"}
-          description={added ? "Now pick a model, and what it should do for you." : "Whose models do you have an account for?"}
+          title={added ? `${added.name} is connected` : "Add models of your own"}
+          description={
+            added
+              ? "Now pick a model, and what it should do for you."
+              : "Run them on this computer, or use an account you have somewhere."
+          }
           className="flex max-w-xl! flex-col overflow-hidden!"
         >
           {added ? (
@@ -200,7 +252,10 @@ function PickFor({
         <MultiChoiceChips
           name="kinds"
           legend="What it should do"
-          options={KINDS.map((kind) => ({ value: kind, label: WORK[kind].label }))}
+          options={KINDS.map((kind) => ({
+            value: kind,
+            label: WORK[kind].label,
+          }))}
           value={kinds}
           onChange={setKinds}
         />
@@ -215,7 +270,10 @@ function PickFor({
           className="h-12 w-full bg-transparent text-sm text-fg outline-none placeholder:text-fg-muted"
         />
       </div>
-      <Command.List label="Models" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 [scrollbar-width:thin]">
+      <Command.List
+        label="Models"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 [scrollbar-width:thin]"
+      >
         <ConnectedGroup
           connection={connection}
           typed={typed}
@@ -232,7 +290,7 @@ function PickFor({
         <Problem error={pick.error} />
         <p role="status" className="text-xs leading-relaxed text-fg-muted">
           {pick.isPending
-            ? "We're asking it a question or two first, to see how it answers."
+            ? `We're asking it a question or two first, to see how it answers.${isHere(connection.address) ? " That can take a minute, because your computer has to load it." : ""}`
             : kinds.length
               ? "When it can't answer, a free model takes over."
               : "Pick at least one kind of work above."}

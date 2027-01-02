@@ -34,7 +34,7 @@ from landswell.letters.write import MAX_SECONDS, Writer, Written
 from landswell.llm.fair import take_one
 from landswell.llm.grounding import Line
 from landswell.llm.own import routes_for
-from landswell.llm.router import NoModelAvailable
+from landswell.llm.router import NoModelAvailable, time_for
 from landswell.outreach.plain import Recipient, bye, hello
 from landswell.outreach.purposes import Purpose
 from landswell.outreach.situation import ATTACHED, ONLY_THE_CV
@@ -47,7 +47,7 @@ log = logging.getLogger(__name__)
 
 # Writing takes less time than this. One that has been quiet for longer ended with the server
 # it was written on.
-QUIET = timedelta(minutes=3)
+QUIET = timedelta(minutes=4, seconds=30)
 # A server stops after 300 seconds, whatever it's doing.
 MAX_SECONDS_FOR_TWO = 280.0
 
@@ -427,7 +427,7 @@ def write(
     settings: Settings,
     text_id: uuid.UUID,
     *,
-    seconds: float = MAX_SECONDS,
+    seconds: float | None = None,
     then: Opening | None = None,
 ) -> Live:
     """Has it written, in about so many seconds at most. `then` is for a second draft, see
@@ -439,10 +439,12 @@ def write(
     ) -> Written:
         user_id = application.user_id
         sides = await read_both_sides(session, application)
+        routes = await routes_for(session, settings, user_id, "writing")
+        longest = seconds or time_for(routes["write_text"], MAX_SECONDS)
         writer = Writer(
             session, settings, sides.grounds.with_own_words(text.own_words), user_id=user_id,
-            tell=tell, voice=voice_of(text, sides), seconds=min(seconds, over - time.monotonic()),
-            routes=await routes_for(session, settings, user_id, "writing"),
+            tell=tell, voice=voice_of(text, sides), seconds=min(longest, over - time.monotonic()),
+            routes=routes,
         )  # fmt: skip
         if text.question:
             return await writer.answer(text.question, max_chars=text.max_chars)
@@ -889,8 +891,9 @@ async def say_again(
     grounds = grounds_for(text, sides)
     routes = await routes_for(session, settings, user_id, "writing")
     writer = Writer(
-        session, settings, grounds, user_id=user_id, voice=voice_of(text, sides), routes=routes
-    )
+        session, settings, grounds, user_id=user_id, voice=voice_of(text, sides), routes=routes,
+        seconds=time_for(routes["write_text"], MAX_SECONDS),
+    )  # fmt: skip
     try:
         new = await writer.again(found, sentence, wish, question=text.question)
     except NoModelAvailable:

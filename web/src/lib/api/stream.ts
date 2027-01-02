@@ -1,3 +1,5 @@
+import { getBusy } from "./busy";
+
 /** The API says something at least every 15 seconds, if only to keep the connection open. */
 const TOO_QUIET = 40_000;
 
@@ -11,6 +13,7 @@ const TOO_QUIET = 40_000;
 export async function* readEvents<T>(stream: ReadableStream<Uint8Array>): AsyncGenerator<T, void> {
   const reader = stream.getReader();
   const decoder = new TextDecoder();
+  const done = getBusy();
   let rest = "";
   try {
     while (true) {
@@ -28,6 +31,7 @@ export async function* readEvents<T>(stream: ReadableStream<Uint8Array>): AsyncG
       }
     }
   } finally {
+    done();
     void reader.cancel().catch(() => {});
   }
 }

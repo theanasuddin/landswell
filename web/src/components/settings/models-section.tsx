@@ -118,12 +118,12 @@ function Accounts({ choices }: { choices: ModelChoices }) {
     <section aria-labelledby="accounts-title" className="space-y-4">
       <div className="space-y-1">
         <h3 id="accounts-title" className="text-sm font-medium text-fg">
-          Accounts of your own
+          Models of your own
         </h3>
         <p className="text-sm leading-relaxed text-fg-muted">
-          For stronger models, you can bring a key from OpenAI, Anthropic, Google, Microsoft and some twenty others, or
-          from a server of your own. OpenRouter has the models of sixty companies in one account, and there we only list
-          those that keep nothing of what they read. You pay there for what you use, usually a few cents a letter.
+          Run one on your computer, or bring a key from OpenAI, Anthropic, Google, Microsoft or some twenty others.
+          OpenRouter has the models of sixty companies in one account, and there we only list those that keep nothing of
+          what they read. With an account you pay for what you use, usually a few cents a letter.
         </p>
       </div>
       {account ? <Connected account={account} choices={choices} /> : null}

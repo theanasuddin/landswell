@@ -37,8 +37,8 @@ export function usePlaces() {
   });
 }
 
-/** What an account of theirs has. */
-export function useConnectedModels({ id, connected_at }: ModelConnection) {
+/** What an account of theirs has, or a program on their computer. */
+export function useConnectedModels({ id, connected_at }: ModelConnection, enabled = true) {
   return useQuery({
     // With another key it may have others.
     queryKey: connectedModelsKey(id, connected_at),
@@ -46,6 +46,7 @@ export function useConnectedModels({ id, connected_at }: ModelConnection) {
       call(getApi().GET("/models/connections/{connection_id}/models", { params: { path: { connection_id: id } } })),
     staleTime: 10 * 60_000,
     retry: false,
+    enabled,
   });
 }
 

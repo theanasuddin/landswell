@@ -10,6 +10,7 @@ import type {
   WorkKind,
 } from "@/lib/api/client";
 
+import { isHere } from "./local-models";
 import { safeNextPath } from "./redirect";
 
 /** What a model does for someone: in the settings, in a sentence, over the list to pick from, what
@@ -98,8 +99,9 @@ export function aboutPick({ picked, usual }: Work, { connections }: ModelChoices
   return others.length ? `Free, with ${listed(others)} when it's busy` : "Free";
 }
 
-/** "Through your OpenAI account", or "On My server". */
-export function through({ provider, name }: Pick<ModelConnection, "provider" | "name">): string {
+/** "Through your OpenAI account", "On My server" or "On your computer, in Ollama". */
+export function through({ provider, name, address }: Pick<ModelConnection, "provider" | "name" | "address">): string {
+  if (isHere(address)) return provider === "here" ? "On your computer" : `On your computer, in ${name}`;
   return provider === "custom" ? `On ${name}` : `Through your ${name} account`;
 }
 
@@ -149,7 +151,7 @@ export const PLACE_FIELDS = ["key", "place", "name", "speaks", "header"] as cons
 /** What a form needs to say before it's worth asking anyone. */
 export const placeSchema = (provider: ModelProvider | null) =>
   z.object({
-    key: provider ? z.string().trim().min(1, "Paste a key.") : z.string().trim(),
+    key: provider && !provider.here ? z.string().trim().min(1, "Paste a key.") : z.string().trim(),
     place: provider && !provider.needs ? z.string() : z.string().trim().min(1, "This one is needed."),
     name: z.string().trim().max(60, "That's too long."),
     speaks: z.enum(["chat", "responses", "messages"]),

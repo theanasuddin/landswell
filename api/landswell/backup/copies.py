@@ -61,6 +61,7 @@ LEFT_OUT = {
     # What's waiting to be done and what was asked of the models today.
     "tasks",
     "model_calls",
+    "model_errands",
     # How well everything ran, which says nothing about anyone.
     "service_days",
     # The demo makes itself again.

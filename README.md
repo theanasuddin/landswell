@@ -78,7 +78,8 @@ claims more than your profile does, only that end goes, and every other word sta
 
 Free models do the work, and you can pick one yourself. If you'd like a stronger one, connect your own
 account at OpenRouter with a button, or bring a key from OpenAI, Anthropic, Google, Microsoft or some twenty
-others. A server that speaks one of their formats works too. A letter by one of the strongest costs a few cents.
+others. A server that speaks one of their formats works too, and so does a model on your own computer, with
+Ollama or LM Studio. A letter by one of the strongest costs a few cents.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/images/letter-light.png">
@@ -250,6 +251,7 @@ part, and [the deployment guide](docs/deploy.md) walks through setting up Supaba
 38. [Whole ads stay in the database](docs/decisions/0038-what-leaves-the-database.md)
 39. [Two models at Azure step in, and people say who may read their texts](docs/decisions/0039-two-models-at-azure.md)
 40. [People can bring a key from any company, or a server of their own](docs/decisions/0040-any-key-and-any-address.md)
+41. [The open page asks models on someone's own computer](docs/decisions/0041-models-on-ones-own-computer.md)
 
 </details>
 

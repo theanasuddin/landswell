@@ -33,7 +33,10 @@ describe("What's said of a choice", () => {
     );
     const [writing, cv, , agent] = choices.work;
     expect([nameOf(agent!), aboutPick(agent!, choices)]).toEqual(["GPT-5.6", "Through your OpenAI account"]);
-    expect(through({ provider: "custom", name: "My server" })).toBe("On My server");
+    expect(through({ ...OPENAI, provider: "custom", name: "My server" })).toBe("On My server");
+    const here = { ...OPENAI, address: "http://localhost:11434/v1" };
+    expect(through({ ...here, provider: "ollama-here", name: "Ollama" })).toBe("On your computer, in Ollama");
+    expect(through({ ...here, provider: "here", name: "Your computer" })).toBe("On your computer");
     expect([nameOf(writing!), aboutPick(writing!, choices)]).toEqual(["Claude Sonnet 5.6", "Through your OpenRouter account"]);
     expect([nameOf(cv!), aboutPick(cv!, choices)]).toEqual(["gpt-oss-120b", "Free, with Qwen 3.8 27B when it's busy"]);
   });

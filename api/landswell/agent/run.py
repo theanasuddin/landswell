@@ -141,7 +141,9 @@ async def pursue(
     tests.
     """
     steps = desk.steps
-    deadline = desk.deadline = Deadline(RUN_SECONDS, MOST_SECONDS)
+    slow = any(each.is_slow for each in models or ())
+    deadline = desk.deadline = Deadline(MOST_SECONDS if slow else RUN_SECONDS, MOST_SECONDS)
+    last_seconds = LAST_SECONDS * (2 if slow else 1)
     comments = [step.comment for step in steps.all if step.comment]
     desk.they_wrote = [goal, *([earlier.goal] if earlier else []), *comments]
     desk.comments = len(comments)
@@ -159,7 +161,7 @@ async def pursue(
         return (
             steps.questions >= most - 1
             or steps.tokens >= tokens * 0.8
-            or deadline.left < LAST_SECONDS
+            or deadline.left < last_seconds
         )
 
     async def wait(seconds: float) -> None:

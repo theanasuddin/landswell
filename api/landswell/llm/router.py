@@ -239,6 +239,19 @@ def only(purpose: Purpose, name: str | None, effort: str | None) -> tuple[Model,
     return tuple(thinking(model, effort) if effort else model for model in models)
 
 
+# How much longer a model on someone's own computer may take than one in a data centre, and how long
+# at most, because our server stops whatever it's at after 300 seconds.
+_SLOWER, _MOST_SECONDS = 4, 240.0
+# What the others need when it hasn't got anywhere by then.
+_FOR_THE_OTHERS = 30.0
+
+
+def time_for(models: Iterable[Model], usual: float) -> float:
+    """How long to wait for these. Someone who asks their own computer knows how fast it is."""
+    slow = any(model.is_slow for model in models)
+    return min(usual * _SLOWER, _MOST_SECONDS) if slow else usual
+
+
 def estimate_tokens(text: str) -> int:
     """On the high side: English runs at about four characters a token, Finnish nearer three."""
     return len(text.encode()) // 3 + 1
@@ -320,7 +333,10 @@ async def _ask[T](
             await asyncio.sleep(wait)
         room = _room(model, prompt_tokens, max_output)
         started = time.monotonic()
-        if room < max(min_output, model.needs) or ends - started < SOONEST_ANSWER:
+        left = ends - started - (_FOR_THE_OTHERS if model.is_slow and line else 0)
+        if room < max(min_output, model.needs) or left < SOONEST_ANSWER:
+            if model.is_slow:
+                instead = instead or in_words(model.title, "slow", model.at)
             continue
         reply: Reply | None = None
         failure: ModelError | None = None
@@ -329,10 +345,10 @@ async def _ask[T](
             if model.at:
                 reply = await elsewhere.complete(
                     model, system=system, user=user, schema=schema, max_output=room,
-                    temperature=temperature, seconds=_timeout(ends - started).read or 1.0,
+                    temperature=temperature, seconds=_longest(model, left),
                 )  # fmt: skip
             else:
-                async with httpx.AsyncClient(timeout=_timeout(ends - started)) as client:
+                async with httpx.AsyncClient(timeout=_timeout(left)) as client:
                     reply = await complete(
                         client, settings, model, system=system, user=user, schema=schema,
                         max_output=room, temperature=temperature, pictures=pictures,
@@ -395,6 +411,11 @@ async def first_free(
         ):
             return model
     return None
+
+
+def _longest(model: Model, left: float) -> float:
+    """For one question."""
+    return min(left, _MOST_SECONDS if model.is_slow else TIMEOUT.read or left)
 
 
 def _timeout(seconds: float) -> httpx.Timeout:

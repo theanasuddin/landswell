@@ -3,6 +3,10 @@
 The list is a convenience: whoever isn't on it can be reached by their address, as long as they
 speak one of the formats in `landswell.llm.formats`. Nearly all of them have one that follows
 OpenAI's.
+
+
+A program on the person's own computer counts as a place too, though we can only reach it through
+the page that they have open there (`landswell.llm.errands`).
 """
 
 import re
@@ -13,11 +17,14 @@ from urllib.parse import SplitResult, urlsplit
 
 from pydantic import SecretStr
 
+from landswell.llm.errands import Errands
 from landswell.llm.formats import PATHS, Speaks
 
 CUSTOM = "custom"
 # What goes into an address besides the key.
 Needs = Literal["resource", "region", "address"]
+# Their own computer, as their own browser calls it.
+_HERE = ("localhost", "127.0.0.1")
 
 
 @dataclass(frozen=True)
@@ -35,6 +42,9 @@ class Provider:
     # Whether it says which models an account has. Azure only knows the names of everything that
     # could be deployed.
     lists: bool = True
+    # On the person's own computer. The address is where it usually is, and the page tells how to
+    # set it up.
+    here: bool = False
 
 
 _US, _EU = "United States", "European Union"
@@ -123,6 +133,18 @@ PROVIDERS = (
     Provider(
         "ollama", "Ollama Cloud", _US, "https://ollama.com/v1", "https://ollama.com/settings/keys"
     ),
+    Provider(
+        "ollama-here", "Ollama", "This computer", "http://localhost:11434/v1",
+        "https://docs.ollama.com/faq", needs="address", here=True,
+    ),
+    Provider(
+        "lmstudio", "LM Studio", "This computer", "http://localhost:1234/v1",
+        "https://lmstudio.ai/docs/developer/core/server/settings", needs="address", here=True,
+    ),
+    Provider(
+        "here", "Another program", "This computer", "http://localhost:8080/v1", "",
+        needs="address", here=True,
+    ),
 )  # fmt: skip
 BY_ID = {each.id: each for each in PROVIDERS}
 
@@ -138,6 +160,13 @@ class Place:
     key: SecretStr | None = field(default=None, repr=False, compare=False)
     # The header that takes the key, where it's another than usual.
     header: str | None = None
+    # How a question gets there, when it's on their own computer.
+    errands: Errands | None = field(default=None, repr=False, compare=False)
+
+    @property
+    def is_here(self) -> bool:
+        """Whether it's on the person's own computer."""
+        return is_here(self.address)
 
     @property
     def in_log(self) -> str:
@@ -156,6 +185,11 @@ class Place:
             name = self.header or ("x-api-key" if speaks == "messages" else "Authorization")
             found[name] = f"Bearer {key}" if name.lower() == "authorization" else key
         return found
+
+
+def is_here(address: str) -> bool:
+    parts = urlsplit(address)
+    return parts.scheme == "http" and parts.hostname in _HERE
 
 
 class NotAnAddress(ValueError):
@@ -197,6 +231,8 @@ def read_address(said: str) -> Address:
     the folder that it's in. Raises NotAnAddress."""
     parts = _split(said)
     host, path = parts.hostname or "", parts.path.rstrip("/")
+    if host in _HERE or host == "::1":
+        raise NotAnAddress("That's on your own computer. Go back and pick it under This computer.")
     if "." not in host or parts.username or parts.query:
         raise NotAnAddress("That isn't the address of a model server.")
     if parts.scheme != "https":
@@ -215,12 +251,25 @@ def read_address(said: str) -> Address:
     return Address((f"{there}/v1", there))
 
 
-def _split(said: str) -> SplitResult:
+def read_address_here(said: str) -> Address:
+    """The same for a program on their own computer. Raises NotAnAddress."""
+    parts = _split(said, "http")
+    path = parts.path.rstrip("/").removesuffix("/models")
+    for ending in PATHS.values():
+        path = path.removesuffix(ending)
+    port = "" if parts.port is None else f":{parts.port}"
+    there = f"{parts.scheme}://{parts.hostname}{port}{path}"
+    if not is_here(there) or parts.username or parts.query:
+        raise NotAnAddress("It looks like http://localhost:11434.")
+    return Address((there,) if _VERSION.search(path) else (f"{there}/v1", there))
+
+
+def _split(said: str, scheme: str = "https") -> SplitResult:
     said = said.strip()
     if len(said) > _MOST or any(map(str.isspace, said)):
         raise NotAnAddress("That isn't an address.")
     try:
-        parts = urlsplit(said if "://" in said else f"https://{said}")
+        parts = urlsplit(said if "://" in said else f"{scheme}://{said}")
         _ = parts.port
     except ValueError as exc:
         raise NotAnAddress("That isn't an address.") from exc

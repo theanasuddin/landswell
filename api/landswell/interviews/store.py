@@ -50,7 +50,7 @@ from landswell.letters.text import as_people_say
 from landswell.llm.fair import take_one
 from landswell.llm.grounding import Line
 from landswell.llm.own import routes_for
-from landswell.llm.router import NoModelAvailable
+from landswell.llm.router import NoModelAvailable, time_for
 from landswell.sheets import store as sheets
 from landswell.tasks.queue import enqueue
 
@@ -60,7 +60,7 @@ log = logging.getLogger(__name__)
 PREPARE = "prepare_interview"
 # Getting ready takes less time than this. What has been quiet for longer ended with the server
 # it ran on.
-QUIET = timedelta(minutes=2)
+QUIET = timedelta(minutes=4, seconds=30)
 # How long someone who has the page open waits for a model, and how long the scheduler does.
 SECONDS, SECONDS_BEHIND = 20.0, 35.0
 MAX_QUESTIONS = 60
@@ -431,7 +431,7 @@ async def _word(
         routes = await routes_for(session, settings, user_id, "interview")
         found = await word_them(
             session, settings, list(before.values()), sides, user_id=user_id, routes=routes,
-            seconds=seconds,
+            seconds=time_for(routes["word_questions"], seconds),
         )  # fmt: skip
     except NoModelAvailable as exc:
         busy: Problem = "models_busy" if exc.configured else "models_missing"

@@ -20,7 +20,8 @@ const CONTENT_SECURITY_POLICY = [
   // For listening to an answer that someone has just recorded.
   "media-src 'self' blob:",
   "font-src 'self'",
-  ["connect-src 'self'", ...SERVICES].join(" "),
+  // The last two are for models that someone runs on the computer they're at, if they connect one.
+  ["connect-src 'self'", ...SERVICES, "http://localhost:*", "http://127.0.0.1:*"].join(" "),
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

@@ -54,6 +54,8 @@ log = logging.getLogger(__name__)
 # Room for a model to think a little and then call a tool or write the answer.
 MAX_OUTPUT, MIN_OUTPUT = 1_800, 700
 ANSWER_SECONDS = 60.0
+# On someone's own computer.
+SLOW_ANSWER_SECONDS = 150.0
 # When every model is busy, wait this long for the first to come back, but no longer.
 MAX_WAIT = 30.0
 _EACH_MESSAGE = 6
@@ -214,7 +216,7 @@ class RoutedModel(SdkModel):
             if model.at:
                 response = await ask_place(
                     model, system_instructions, input, tools, room=room + model.thinks, last=last,
-                    seconds=self._seconds(),
+                    seconds=self._seconds(model),
                 )  # fmt: skip
             else:
                 response = await self._chat(model).get_response(
@@ -281,8 +283,9 @@ class RoutedModel(SdkModel):
             )
         return OpenAIChatCompletionsModel(model.name, client)
 
-    def _seconds(self) -> float:
-        return max(min(ANSWER_SECONDS, self._deadline.left), 1.0)
+    def _seconds(self, model: Model) -> float:
+        longest = SLOW_ANSWER_SECONDS if model.is_slow else ANSWER_SECONDS
+        return max(min(longest, self._deadline.left), 1.0)
 
     def _options(self, model: Model, room: int, last: bool) -> ModelSettings:
         limit = limit_name(model.provider)
@@ -291,7 +294,7 @@ class RoutedModel(SdkModel):
             # The tools stay in the question, so the provider still knows how it begins.
             tool_choice="none" if last else None,
             parallel_tool_calls=False,
-            timeout=self._seconds(),
+            timeout=self._seconds(model),
             extra_body={**model.options, limit: room + model.thinks},
         )
 

@@ -9,8 +9,9 @@ isn't. What that taught us is kept with the model, so that the next question goe
 import json
 import re
 import time
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpcore
@@ -18,6 +19,7 @@ import httpx
 from pydantic import BaseModel
 
 from landswell.core.outside import CannotOpen, PublicOnly
+from landswell.llm.errands import Hindered, Hindrance, NobodyThere, TookTooLong
 from landswell.llm.formats import (
     PATHS,
     Json,
@@ -34,7 +36,7 @@ from landswell.llm.formats import (
 from landswell.llm.places import Place
 from landswell.llm.providers import Model, ModelError, Reply, after_a_failure, refusal
 from landswell.llm.schema import read_answer, strict_schema
-from landswell.llm.trouble import trouble_with
+from landswell.llm.trouble import NOBODY_CAME, NOT_RUNNING, SHUT, trouble_with
 from landswell.sources.base import USER_AGENT
 
 MOST_BYTES = 5_000_000
@@ -44,6 +46,12 @@ LEARN_SECONDS = 100.0
 # More than any question of ours asks for, so that a model with less room says so now.
 _ROOM = 12_000
 _MOST_MODELS = 500
+# On someone's own computer the model may have to be read from the disk first.
+LEARN_HERE_SECONDS = 220.0
+# They may be about to open the page or start the program, so we look again soon.
+_REST_HERE = timedelta(seconds=45)
+# What a question of ours and its answer take. The agent reads a list of jobs or a whole ad.
+_NEEDS, _AGENT_NEEDS = 8_000, 16_000
 
 
 @dataclass(frozen=True)
@@ -66,6 +74,8 @@ async def _send(
     place: Place, path: str, headers: dict[str, str], body: Json | None, seconds: float
 ) -> _Back:
     """Raises CannotOpen when nobody can go there, and ModelError when nothing came back."""
+    if place.is_here:
+        return await _send_here(place, f"{place.address}{path}", headers, body, seconds)
     url = httpx.URL(f"{place.address}{path}")
     if url.scheme != "https":
         raise CannotOpen("not_public", "That isn't the address of a public server.")
@@ -103,6 +113,34 @@ async def _send(
         raise ModelError("timeout", "No answer in time", retry_at=after_a_failure()) from exc
     except (httpcore.NetworkError, httpcore.ProtocolError, httpcore.ProxyError) as exc:
         raise ModelError("unavailable", type(exc).__name__, retry_at=after_a_failure()) from exc
+
+
+_HINDERED: dict[Hindrance, str] = {"not_running": NOT_RUNNING, "shut": SHUT}
+
+
+async def _send_here(
+    place: Place, url: str, headers: dict[str, str], body: Json | None, seconds: float
+) -> _Back:
+    """The same through the page that's open on the person's own computer."""
+    if place.errands is None:
+        raise CannotOpen("not_public", "That's an address on someone's own computer.")
+    try:
+        brought = await place.errands.send(url, headers, body, seconds)
+    except NobodyThere as exc:
+        raise ModelError("unavailable", NOBODY_CAME, retry_at=_soon()) from exc
+    except TookTooLong as exc:
+        raise ModelError("timeout", "No answer in time", retry_at=after_a_failure()) from exc
+    except Hindered as exc:
+        if exc.why == "slow":
+            raise ModelError("timeout", "No answer in time", retry_at=after_a_failure()) from exc
+        if exc.why == "too_long":
+            raise ModelError("bad_answer", "The response has no end") from exc
+        raise ModelError("unavailable", _HINDERED[exc.why], retry_at=_soon()) from exc
+    return _Back(brought.status, brought.headers, brought.content.encode())
+
+
+def _soon() -> datetime:
+    return datetime.now(UTC) + _REST_HERE
 
 
 # Questions
@@ -179,6 +217,8 @@ async def complete(
     assert model.at is not None
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     room = max_output + model.thinks
+    if limit := model.manners.context:
+        room = max(min(room, limit - len(f"{system}{user}{schema or ''}".encode()) // 3), 1)
     question = Question(model.name, messages, room, schema, temperature)
     said, _ = await ask(model.at, model.manners, question, seconds=seconds)
     if said.stopped:
@@ -221,10 +261,13 @@ _TOOL: Json = {
 async def learn(place: Place, name: str, title: str, *, tools: bool) -> Manners:
     """How a model wants to be asked, from a question or two with made-up facts. `tools` is for
     the agent, which does everything by calling them. Raises ModelError and CannotDo."""
-    ends = time.monotonic() + LEARN_SECONDS
+    seconds = LEARN_HERE_SECONDS if place.is_here else LEARN_SECONDS
+    # Thinking takes long on a computer of one's own, and our questions don't need it.
+    usual = Manners(effort="none") if place.is_here else Manners()
+    ends = time.monotonic() + seconds
     system, user = _FORM
     question = Question(name, _opening(system, user), _ROOM, strict_schema(_Town), temperature=0.6)
-    said, manners = await ask(place, Manners(), question, seconds=LEARN_SECONDS)
+    said, manners = await ask(place, usual, question, seconds=seconds)
     try:
         read_answer(said.text, _Town)
     except ValueError:
@@ -232,6 +275,15 @@ async def learn(place: Place, name: str, title: str, *, tools: bool) -> Manners:
             f"{title} answers, but it doesn't keep to the form that we need to read its answers. "
             "Try a larger model."
         ) from None
+    if place.is_here and (context := await _room_at(place, name)):
+        needs = _AGENT_NEEDS if tools else _NEEDS
+        if context < needs:
+            raise CannotDo(
+                f"{place.name} gives {title} room for {context:,} tokens, and "
+                f"{'the agent' if tools else 'our longest question'} takes {needs:,}. Raise the "
+                f"context length in the settings of {place.name}, and pick it again."
+            )
+        manners = manners.model_copy(update={"context": context})
     if not tools:
         return manners
     talk = _opening("Answer in one sentence.", "How many people live in Tampere?")
@@ -255,6 +307,50 @@ async def learn(place: Place, name: str, title: str, *, tools: bool) -> Manners:
 
 def _opening(system: str, user: str) -> list[Message]:
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
+
+
+async def _room_at(place: Place, name: str) -> int | None:
+    """How much a model on their own computer can read at once. When a question is longer, some
+    programs leave out its beginning and don't say so. None when this one doesn't tell."""
+    root = re.sub(r"/v\d+\w*$", "", place.address)
+    there = replace(place, address=root)
+    for path, read_it in _ROOMS:
+        try:
+            back = await _send(there, path, place.headers(), None, LIST_SECONDS)
+            if back.status_code == 200 and (room := read_it(back.json(), name)):
+                return room
+        except (ModelError, ValueError, LookupError, TypeError, AttributeError):
+            continue
+    return None
+
+
+def _at_ollama(said: Any, name: str) -> int | None:
+    rooms = {each["name"]: each.get("context_length") for each in said["models"]}
+    return rooms.get(name) or rooms.get(f"{name}:latest")
+
+
+def _at_lm_studio(said: Any, name: str) -> int | None:
+    for each in said["models"]:
+        for loaded in each.get("loaded_instances") or ():
+            if name in (each.get("key"), loaded.get("id")):
+                return loaded["config"]["context_length"]
+    return None
+
+
+def _at_llama_cpp(said: Any, name: str) -> int | None:
+    return said["default_generation_settings"]["n_ctx"]
+
+
+def _at_vllm(said: Any, name: str) -> int | None:
+    return next((each["max_model_len"] for each in said["data"] if each["id"] == name), None)
+
+
+_ROOMS: tuple[tuple[str, Callable[[Any, str], int | None]], ...] = (
+    ("/api/ps", _at_ollama),
+    ("/api/v1/models", _at_lm_studio),
+    ("/props", _at_llama_cpp),
+    ("/v1/models", _at_vllm),
+)
 
 
 # What there is

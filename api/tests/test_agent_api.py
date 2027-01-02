@@ -332,7 +332,7 @@ async def test_one_goal_at_a_time(
 async def test_a_run_whose_server_went_away(
     agent: Agent, app: FastAPI, user_id: uuid.UUID, ids: dict[Opening, int], script: Script
 ) -> None:
-    run_id = await add_run(app, user_id, minutes_ago=4)
+    run_id = await add_run(app, user_id, minutes_ago=5)
 
     [state] = (await agent.get(f"/agent/chats/{run_id}"))["runs"]
     assert (state["status"], state["steps"][0]["status"]) == ("failed", "failed")
