@@ -61,11 +61,20 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     const api = process.env.NEXT_PUBLIC_API_URL;
-    // The button that mail programs show beside a sender posts to this address. It's one of ours,
-    // like every other link in our emails.
-    return api
-      ? [{ source: "/emails/stop/:token", destination: `${new URL(api).origin}/emails/stop/:token` }]
-      : [];
+    if (!api) return [];
+    const { origin } = new URL(api);
+    return [
+      // The button that mail programs show beside a sender posts to this address. It's one of ours,
+      // like every other link in our emails.
+      "/emails/stop/:token",
+      // Where Claude, ChatGPT and other apps use Landswell for someone, and how they get a key to
+      // it. People type the first one, so it's on the site that they know.
+      "/mcp",
+      "/oauth/:step",
+      "/.well-known/oauth-protected-resource",
+      "/.well-known/oauth-protected-resource/mcp",
+      "/.well-known/oauth-authorization-server",
+    ].map((path) => ({ source: path, destination: `${origin}${path}` }));
   },
   turbopack: {
     rules: {

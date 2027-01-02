@@ -19,7 +19,7 @@ beforeEach(() => void [add, edit, remove].forEach((each) => each.mockReset()));
 afterEach(cleanup);
 
 const event = (id: number, more: Partial<ApplicationEvent>): ApplicationEvent => ({
-  id, kind: "stage", stage: null, outcome: null, text: null, by_agent: false,
+  id, kind: "stage", stage: null, outcome: null, text: null, by_agent: false, done_by: null,
   at: "2026-12-20T10:00:00Z", edited_at: null, ...more,
 });
 

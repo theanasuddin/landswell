@@ -116,6 +116,34 @@ async def public_address(host: str) -> str:
     return addresses[0]
 
 
+async def read_small_file(address: str, most: int, seconds: float = 5) -> bytes:
+    """A file that a program puts on its site for others like ours. It has to be right there: where
+    a redirect leads is another site's word. Raises CannotOpen."""
+    url = web_address(address)
+    if url.scheme != "https":
+        raise CannotOpen("not_public", "That isn't the address of a public server.")
+    extensions = {"timeout": dict.fromkeys(("connect", "read", "write", "pool"), seconds)}
+    headers = [("Host", url.netloc.decode()), ("User-Agent", USER_AGENT), ("Accept", "*/*")]
+    content = bytearray()
+    try:
+        async with (
+            asyncio.timeout(seconds),
+            httpcore.AsyncConnectionPool(network_backend=PublicOnly()) as pool,
+            pool.stream("GET", str(url), headers=headers, extensions=extensions) as answer,
+        ):
+            if answer.status != 200:
+                raise CannotOpen("gone", "There's nothing at that address.", status=answer.status)
+            async for piece in answer.aiter_stream():
+                content += piece
+                if len(content) > most:
+                    raise CannotOpen("too_long", "That file is too long.")
+    except (TimeoutError, httpcore.TimeoutException) as exc:
+        raise CannotOpen("too_slow", "The site took too long.") from exc
+    except (httpcore.NetworkError, httpcore.ProtocolError, httpcore.ProxyError) as exc:
+        raise CannotOpen("unavailable", "We can't reach the site.") from exc
+    return bytes(content)
+
+
 def is_public(address: str) -> bool:
     parsed = ipaddress.ip_address(address)
     return parsed.version == 4 and parsed.is_global and not parsed.is_multicast

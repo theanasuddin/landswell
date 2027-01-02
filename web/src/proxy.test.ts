@@ -43,6 +43,14 @@ describe("proxy", () => {
     expect(updateSession).toHaveBeenCalledOnce();
   });
 
+  it("asks for an account where an app wants in, even in the demo", async () => {
+    vi.mocked(updateSession).mockResolvedValue({ response: NextResponse.next(), signedIn: false });
+    const from = "/connect?client_id=https%3A%2F%2Fexample.com%2Fapp.json&state=x";
+    const response = await proxy(new NextRequest(`http://localhost${from}`, { headers: { cookie: "cp-demo=demo_abc" } }));
+    expect(response.headers.get("location")).toBe(`http://localhost/sign-in?next=${encodeURIComponent(from)}`);
+    expect(await visit(from, true)).toBeNull();
+  });
+
   it("lets the page for adding a job wait when another site brings a link", async () => {
     const brought = "/jobs/add?url=https%3A%2F%2Fexample.fi%2F1&to=board";
     const from = (site: string) => ({ "sec-fetch-site": site, cookie: "cp-demo=demo_abc" });

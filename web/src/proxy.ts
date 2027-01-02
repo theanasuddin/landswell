@@ -19,6 +19,8 @@ export const config = {
     "/insights/:path*",
     "/agent/:path*",
     "/settings/:path*",
+    // Where Claude and other apps ask whether they may use Landswell for someone.
+    "/connect/:path*",
   ],
 };
 
@@ -57,8 +59,8 @@ export async function proxy(request: NextRequest) {
   // It only sends people on, wherever they come from.
   if (pathname === "/jobs/share") return NextResponse.next();
   if (pathname === "/jobs/add" && bringsAnAd(request)) return askFirst(request);
-  // The demo needs no account, and nothing from Supabase.
-  if (request.cookies.get(DEMO_COOKIE)?.value && isAppPath(pathname)) return NextResponse.next();
+  // The demo needs no account, and nothing from Supabase. It has nothing to let an app into either.
+  if (pathname !== "/connect" && request.cookies.get(DEMO_COOKIE)?.value && isAppPath(pathname)) return NextResponse.next();
 
   const { response, signedIn } = await updateSession(request);
 

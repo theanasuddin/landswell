@@ -55,10 +55,11 @@ async def keep(
     *,
     reason: str | None = None,
     by_agent: bool = False,
+    done_by: str | None = None,
     run_id: uuid.UUID | None = None,
 ) -> Application:
     """Put a job on the person's list. One that's there already stays where it is, and gets
-    the agent's reason when there's a new one."""
+    the agent's reason when there's a new one. `done_by` is an app such as Claude."""
     added = await session.scalar(
         insert(Application)
         .values(user_id=user_id, job_id=job_id, reason=reason, run_id=run_id)
@@ -68,7 +69,13 @@ async def keep(
     mine = (Application.user_id == user_id, Application.job_id == job_id)
     if added:
         session.add(
-            ApplicationEvent(application_id=added, kind="stage", stage="saved", by_agent=by_agent)
+            ApplicationEvent(
+                application_id=added,
+                kind="stage",
+                stage="saved",
+                by_agent=by_agent,
+                done_by=done_by,
+            )
         )
     elif reason:
         await session.execute(update(Application).where(*mine).values(reason=reason, run_id=run_id))
@@ -121,12 +128,15 @@ async def move(
     *,
     today: date,
     by_agent: bool = False,
+    done_by: str | None = None,
 ) -> None:
     """Take an application to another stage, and write that down."""
     if (stage, outcome) == (application.stage, application.outcome):
         return
     came_from = application.stage
-    corrected = await _write_down_move(session, application, stage, outcome, by_agent=by_agent)
+    corrected = await _write_down_move(
+        session, application, stage, outcome, by_agent=by_agent, done_by=done_by
+    )
     application.stage, application.outcome = stage, outcome
     if came_from == "saved":
         await stay_with_it(session, application)
@@ -191,6 +201,7 @@ async def _write_down_move(
     outcome: Outcome | None,
     *,
     by_agent: bool,
+    done_by: str | None,
 ) -> bool:
     """Add the move to the history. Returns whether it only corrected the one before."""
     now = datetime.now(UTC)
@@ -207,7 +218,7 @@ async def _write_down_move(
     if (
         len(moves) == 2
         and moves[0].at > now - SLIP
-        and moves[0].by_agent == by_agent
+        and (moves[0].by_agent, moves[0].done_by) == (by_agent, done_by)
         and ORDER[stage] <= ORDER[application.stage]
     ):
         last, before = moves
@@ -225,6 +236,7 @@ async def _write_down_move(
             stage=stage,
             outcome=outcome,
             by_agent=by_agent,
+            done_by=done_by,
             at=now,
         )
     )

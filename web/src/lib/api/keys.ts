@@ -73,6 +73,9 @@ export const preparationsKey = ["preparation"] as const;
 export const preparationKey = (applicationId: string) => [...preparationsKey, applicationId] as const;
 /** A letter before its last draft, to look at next to that one. */
 export const previousTextKey = (id: string) => [...allTextsKey, "previous", id] as const;
+/** The apps that someone uses Landswell from. */
+export const assistantsKey = ["assistants"] as const;
+export const assistantWishKey = (wish: object | null) => ["assistant-wish", wish] as const;
 /** How someone writes. */
 export const writingKey = ["writing"] as const;
 export const cvsKey = ["cv"] as const;

@@ -216,6 +216,13 @@ const EVENT_TITLES: Record<Exclude<ApplicationEvent["kind"], "stage">, string> =
 
 /** What happened, in the words of the person's own history. `before` is the move before it. */
 export function eventTitle(event: ApplicationEvent, before?: ApplicationEvent): string {
+  const title = whatHappened(event, before);
+  // Claude and the like move jobs when someone lets them, and the history says which one it was.
+  if (!event.done_by) return title;
+  return title === "Saved" ? `Saved by ${event.done_by}` : `${title}, set by ${event.done_by}`;
+}
+
+function whatHappened(event: ApplicationEvent, before?: ApplicationEvent): string {
   if (event.kind === "note" && event.by_agent) return "Note from the agent";
   // "Asked Neea Turunen about the job"
   if (event.kind === "email" && event.text) return event.text;

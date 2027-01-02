@@ -62,6 +62,10 @@ LEFT_OUT = {
     "tasks",
     "model_calls",
     "model_errands",
+    # Whoever gets their account back from a copy lets their assistants in again.
+    "assistant_apps",
+    "assistants",
+    "assistant_keys",
     # How well everything ran, which says nothing about anyone.
     "service_days",
     # The demo makes itself again.

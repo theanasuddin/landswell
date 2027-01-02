@@ -132,6 +132,9 @@ New:
   should do: letters, your CV, interviews, the agent, or all four.
 - Use a model on your own computer, with Ollama, LM Studio or a program like them. The page you have open asks it,
   so there's nothing to install. Landswell tells you what to switch on when the program doesn't let it in.
+- Use Landswell from Claude, ChatGPT or any other app that speaks MCP. Ask there for jobs that fit you, and have a
+  letter put on your board, where it's checked like the others. You say what the app may do, and you can disconnect
+  it in the settings.
 
 Better:
 

@@ -4,12 +4,12 @@ and it brings the answers. `landswell.llm.errands` has the rest."""
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Query, Request
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from landswell.api.schemas import ERROR_RESPONSES, ErrandAnswerIn, ErrandOut, ErrandsOut
 from landswell.core.auth import CurrentUserDep, not_in_the_demo
-from landswell.core.config import Settings
+from landswell.core.config import SettingsDep
 from landswell.core.db import SessionDep
 from landswell.core.errors import ApiError
 from landswell.llm import errands
@@ -21,13 +21,6 @@ router = APIRouter(
     responses=ERROR_RESPONSES,
     dependencies=[not_in_the_demo("The demo doesn't ask any models.")],
 )
-
-
-def _settings(request: Request) -> Settings:
-    return request.app.state.settings
-
-
-SettingsDep = Annotated[Settings, Depends(_settings)]
 
 
 @router.get("")

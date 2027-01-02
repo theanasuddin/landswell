@@ -180,7 +180,7 @@ describe("the order on the board", () => {
 });
 
 function moved(stage: ApplicationEvent["stage"], more: Partial<ApplicationEvent> = {}): ApplicationEvent {
-  return { id: 1, kind: "stage", stage, outcome: null, text: null, by_agent: false, at: "", edited_at: null, ...more };
+  return { id: 1, kind: "stage", stage, outcome: null, text: null, by_agent: false, done_by: null, at: "", edited_at: null, ...more };
 }
 
 describe("the history", () => {
@@ -189,6 +189,11 @@ describe("the history", () => {
     expect(eventTitle(moved("saved", { by_agent: true }))).toBe("Saved by the agent");
     // The agent wrote it down, and the person did it.
     expect(eventTitle(moved("applied", { by_agent: true }), moved("saved"))).toBe("Applied");
+    expect(eventTitle(moved("saved", { done_by: "Claude" }))).toBe("Saved by Claude");
+    expect(eventTitle(moved("applied", { done_by: "Claude" }), moved("saved"))).toBe("Applied, set by Claude");
+    expect(eventTitle(moved("closed", { done_by: "Claude", outcome: "no_answer" }))).toBe(
+      "Closed without an answer, set by Claude",
+    );
     expect(eventTitle(moved(null, { kind: "note", text: "Call Laura", by_agent: true }))).toBe("Note from the agent");
     expect(eventTitle(moved("interview"), moved("applied"))).toBe("Interview");
     expect(eventTitle(moved("saved"), moved("applied"))).toBe("Moved back to saved");

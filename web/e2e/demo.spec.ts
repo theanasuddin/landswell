@@ -267,6 +267,26 @@ test("nobody gets in without a key", async ({ page, request, baseURL }) => {
   if (API.startsWith("https:")) expect(await status("/docs")).toBe(404);
 });
 
+test("an app such as Claude finds its way in", async ({ page, request, baseURL }) => {
+  // All it has is the address that someone gave it. The rest follows from the answers.
+  const address = `${baseURL}/mcp`;
+  const shut = await request.post(address, { data: {} });
+  expect(shut.status()).toBe(401);
+  const about = /resource_metadata="([^"]+)"/.exec(shut.headers()["www-authenticate"])![1];
+  const door = await (await request.get(about)).json();
+  expect(door.resource).toBe(address);
+  const keys = await (
+    await request.get(`${door.authorization_servers[0]}/.well-known/oauth-authorization-server`)
+  ).json();
+  expect(keys.issuer).toBe(door.authorization_servers[0]);
+  const code = await request.post(keys.token_endpoint, { form: { grant_type: "authorization_code", code: "lw_guess" } });
+  expect([code.status(), (await code.json()).error]).toEqual([400, "invalid_grant"]);
+
+  // Nobody lets one in without signing in first, and then they're back at the question.
+  await page.goto(`${keys.authorization_endpoint}?client_id=x`);
+  await expect(page).toHaveURL(/\/sign-in\?next=%2Fconnect%3Fclient_id%3Dx$/);
+});
+
 test("anyone can see whether everything runs", async ({ page }) => {
   await page.goto("/status");
   const parts = page.getByRole("region", { name: "Part by part" });

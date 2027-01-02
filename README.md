@@ -81,6 +81,9 @@ account at OpenRouter with a button, or bring a key from OpenAI, Anthropic, Goog
 others. A server that speaks one of their formats works too, and so does a model on your own computer, with
 Ollama or LM Studio. A letter by one of the strongest costs a few cents.
 
+If you already have Claude or ChatGPT, use Landswell from there. Give it one address and say yes, and it can find
+jobs here, read what they ask for and leave a letter on your board. Its letters go through the same checks.
+
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/images/letter-light.png">
   <img src="docs/images/letter-dark.png" alt="A cover letter in Landswell. The sentence &quot;I've led a team of five developers&quot; is underlined, and the app asks whether it's true, because the profile doesn't say so.">
@@ -252,6 +255,7 @@ part, and [the deployment guide](docs/deploy.md) walks through setting up Supaba
 39. [Two models at Azure step in, and people say who may read their texts](docs/decisions/0039-two-models-at-azure.md)
 40. [People can bring a key from any company, or a server of their own](docs/decisions/0040-any-key-and-any-address.md)
 41. [The open page asks models on someone's own computer](docs/decisions/0041-models-on-ones-own-computer.md)
+42. [Claude and ChatGPT use Landswell through one address](docs/decisions/0042-landswell-from-other-assistants.md)
 
 </details>
 

@@ -113,6 +113,10 @@ export type ModelProvider = Schemas["ModelProviderOut"];
 /** What there is to pick from with an account of one's own. */
 export type Offer = Schemas["OfferOut"];
 export type OfferedModel = Schemas["OfferedModelOut"];
+/** An app such as Claude that uses Landswell for someone. */
+export type Assistant = Schemas["AssistantOut"];
+export type AssistantWish = Schemas["AssistantWishIn"];
+export type AssistantAnswer = Schemas["AssistantAnswerIn"];
 /** Which emails someone gets, and when. */
 export type EmailSettings = Schemas["EmailSettingsOut"];
 export type EmailSettingsInput = Schemas["EmailSettingsIn"];

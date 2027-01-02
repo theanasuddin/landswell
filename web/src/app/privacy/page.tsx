@@ -30,6 +30,7 @@ const KEPT = [
   "What you asked the agent, what it did and what it answered.",
   "The emails we sent you, and the feedback you sent us, with the page you were on and your browser.",
   "How often a language model worked for you and which one it was, without what it was asked.",
+  "The apps you've connected, such as Claude: when, what each may do and when it was last here.",
   "The models you've picked, and the keys to accounts of your own, if you add any. They're locked, and we never show them again.",
 ];
 
@@ -211,6 +212,13 @@ export default function PrivacyPage() {
             If you run a model on your own computer, the page you have open takes our questions to it. They wait on our
             server until it does, locked, and they&apos;re deleted when the answer is back. When your computer doesn&apos;t
             answer, one of the free models does, unless you&apos;ve switched off the companies that run them.
+          </p>
+          <p>
+            If you connect Claude, ChatGPT or another app, it can look for jobs here and read what you have on your profile,
+            under &quot;More about you&quot; and on your board, with your letters and answers. It also gets what we know about
+            how you write and what you&apos;ve noted about an employer. What it reads goes to the company that runs it, by
+            the terms you have with them. Your name, your contact details, your files, the lowest salary you name and the
+            people you&apos;ll meet stay with us. You can disconnect it in the settings, and it gets nothing more from then on.
           </p>
           <p>
             The score of a job comes from fixed rules. No model has a say in it, and none is told the lowest

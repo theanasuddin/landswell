@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 
-import { CopyButton } from "@/components/ui/copy-button";
+import { CopyLine, Steps } from "@/components/ui/steps";
 import { Segmented } from "@/components/ui/segmented";
 import { useClientValue } from "@/components/ui/use-client-value";
 import type { InTheWay } from "@/lib/local-models";
@@ -79,7 +79,7 @@ function LetUsIn({ provider, name }: { provider: string; name: string }) {
           <Said>{name} is running, but it doesn&apos;t let this page in yet.</Said> Look for &quot;CORS&quot; or
           &quot;allowed origins&quot; in its settings, and add this address:
         </p>
-        <Line text={site} />
+        <CopyLine text={site} />
       </>
     );
   }
@@ -100,7 +100,7 @@ function OllamaSteps({ site }: { site: string }) {
         <Steps>
           <li>
             Open the Terminal app and run this:
-            <Line text={`setx OLLAMA_ORIGINS "${site}"`} />
+            <CopyLine text={`setx OLLAMA_ORIGINS "${site}"`} />
           </li>
           <ContextLength />
           <li>Quit Ollama with its icon at the bottom right, and start it again.</li>
@@ -109,7 +109,7 @@ function OllamaSteps({ site }: { site: string }) {
         <Steps>
           <li>
             Open the Terminal app and run this:
-            <Line text={`launchctl setenv OLLAMA_ORIGINS "${site}"`} />
+            <CopyLine text={`launchctl setenv OLLAMA_ORIGINS "${site}"`} />
           </li>
           <ContextLength />
           <li>Quit Ollama in the menu bar, and open it again.</li>
@@ -118,7 +118,7 @@ function OllamaSteps({ site }: { site: string }) {
         <Steps>
           <li>
             Run <code className="font-mono text-xs text-fg">sudo systemctl edit ollama</code> and add these lines:
-            <Line
+            <CopyLine
               text={`[Service]\nEnvironment="OLLAMA_ORIGINS=${site}"\nEnvironment="OLLAMA_CONTEXT_LENGTH=${CONTEXT}"`}
             />
           </li>
@@ -136,19 +136,4 @@ const CONTEXT = 16_384;
 
 function ContextLength() {
   return <li>In the settings of Ollama, raise the context length to 16k or more. Our questions are long.</li>;
-}
-
-function Steps({ children }: { children: ReactNode }) {
-  return <ol className="list-decimal space-y-3 pl-5 marker:text-fg-muted">{children}</ol>;
-}
-
-function Line({ text }: { text: string }) {
-  return (
-    <div className="mt-2 flex flex-col items-start gap-2 sm:flex-row">
-      <pre className="w-full min-w-0 sm:w-auto sm:flex-1 whitespace-pre-wrap rounded-lg bg-surface px-3 py-2 font-mono text-xs leading-relaxed text-fg ring-1 ring-line [overflow-wrap:anywhere]">
-        {text}
-      </pre>
-      <CopyButton text={text} />
-    </div>
-  );
 }

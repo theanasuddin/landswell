@@ -5770,6 +5770,268 @@
         }
       }
     },
+    "/assistants": {
+      "get": {
+        "tags": [
+          "assistants"
+        ],
+        "summary": "Read Assistants",
+        "operationId": "read_assistants_assistants_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The demo doesn't do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields need fixing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/assistants/{assistant_id}": {
+      "delete": {
+        "tags": [
+          "assistants"
+        ],
+        "summary": "Disconnect",
+        "description": "It can't do anything here from this moment on.",
+        "operationId": "disconnect_assistants__assistant_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "assistant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Assistant Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in, or the session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The demo doesn't do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields need fixing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There's no such thing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assistants/asked": {
+      "post": {
+        "tags": [
+          "assistants"
+        ],
+        "summary": "Look",
+        "description": "Who it is that wants in.",
+        "operationId": "look_assistants_asked_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantWishIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantWishOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The demo doesn't do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Nobody should be sent back there",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/assistants/answered": {
+      "post": {
+        "tags": [
+          "assistants"
+        ],
+        "summary": "Answer",
+        "description": "The person's yes or no, and where it takes them.",
+        "operationId": "answer_assistants_answered_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantAnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoToOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The demo doesn't do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Nobody should be sent back there",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/models/errands": {
       "get": {
         "tags": [
@@ -18811,6 +19073,270 @@
         "title": "AskedSkillOut",
         "description": "A skill that jobs within reach ask for as a must."
       },
+      "AssistantAnswerIn": {
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Client Id"
+          },
+          "redirect_uri": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Redirect Uri"
+          },
+          "response_type": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Response Type",
+            "default": ""
+          },
+          "code_challenge": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Code Challenge",
+            "default": ""
+          },
+          "code_challenge_method": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Code Challenge Method",
+            "default": ""
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "resource": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource"
+          },
+          "let_in": {
+            "type": "boolean",
+            "title": "Let In"
+          },
+          "may_change": {
+            "type": "boolean",
+            "title": "May Change",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "client_id",
+          "redirect_uri",
+          "let_in"
+        ],
+        "title": "AssistantAnswerIn"
+      },
+      "AssistantOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place"
+          },
+          "may_change": {
+            "type": "boolean",
+            "title": "May Change"
+          },
+          "connected_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Connected At"
+          },
+          "used_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Used At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "place",
+          "may_change",
+          "connected_at",
+          "used_at"
+        ],
+        "title": "AssistantOut",
+        "description": "An app such as Claude that can use Landswell for the person."
+      },
+      "AssistantWishIn": {
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Client Id"
+          },
+          "redirect_uri": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Redirect Uri"
+          },
+          "response_type": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Response Type",
+            "default": ""
+          },
+          "code_challenge": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Code Challenge",
+            "default": ""
+          },
+          "code_challenge_method": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Code Challenge Method",
+            "default": ""
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "resource": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource"
+          }
+        },
+        "type": "object",
+        "required": [
+          "client_id",
+          "redirect_uri"
+        ],
+        "title": "AssistantWishIn",
+        "description": "What an app put into the address of our page."
+      },
+      "AssistantWishOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place"
+          },
+          "to_change": {
+            "type": "boolean",
+            "title": "To Change"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "place",
+          "to_change"
+        ],
+        "title": "AssistantWishOut",
+        "description": "Who wants in."
+      },
+      "AssistantsOut": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "connected": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantOut"
+            },
+            "type": "array",
+            "title": "Connected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "address",
+          "connected"
+        ],
+        "title": "AssistantsOut"
+      },
       "AttachmentAddedOut": {
         "properties": {
           "id": {
@@ -24030,6 +24556,17 @@
             "type": "boolean",
             "title": "By Agent"
           },
+          "done_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done By"
+          },
           "at": {
             "type": "string",
             "format": "date-time",
@@ -24056,6 +24593,7 @@
           "outcome",
           "text",
           "by_agent",
+          "done_by",
           "at",
           "edited_at"
         ],
@@ -24891,6 +25429,19 @@
           "stories"
         ],
         "title": "FullProfileOut"
+      },
+      "GoToOut": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "GoToOut"
       },
       "GoalIn": {
         "properties": {

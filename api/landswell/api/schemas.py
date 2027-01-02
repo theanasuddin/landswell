@@ -371,6 +371,60 @@ class ModelsOut(BaseModel):
     models: list[ModelUseOut]
 
 
+# Assistants that someone lets in
+
+
+class AssistantOut(BaseModel):
+    """An app such as Claude that can use Landswell for the person."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+    # The site it's at, or null for a program on their own computer
+    place: str | None
+    may_change: bool
+    connected_at: datetime
+    used_at: datetime
+
+
+class AssistantsOut(BaseModel):
+    # What to give an app, so that it finds us
+    address: str
+    connected: list[AssistantOut]
+
+
+class AssistantWishIn(BaseModel):
+    """What an app put into the address of our page."""
+
+    client_id: Annotated[str, Field(min_length=1, max_length=2_000)]
+    redirect_uri: Annotated[str, Field(min_length=1, max_length=2_000)]
+    response_type: Annotated[str, Field(max_length=50)] = ""
+    code_challenge: Annotated[str, Field(max_length=200)] = ""
+    code_challenge_method: Annotated[str, Field(max_length=20)] = ""
+    scope: Annotated[str | None, Field(max_length=500)] = None
+    state: Annotated[str | None, Field(max_length=4_000)] = None
+    resource: Annotated[str | None, Field(max_length=2_000)] = None
+
+
+class AssistantWishOut(BaseModel):
+    """Who wants in."""
+
+    name: str
+    place: str | None
+    # Whether it asks to put something on their board, or only to look
+    to_change: bool
+
+
+class AssistantAnswerIn(AssistantWishIn):
+    let_in: bool
+    may_change: bool = False
+
+
+class GoToOut(BaseModel):
+    url: str
+
+
 class SharedModelOut(BaseModel):
     """One of the free models that everyone here shares."""
 
@@ -2011,6 +2065,8 @@ class EventOut(BaseModel):
     outcome: Outcome | None
     text: str | None
     by_agent: bool
+    # An app such as Claude that did it for them.
+    done_by: str | None
     at: datetime
     edited_at: datetime | None
 

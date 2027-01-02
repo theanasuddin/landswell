@@ -1094,6 +1094,25 @@ Decision 3 explains the choice of models, decision 4 what they do for the scores
 letters and who corrects them, decision 16 what happens with pictures, decision 20 how people pick
 their own, decision 40 how they bring a key, and decision 41 how a model on their own computer is asked.
 
+## Landswell from other assistants
+
+Claude, ChatGPT and other apps can use Landswell for someone, through the Model Context Protocol. They find everything
+from one address, `/mcp` on the site, which `web/next.config.ts` passes on to the API with the few others they need.
+
+| Place | What it does |
+| --- | --- |
+| `assistants/apps.py` | which app it is: what it says about itself, and where it may have people sent back to |
+| `assistants/access.py` | a yes, a code and the keys that follow, as OAuth 2.1 has them |
+| `assistants/tools.py` | the twelve tools, and what they leave out of their answers |
+| `api/oauth.py` | the addresses that assistants ask, in the words of the standards |
+| `api/assistant_talk.py` | one message of an assistant, read and answered by the protocol's own library |
+| `api/assistants.py` | the same from the person's side: who wants in, yes or no, who's connected |
+| `/connect` in `web/` | the page where someone says yes or no |
+
+Each message stands for itself, so any server can take the next one. The tools use the same search, board and checks as
+our own agent and our own letters, and they ask no model. `assistants` has who's connected, `assistant_keys` the hashes of
+their keys, and `application_events.done_by` which of them saved or moved a job. Decision 42 has the reasons.
+
 ## Limits
 
 Everything runs on free plans, so a few limits keep one person or one script from using them up.

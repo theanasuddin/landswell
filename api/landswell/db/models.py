@@ -62,6 +62,11 @@ def _text_list() -> Mapped[list[str]]:
     return mapped_column(ARRAY(Text), server_default=text("'{}'"), nullable=False)
 
 
+def _in_list(column: str, values: tuple[str, ...]) -> str:
+    quoted = ", ".join(f"'{value}'" for value in values)
+    return f"{column} in ({quoted})"
+
+
 def _json_list() -> Mapped[list[dict[str, Any]]]:
     return mapped_column(JSONB, server_default=text("'[]'::jsonb"), nullable=False)
 
@@ -271,6 +276,68 @@ class ModelErrand(Base):
     ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
+ASSISTANT_KEYS = ("code", "access", "refresh")
+
+
+class AssistantApp(Base):
+    """An app that someone wanted to connect, as it describes itself. Nobody has checked that."""
+
+    __tablename__ = "assistant_apps"
+
+    # The address of its own description, or an ID that we gave it.
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    # Where it may have people sent back to.
+    returns_to: Mapped[list[str]] = mapped_column(JSONB, nullable=False)
+    read_at: Mapped[datetime] = _created_at()
+
+
+class Assistant(Base):
+    """An app such as Claude that someone has let into their account."""
+
+    __tablename__ = "assistants"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey(f"{SCHEMA}.profiles.user_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    app_id: Mapped[str] = mapped_column(Text, nullable=False)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    # The site that it's at. Empty for a program on their own computer.
+    place: Mapped[str | None] = mapped_column(Text)
+    # Whether it may put jobs and letters on their board, or only look.
+    may_change: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    allowed_at: Mapped[datetime] = _created_at()
+    # When it came with the code that it got. Until then it isn't connected.
+    connected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AssistantKey(Base):
+    """What such an app shows us to get in. We only keep a hash of it."""
+
+    __tablename__ = "assistant_keys"
+    __table_args__ = (CheckConstraint(_in_list("kind", ASSISTANT_KEYS), name="kind_known"),)
+
+    digest: Mapped[bytes] = mapped_column(LargeBinary, primary_key=True)
+    assistant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey(f"{SCHEMA}.assistants.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    # What the app has to say again when it brings its code.
+    details: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class SecondStep(Base):
     """What goes with a second step at sign-in. Supabase keeps the phone itself."""
 
@@ -351,11 +418,6 @@ ATTACHMENT_KINDS = (
     "other",
 )
 SHEET_KINDS = ("references", "projects", "statement")
-
-
-def _in_list(column: str, values: tuple[str, ...]) -> str:
-    quoted = ", ".join(f"'{value}'" for value in values)
-    return f"{column} in ({quoted})"
 
 
 def _owner() -> Mapped[uuid.UUID]:
@@ -1201,6 +1263,8 @@ class ApplicationEvent(Base):
     # What a note says, or who an email went to and what it was about.
     text: Mapped[str | None] = mapped_column(Text)
     by_agent: Mapped[bool] = _no()
+    # An app such as Claude that did it for them.
+    done_by: Mapped[str | None] = mapped_column(Text)
     at: Mapped[datetime] = _created_at()
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

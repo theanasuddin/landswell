@@ -9,6 +9,7 @@ import { useMe } from "@/lib/api/queries";
 
 import { AccountSection } from "./account-section";
 import { AppearanceSection } from "./appearance-section";
+import { AssistantsSection } from "./assistants-section";
 import { DataSection } from "./data-section";
 import { EmailsSection } from "./emails-section";
 import { EmployersSection } from "./employers-section";
@@ -25,6 +26,7 @@ const SECTIONS = [
   { id: "emails", label: "Emails" },
   { id: "appearance", label: "Appearance" },
   { id: "models", label: "Models" },
+  { id: "assistants", label: "Claude and ChatGPT" },
   { id: "limits", label: "Daily limits" },
   { id: "sign-in", label: "Signing in" },
   { id: "account", label: "Account" },
@@ -65,6 +67,7 @@ export function SettingsView() {
           <EmailsSection inDemo={inDemo} />
           <AppearanceSection />
           <ModelsSection inDemo={inDemo} />
+          <AssistantsSection inDemo={inDemo} />
           <LimitsSection inDemo={inDemo} />
           {inDemo ? null : <SecuritySection />}
           <AccountSection email={me.email} inDemo={inDemo} />

@@ -11,6 +11,7 @@ from landswell.api import (
     adding,
     agent,
     applications,
+    assistants,
     attachments,
     companies,
     cv_versions,
@@ -33,6 +34,7 @@ from landswell.api import (
     messages,
     model_errands,
     numbers,
+    oauth,
     outreach,
     packs,
     preparation,
@@ -118,6 +120,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(jobs.router)
     app.include_router(companies.router)
     app.include_router(employers.router)
+    app.include_router(assistants.router)
+    app.include_router(oauth.router)
     app.include_router(model_errands.router)
     app.include_router(language_models.router)
     app.include_router(searches.router)

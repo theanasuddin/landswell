@@ -6,6 +6,7 @@ import {
   Bookmark,
   Bot,
   Building2,
+  Cable,
   Check,
   Compass,
   Cpu,
@@ -350,6 +351,16 @@ function Palette({ close }: { close: () => void }) {
             >
               <Cpu aria-hidden="true" />
               Choose your models
+            </Item>
+          )}
+          {inDemo ? null : (
+            <Item
+              value="Use Landswell from Claude or ChatGPT"
+              keywords={["mcp", "connector", "plugin", "assistant", "connect", "cursor", "claude code", "openai", "anthropic"]}
+              onSelect={() => run(() => router.push("/settings#assistants"))}
+            >
+              <Cable aria-hidden="true" />
+              Use Landswell from Claude or ChatGPT
             </Item>
           )}
           {inDemo ? null : (

@@ -31,7 +31,13 @@ Share = Literal[
     "try_email",
 ]
 Action = Literal[
-    Share, "send_message", "set_document", "add_attachment", "change_in_demo", "watch_letter"
+    Share,
+    "send_message",
+    "set_document",
+    "add_attachment",
+    "change_in_demo",
+    "watch_letter",
+    "help_assistant",
 ]
 SHARES: tuple[Share, ...] = get_args(Share)
 
@@ -72,6 +78,9 @@ DAILY_LIMITS: dict[Action, int] = {
     "change_in_demo": 500,
     # The demo's letter is a recording, so this asks no model. There are twelve of them.
     "watch_letter": 40,
+    # What Claude or another assistant asks of us for someone. It thinks for itself, so none of it
+    # takes a model of ours. Each reads some of the database, which may give 5 GB a month.
+    "help_assistant": 400,
 }
 
 
