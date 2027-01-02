@@ -146,7 +146,7 @@ that the database sends and the API checks. Nobody needs to copy the secret anyw
    select count(*) from app.jobs where closed_at is null;
    ```
 
-   `status_code` should be 200. The first runs read all 47 boards, which takes about two
+   `status_code` should be 200. The first runs read all the boards, which takes about two
    minutes. After that each board is read again every four hours.
 
 To pause the scheduler, set `tick_url` back to `''`. To change the secret, run

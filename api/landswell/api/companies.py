@@ -83,7 +83,8 @@ async def add_company(body: CompanyIn, user: CurrentUserDep, session: SessionDep
         raise ApiError(
             422,
             "unsupported_link",
-            "We can read job boards on Greenhouse, Lever, Ashby, Recruitee and Teamtailor.",
+            "We can read job boards on Greenhouse, Lever, Ashby, Recruitee, Teamtailor, Workable, "
+            "SmartRecruiters and Personio.",
             field="url",
         )
     if company := await company_with(session, board):
@@ -116,6 +117,7 @@ def _out(company: Company) -> CompanyOut:
         ats=company.ats,
         page=board_page(board_of(company)),
         open_jobs=company.open_jobs,
+        tech_only=company.tech_only,
         last_success_at=company.last_success_at,
         last_error=company.last_error,
     )
@@ -130,6 +132,7 @@ def _found(each: FoundBoard) -> FoundCompanyOut:
         ats=each.board.ats,
         page=board_page(each.board),
         open_jobs=len(each.jobs),
+        tech_only=each.tech_only,
         examples=[
             OpeningOut(title=job.title, place=job.locations[0] if job.locations else None)
             for job in examples

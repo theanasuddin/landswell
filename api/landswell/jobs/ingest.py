@@ -8,6 +8,7 @@ people see each opening once.
 import hashlib
 import json
 from collections import Counter
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from difflib import SequenceMatcher
@@ -174,13 +175,19 @@ async def ingest_board(
     jobs: list[NormalizedJob],
     *,
     keep_keys: frozenset[str] = frozenset(),
+    keep_ids: Collection[str] = frozenset(),
     now: datetime | None = None,
 ) -> IngestResult:
     """Bring the stored jobs of one company in line with what its board lists now.
 
-    `keep_keys` are jobs someone imported by link; they're stored even when they're
-    outside Europe. The caller commits.
+    `keep_keys` are jobs someone imported by link, and `keep_ids` those that are on somebody's
+    board, by the board's own ID. They're stored even when they're outside Europe. The caller
+    commits.
     """
+
+    def asked_for(job: NormalizedJob) -> bool:
+        return job_key(job) in keep_keys or job.external_id in keep_ids
+
     now = now or datetime.now(UTC)
     result = IngestResult()
 
@@ -193,7 +200,7 @@ async def ingest_board(
             result.skipped += 1
             continue
         seen_ids.add((job.source, job.external_id))
-        if is_open_application(job.title) and job_key(job) not in keep_keys:
+        if is_open_application(job.title) and not asked_for(job):
             result.skipped += 1
             continue
         prepared.append(_prepare(company, job))
@@ -242,14 +249,16 @@ async def ingest_board(
 
     for item in prepared:
         job = item.job
-        if item.scope == "outside" and job_key(job) not in keep_keys:
+        if item.scope == "outside" and not asked_for(job):
             # A posting that has moved out of Europe is closed below, as if it were gone.
             result.skipped += 1
             continue
         posting = postings.get((job.source, job.external_id))
         if posting is not None:
             row = jobs_by_id[posting.job_id]
-            if posting.content_hash != item.content_hash:
+            if job.opened:
+                posting.read_at = now
+            if job.opened and posting.content_hash != item.content_hash:
                 if row.url == posting.url:
                     _apply_fields(row, item, company)
                 if listed[row.id] == 1:
@@ -266,6 +275,9 @@ async def ingest_board(
             touched_jobs[row.id] = row
             continue
 
+        if not job.opened:
+            result.skipped += 1
+            continue
         row = jobs_by_fingerprint.get(item.fingerprint)
         if row is None:
             row = next(
@@ -308,6 +320,7 @@ async def ingest_board(
             raw=job.raw,
             first_seen_at=now,
             last_seen_at=now,
+            read_at=now,
         )
         session.add(posting)
         postings[(job.source, job.external_id)] = posting

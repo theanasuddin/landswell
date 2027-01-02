@@ -3968,6 +3968,8 @@ export interface components {
             page: string;
             /** Open Jobs */
             open_jobs: number;
+            /** Tech Only */
+            tech_only: boolean;
             /** Last Success At */
             last_success_at: string | null;
             /** Last Error */
@@ -5323,6 +5325,8 @@ export interface components {
             page: string;
             /** Open Jobs */
             open_jobs: number;
+            /** Tech Only */
+            tech_only: boolean;
             /** Examples */
             examples: components["schemas"]["OpeningOut"][];
         };

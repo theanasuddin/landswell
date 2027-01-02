@@ -19348,6 +19348,10 @@
             "type": "integer",
             "title": "Open Jobs"
           },
+          "tech_only": {
+            "type": "boolean",
+            "title": "Tech Only"
+          },
           "last_success_at": {
             "anyOf": [
               {
@@ -19380,6 +19384,7 @@
           "ats",
           "page",
           "open_jobs",
+          "tech_only",
           "last_success_at",
           "last_error"
         ],
@@ -23468,6 +23473,10 @@
             "type": "integer",
             "title": "Open Jobs"
           },
+          "tech_only": {
+            "type": "boolean",
+            "title": "Tech Only"
+          },
           "examples": {
             "items": {
               "$ref": "#/components/schemas/OpeningOut"
@@ -23482,6 +23491,7 @@
           "ats",
           "page",
           "open_jobs",
+          "tech_only",
           "examples"
         ],
         "title": "FoundCompanyOut",

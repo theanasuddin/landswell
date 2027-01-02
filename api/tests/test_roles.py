@@ -4,7 +4,7 @@ import pytest
 
 from landswell.reading.degrees import degrees_in, read_degree
 from landswell.reading.requirements import read_requirements
-from landswell.reading.roles import KINDS, ROLES, closeness, roles_in
+from landswell.reading.roles import KINDS, ROLES, closeness, is_tech, roles_in
 
 
 @pytest.mark.parametrize(
@@ -47,6 +47,22 @@ from landswell.reading.roles import KINDS, ROLES, closeness, roles_in
 )
 def test_the_kinds_of_work_in_a_title(title: str, roles: list[str]) -> None:
     assert set(roles_in(title)) == set(roles)
+
+
+def test_what_counts_as_tech_at_an_employer_that_hires_for_everything() -> None:
+    yes = """Item Data Specialist|Cybersecurity Engineer|Solutions Architect|Software Engineer
+    Ohjelmistosuunnittelija|IT Manager|Test Automation Engineer|Product Owner, Data Platform
+    Business Analyst|Power BI Developer|Ohjelmistoarkkitehti|Robotics Engineer|DevOps Engineer
+    Systemutvecklare|Praktikum Data Science|Research Engineer, Machine Learning"""
+    no = """Lead Engineer, Process|Sector Lead Architecture|Pohjatutkija|Security Officer
+    Arkkitehti|Mechanical Design Engineer|Project Manager|Energy Analyst|Test Engineer|Vartija
+    Technology Specialist, HVAC|Structural Engineer|Sähkösuunnittelija|Marketing Data Specialist"""
+
+    def titles(text: str) -> list[str]:
+        return [title.strip() for line in text.splitlines() for title in line.split("|")]
+
+    assert [title for title in titles(yes) if not is_tech(title)] == []
+    assert [title for title in titles(no) if is_tech(title)] == []
 
 
 def test_every_kind_of_work_is_in_one_group_of_the_filter() -> None:

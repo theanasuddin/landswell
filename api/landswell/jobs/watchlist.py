@@ -21,6 +21,8 @@ class WatchedCompany:
     country: str
     website: str
     region: Region = "us"
+    # For those that hire for much else: only their jobs in software, data and AI come in.
+    tech_only: bool = False
 
 
 WATCHLIST: tuple[WatchedCompany, ...] = (
@@ -98,6 +100,45 @@ WATCHLIST: tuple[WatchedCompany, ...] = (
     WatchedCompany("happeo", "Happeo", "recruitee", "happeo", "FI", "https://www.happeo.com"),
     # Sympa's careers page links to Teamtailor now; its Recruitee board is empty.
     WatchedCompany("sympa", "Sympa", "teamtailor", "sympa", "FI", "https://www.sympa.com"),
+    WatchedCompany("csc", "CSC", "recruitee", "cscfi", "FI", "https://csc.fi"),
+    WatchedCompany(
+        "upright", "Upright Project", "lever", "uprightproject", "FI", "https://uprightproject.com"
+    ),
+    WatchedCompany(
+        "futurice",
+        "Futurice",
+        "teamtailor",
+        "careers.futurice.com",
+        "FI",
+        "https://www.futurice.com",
+    ),
+    WatchedCompany("nitor", "Nitor", "workable", "nitor", "FI", "https://www.nitor.com"),
+    WatchedCompany("m-files", "M-Files", "workable", "m-files", "FI", "https://www.m-files.com"),
+    # Recruits for software companies, and names them in its ads.
+    WatchedCompany(
+        "talentbee", "TalentBee", "teamtailor", "talentbee", "FI", "https://www.talentbee.fi"
+    ),
+    WatchedCompany(
+        "konecranes",
+        "Konecranes",
+        "smartrecruiters",
+        "Konecranes",
+        "FI",
+        "https://www.konecranes.com",
+        tech_only=True,
+    ),
+    WatchedCompany(
+        "afry", "AFRY", "smartrecruiters", "AFRY", "SE", "https://afry.com", tech_only=True
+    ),
+    WatchedCompany(
+        "ramboll",
+        "Ramboll",
+        "smartrecruiters",
+        "Ramboll3",
+        "DK",
+        "https://www.ramboll.com",
+        tech_only=True,
+    ),
     # Elsewhere in the Nordics
     WatchedCompany(
         "truecaller", "Truecaller", "greenhouse", "truecaller", "SE", "https://www.truecaller.com"

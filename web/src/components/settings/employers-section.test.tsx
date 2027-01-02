@@ -12,6 +12,7 @@ const company = (id: number, name: string, open_jobs: number) => ({
   id,
   name,
   open_jobs,
+  tech_only: false,
   slug: name.toLowerCase(),
   ats: "ashby",
   page: `https://jobs.ashbyhq.com/${name.toLowerCase()}`,
@@ -23,6 +24,7 @@ const FOUND = {
   ats: "greenhouse",
   page: "https://job-boards.greenhouse.io/example",
   open_jobs: 12,
+  tech_only: false,
   examples: [
     { title: "Data Engineer", place: "Helsinki, Finland" },
     { title: "Designer", place: null },
@@ -66,6 +68,14 @@ describe("EmployersSection", () => {
     expect(lines.map((line) => line.textContent)).toEqual(["Reaktor9 jobs", "SmartlyNo jobs now"]);
     expect(link("Reaktor").getAttribute("href")).toBe("/jobs?company=reaktor&places=all");
     expect(all.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("says when only some of an employer's jobs come in", async () => {
+    show();
+    post.mockResolvedValueOnce(says({ known: [], found: [{ ...FOUND, ats: "smartrecruiters", tech_only: true }] }));
+    look("Example");
+    expect(await screen.findByText(/^12 open jobs in software, data and AI in Europe\. It has hundreds/)).toBeTruthy();
+    expect(link("See its board on SmartRecruiters").href).toBe(FOUND.page);
   });
 
   it("finds an employer, and adds it", async () => {

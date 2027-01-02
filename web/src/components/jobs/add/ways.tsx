@@ -43,7 +43,7 @@ export function Ways({ inDemo }: { inDemo: boolean }) {
         <Way icon={Link2} title="A link">
           {inDemo
             ? "To an ad on nearly any site. The demo doesn't open links, so this needs an account."
-            : "To an ad on an employer's own site or a job board. On Greenhouse, Lever, Ashby, Recruitee and Teamtailor, the employer's other openings come along."}
+            : "To an ad on an employer's own site or a job board. If the employer uses one of eight common systems, such as Teamtailor, Greenhouse or Workable, its other openings come along."}
         </Way>
         <Way icon={ClipboardPaste} title="The text">
           LinkedIn, JobTeaser, Duunitori and some others don&apos;t let programs in. Copy the whole ad there and

@@ -5,7 +5,8 @@ import asyncio
 import hashlib
 import re
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import get_args
@@ -17,12 +18,12 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from landswell.db.models import Company, Job, JobPosting
+from landswell.jobs.boards import for_europe, listed_on, with_ads
 from landswell.jobs.ingest import ingest_board
-from landswell.jobs.refresh import board_of
+from landswell.jobs.refresh import board_of, known_before
 from landswell.jobs.watchlist import teamtailor_hosts
+from landswell.reading.roles import is_tech
 from landswell.sources.base import Ats, Board, NormalizedJob, Region, SourceError
-from landswell.sources.locations import place_job
-from landswell.sources.registry import source_for
 from landswell.sources.text import fold, html_to_text, is_open_application
 from landswell.sources.urls import JobLink, job_key, parse_board_url
 
@@ -40,13 +41,15 @@ _LEGAL_FORMS = {
     *("oy", "oyj", "ab", "abp", "as", "asa", "aps", "gmbh", "ag", "se", "bv", "nv"),
     *("ltd", "limited", "inc", "llc", "plc", "corp", "sa", "srl", "spa"),
 }
-# Greenhouse and Lever have two sites each.
+# Greenhouse and Lever have two sites each. For Workable see `_on_workable`.
 _SITES: list[tuple[Ats, Region]] = [
     (ats, region)
     for ats in get_args(Ats)
     for region in get_args(Region)
-    if region == "us" or ats in ("greenhouse", "lever")
+    if ats != "workable" and (region == "us" or ats in ("greenhouse", "lever"))
 ]
+# It answers for any name, with an empty list when there's no such employer.
+_SAY_NOTHING: frozenset[Ats] = frozenset({"smartrecruiters"})
 
 
 class CannotAdd(Exception):
@@ -64,6 +67,8 @@ class FoundBoard:
     name: str
     # Those that are open to people in Europe.
     jobs: list[NormalizedJob]
+    # It has more than we have room for, and these are the ones in software, data and AI.
+    tech_only: bool = False
 
 
 @dataclass(frozen=True)
@@ -79,13 +84,15 @@ async def look_up(session: AsyncSession, client: httpx.AsyncClient, what: str) -
     if address and (board := parse_board_url(address, teamtailor_hosts())):
         if company := await company_with(session, board):
             return Lookup([company], [])
-        boards = [_found(board, await _read(client, board))]
+        boards = [_found(board, await _listed(client, board))]
     else:
         guesses = _guesses_from_address(address) if address else _guesses_from_name(what)
         if known := await _companies_called(session, guesses[0] if address else what):
             return Lookup(known, [])
         # The rest is less likely, so it's only asked for when those aren't there.
         boards = await _with_names(client, guesses[:2]) or await _with_names(client, guesses[2:])
+        if not any(each.jobs for each in boards):
+            boards += await _on_workable(client, guesses, hyphenated="-" in what)
     known: list[Company] = []
     found: list[FoundBoard] = []
     for each in boards:
@@ -101,9 +108,11 @@ async def look_up(session: AsyncSession, client: httpx.AsyncClient, what: str) -
 
 async def add_employer(session: AsyncSession, client: httpx.AsyncClient, board: Board) -> Company:
     """Store the employer and the jobs on its board. The caller commits."""
-    jobs = await _read(client, board)
-    company = await company_with(session, board, jobs) or await _store(session, board, jobs)
-    await ingest_board(session, company, jobs)
+    listed = await _listed(client, board)
+    company = await company_with(session, board, listed)
+    if company is None:
+        company = await _store(session, board, listed)
+    await _bring_in(session, client, company, listed)
     return company
 
 
@@ -112,30 +121,60 @@ async def import_job_link(session: AsyncSession, client: httpx.AsyncClient, link
     The caller commits."""
     company = await company_with(session, link.board)
     board = board_of(company) if company else link.board
-    jobs = await _read(client, board)
-    wanted = next((job for job in jobs if job_key(job) == link.key), None)
+    gone = CannotAdd(
+        "job_gone",
+        "That job isn't on the employer's board any more. It may have been filled.",
+        status=404,
+    )
+    listed = await _listed(client, board)
+    wanted = next((job for job in listed if job_key(job) == link.key), None)
     if wanted is None:
-        raise CannotAdd(
-            "job_gone",
-            "That job isn't on the employer's board any more. It may have been filled.",
-            status=404,
-        )
+        raise gone
     if company is None:
-        company = await _store(session, board, jobs)
-    await ingest_board(session, company, jobs, keep_keys=frozenset({link.key}))
+        company = await _store(session, board, listed)
+    await _bring_in(session, client, company, listed, wanted=link.key)
     job_id = await session.scalar(
         select(JobPosting.job_id).where(
             JobPosting.source == wanted.source, JobPosting.external_id == wanted.external_id
         )
     )
-    if job_id is None:  # pragma: no cover - ingest stores every kept job
-        raise CannotAdd("import_failed", "We couldn't store that job. Try again.", status=500)
+    if job_id is None:
+        # Still on the list, and its ad has been taken down.
+        raise gone
     return job_id
 
 
-async def _read(client: httpx.AsyncClient, board: Board) -> list[NormalizedJob]:
+async def _bring_in(
+    session: AsyncSession,
+    client: httpx.AsyncClient,
+    company: Company,
+    listed: list[NormalizedJob],
+    *,
+    wanted: str | None = None,
+) -> None:
+    before = await known_before(session, company)
+    with _in_plain_words():
+        jobs = await with_ads(client, board_of(company), listed, before, wanted=wanted)
+    asked_for = frozenset({wanted} if wanted else ())
+    await ingest_board(session, company, jobs, keep_keys=asked_for, keep_ids=before.kept)
+
+
+async def _listed(client: httpx.AsyncClient, board: Board) -> list[NormalizedJob]:
+    with _in_plain_words():
+        jobs = await listed_on(client, board)
+    if not jobs and board.ats in _SAY_NOTHING:
+        raise CannotAdd(
+            "unsupported_link",
+            f"{board.system} has no open jobs from '{board.token}' at the moment.",
+        )
+    return jobs
+
+
+@contextmanager
+def _in_plain_words() -> Iterator[None]:
+    """A board that doesn't answer, said to the person who asks for it."""
     try:
-        return await source_for(board.ats).fetch(client, board)
+        yield
     except SourceError as exc:
         if exc.retryable:
             said = f"{exc} Try again in a few minutes."
@@ -144,12 +183,13 @@ async def _read(client: httpx.AsyncClient, board: Board) -> list[NormalizedJob]:
 
 
 async def _store(session: AsyncSession, board: Board, jobs: list[NormalizedJob]) -> Company:
-    many = len(_for_europe(jobs))
+    ours, tech_only = _with_room(_for_europe(jobs))
+    many, those = len(ours), " in software, data and AI" if tech_only else ""
     if many > MOST_JOBS:
         raise CannotAdd(
             "too_many_jobs",
-            f"This employer has {many} open jobs in Europe, and Landswell has no room for that "
-            "many. You can still add single jobs that you like.",
+            f"This employer has {many} open jobs{those} in Europe, and Landswell has no room for "
+            "that many. You can still add single jobs that you like.",
             status=409,
         )
     open_jobs = select(func.count()).select_from(Job).where(Job.closed_at.is_(None))
@@ -170,6 +210,7 @@ async def _store(session: AsyncSession, board: Board, jobs: list[NormalizedJob])
             board_token=board.token,
             region=board.region,
             on_watchlist=False,
+            tech_only=tech_only,
             next_fetch_at=datetime.now(UTC) + timedelta(hours=4),
         )
         .on_conflict_do_nothing()
@@ -228,6 +269,7 @@ _MANY_EMPLOYERS = {
     *("linkedin", "indeed", "glassdoor", "monster", "stepstone", "xing", "wellfound", "google"),
     *("duunitori", "jobly", "oikotie", "tyomarkkinatori", "kuntarekry", "thehub", "jobbsafari"),
     *("greenhouse", "lever", "ashbyhq", "recruitee", "teamtailor", "myworkdayjobs", "workable"),
+    *("smartrecruiters", "personio", "jobylon"),
 }
 
 
@@ -275,31 +317,52 @@ def _likely(first: str, *others: str) -> list[str]:
 
 
 async def _with_names(client: httpx.AsyncClient, names: Iterable[str]) -> list[FoundBoard]:
-    async def there(board: Board) -> FoundBoard | None:
-        try:
-            async with asyncio.timeout(PATIENCE):
-                return _found(board, await source_for(board.ats).fetch(client, board))
-        except (SourceError, TimeoutError):
-            return None
-
     boards = [Board(ats, name, region) for name in names for ats, region in _SITES]
-    return [each for each in await asyncio.gather(*map(there, boards)) if each]
+    found = await asyncio.gather(*(_there(client, board) for board in boards))
+    return [each for each in found if each]
+
+
+async def _there(client: httpx.AsyncClient, board: Board) -> FoundBoard | None:
+    try:
+        async with asyncio.timeout(PATIENCE):
+            jobs = await listed_on(client, board)
+    except (SourceError, TimeoutError):
+        return None
+    return _found(board, jobs) if jobs or board.ats not in _SAY_NOTHING else None
+
+
+async def _on_workable(
+    client: httpx.AsyncClient, guesses: list[str], *, hyphenated: bool
+) -> list[FoundBoard]:
+    """Workable turns away programs that ask for boards that aren't there, for an hour or longer,
+    and then nobody's board can be read. So it's asked last, and for one name only."""
+    with_hyphen = (name for name in guesses if "-" in name)
+    name = next(with_hyphen, guesses[0]) if hyphenated else guesses[0]
+    board = await _there(client, Board("workable", name))
+    return [board] if board else []
 
 
 # What a board says
 
 
 def _found(board: Board, jobs: list[NormalizedJob]) -> FoundBoard:
-    return FoundBoard(board, name_of(board, jobs), _for_europe(jobs))
+    ours, tech_only = _with_room(_for_europe(jobs))
+    return FoundBoard(board, name_of(board, jobs), ours, tech_only)
+
+
+def _with_room(jobs: list[NormalizedJob]) -> tuple[list[NormalizedJob], bool]:
+    """All the jobs of an employer, or of a very large one only those in software, data and AI.
+    And whether it's the latter."""
+    if len(jobs) <= MOST_JOBS:
+        return jobs, False
+    return [job for job in jobs if is_tech(job.title)], True
 
 
 def _for_europe(jobs: Iterable[NormalizedJob]) -> list[NormalizedJob]:
     """The ones we'd keep. Some boards list a job once for each of its places."""
     kept: dict[tuple[str, str], NormalizedJob] = {}
     for job in jobs:
-        placement = place_job(job.locations, job.country_codes, job.title)
-        outside = placement.scope(job.work_mode == "remote") == "outside"
-        if not outside and not is_open_application(job.title):
+        if for_europe(job) and not is_open_application(job.title):
             kept.setdefault((job.title, job.description_html), job)
     return list(kept.values())
 

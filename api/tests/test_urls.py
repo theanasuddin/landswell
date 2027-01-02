@@ -60,6 +60,26 @@ TT_HOSTS = frozenset({"career.eficode.com"})
             "https://career.eficode.com/en/jobs/8890382-growth-marketing-lead",
             JobLink(Board("teamtailor", "career.eficode.com"), "8890382"),
         ),
+        (
+            "https://apply.workable.com/m-example/j/A1B2C3D4E5/apply/?utm_source=x",
+            JobLink(Board("workable", "m-example"), "a1b2c3d4e5"),
+        ),
+        (
+            "https://m-example.workable.com/j/A1B2C3D4E5",
+            JobLink(Board("workable", "m-example"), "a1b2c3d4e5"),
+        ),
+        # It doesn't say whose job it is.
+        ("https://apply.workable.com/j/A1B2C3D4E5", None),
+        (
+            "https://jobs.smartrecruiters.com/ExampleCranes/744000169495539-data-engineer?oga=true",
+            JobLink(Board("smartrecruiters", "ExampleCranes"), "744000169495539"),
+        ),
+        ("https://jobs.smartrecruiters.com/ExampleCranes/people", None),
+        (
+            "https://example-labs.jobs.personio.com/job/2919702?language=en",
+            JobLink(Board("personio", "example-labs"), "2919702"),
+        ),
+        ("https://example.jobs.personio.evil.com/job/1", None),
         ("https://careers.unknown-company.com/jobs/123-engineer", None),
         ("https://job-boards.greenhouse.io/../jobs/1", None),
         ("https://evil_host.recruitee.com/o/x", None),
@@ -85,6 +105,14 @@ def test_parse_job_url(url: str, expected: JobLink | None) -> None:
         ("https://career.eficode.com/people", Board("teamtailor", "career.eficode.com")),
         # One of its jobs is as good as the first page.
         ("https://siili.teamtailor.com/jobs/8850757-architect", Board("teamtailor", "siili")),
+        ("https://apply.workable.com/m-example/", Board("workable", "m-example")),
+        ("https://m-example.workable.com", Board("workable", "m-example")),
+        ("https://careers.smartrecruiters.com/Example2", Board("smartrecruiters", "Example2")),
+        ("https://example.jobs.personio.de/?language=en", Board("personio", "example")),
+        ("https://apply.workable.com", None),
+        ("https://www.workable.com/pricing", None),
+        ("https://careers.smartrecruiters.com/", None),
+        ("https://www.personio.de/produkt", None),
         ("https://job-boards.greenhouse.io", None),
         ("https://jobs.ashbyhq.com/", None),
         ("https://evil_host.recruitee.com", None),
@@ -107,6 +135,9 @@ def test_parse_board_url(url: str, expected: Board | None) -> None:
         Board("recruitee", "happeo"),
         Board("teamtailor", "siili"),
         Board("teamtailor", "career.eficode.com"),
+        Board("workable", "m-example"),
+        Board("smartrecruiters", "Example2"),
+        Board("personio", "example-labs"),
     ],
 )
 def test_the_page_of_a_board_leads_back_to_it(board: Board) -> None:

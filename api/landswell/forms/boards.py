@@ -70,7 +70,7 @@ async def _asked(client: httpx.AsyncClient, url: str, board: Board) -> Mapping[s
     try:
         answer = response.json()
     except ValueError as exc:
-        raise SourceError(f"{board.ats.title()} sent something we couldn't read.") from exc
+        raise SourceError(f"{board.system} sent something we couldn't read.") from exc
     return cast(Mapping[str, Any], answer) if isinstance(answer, dict) else {}
 
 

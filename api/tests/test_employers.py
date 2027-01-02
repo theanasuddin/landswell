@@ -1,5 +1,6 @@
 """Finding the job board behind a name or an address, and reading it from then on."""
 
+import re
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -17,10 +18,18 @@ from landswell.db.usage import DAILY_LIMITS
 from landswell.jobs import employers
 from landswell.jobs.employers import name_of
 from landswell.jobs.ingest import ingest_board
-from landswell.sources.base import Board
+from landswell.jobs.refresh import fetch_company
+from landswell.sources.base import Board, make_client
 from tests.conftest import TokenFactory, auth
 from tests.jobs_helpers import add_company, posting
-from tests.sources_fixtures import TEAMTAILOR_RSS, ashby_job, greenhouse_job
+from tests.sources_fixtures import (
+    TEAMTAILOR_RSS,
+    ashby_job,
+    greenhouse_job,
+    smart_ad,
+    smart_posting,
+    workable_job,
+)
 
 pytestmark = [pytest.mark.db, pytest.mark.usefixtures("db")]
 
@@ -54,6 +63,22 @@ class Boards:
 
     def teamtailor(self, host: str, feed: str) -> None:
         self.up[f"https://{host}/jobs.rss"] = {"status_code": 200, "text": feed}
+
+    def workable(self, token: str, *jobs: dict[str, Any]) -> None:
+        listed = [workable_job(f"AB{at}", **job) for at, job in enumerate(jobs)]
+        url = f"https://apply.workable.com/api/v1/widget/accounts/{token}?details=true"
+        self.up[url] = {"status_code": 200, "json": {"name": "Example Oy", "jobs": listed}}
+
+    def smartrecruiters(self, token: str, *jobs: dict[str, Any]) -> None:
+        home = f"https://api.smartrecruiters.com/v1/companies/{token}/postings"
+        listed = [smart_posting(700_001 + at, **job) for at, job in enumerate(jobs)]
+        answer = {"totalFound": len(listed), "content": listed}
+        self.up[f"{home}?limit=100&offset=0"] = {"status_code": 200, "json": answer}
+        for at, job in enumerate(listed, 700_001):
+            self.up[f"{home}/{at}"] = {"status_code": 200, "json": {**smart_ad(at), **job}}
+
+    def ads_opened(self) -> list[str]:
+        return [url.rsplit("/", 1)[-1] for url in self.asked if re.search(r"/postings/\d+$", url)]
 
     def names_tried(self) -> list[str]:
         """On one of the systems, in place of all of them."""
@@ -118,6 +143,7 @@ async def test_a_name_leads_to_the_board(person: Person, boards: Boards) -> None
             "ats": "greenhouse",
             "page": "https://job-boards.greenhouse.io/examplelabs",
             "open_jobs": 2,
+            "tech_only": False,
             "examples": [
                 {"title": "Senior Data Engineer", "place": "Helsinki, Finland"},
                 {"title": "Designer", "place": "Remote, EMEA"},
@@ -149,7 +175,9 @@ async def test_what_a_board_may_be_called(
     tried = boards.names_tried()
     assert tried[: len(first)] == first
     assert set(then) <= set(tried[len(first) :])
-    assert len(boards.asked) == 7 * len(tried)
+    # Workable turns away programs that guess a lot, so it's asked for one name only.
+    assert len([url for url in boards.asked if "workable" in url]) == 1
+    assert len(boards.asked) == 9 * len(tried) + 1
 
     # The rest is only tried when the likelier ones aren't there.
     boards.ashby(first[-1], {})
@@ -189,6 +217,28 @@ async def test_a_board_left_behind(person: Person, boards: Boards) -> None:
     boards.ashby("example", {}, {"title": "Designer"})
     both = await person.look("Example")
     assert [(each["ats"], each["open_jobs"]) for each in both["found"]] == [("ashby", 2)]
+
+
+async def test_workable_is_asked_last(person: Person, boards: Boards) -> None:
+    boards.workable("m-example", {})
+    boards.greenhouse("mexample")
+    there = await person.look("M-Example")
+    assert [(each["ats"], each["name"]) for each in there["found"]] == [("workable", "Example Oy")]
+    assert there["found"][0]["page"] == "https://apply.workable.com/m-example"
+
+    boards.ashby("mexample", {})
+    boards.asked.clear()
+    assert [each["ats"] for each in (await person.look("M-Example"))["found"]] == ["ashby"]
+    assert not [url for url in boards.asked if "workable" in url]
+
+
+async def test_a_system_that_answers_for_any_name(person: Person, boards: Boards) -> None:
+    boards.smartrecruiters("nobody")
+    assert await person.look("Nobody") == {"known": [], "found": []}
+    nowhere = await person.look("https://careers.smartrecruiters.com/nobody", 422)
+    assert nowhere["error"]["message"] == (
+        "SmartRecruiters has no open jobs from 'nobody' at the moment."
+    )
 
 
 @pytest.mark.parametrize(
@@ -260,12 +310,14 @@ async def test_no_room_for_it(
         wolt = await add_company(session, "wolt")
         await ingest_board(session, wolt, [posting("90"), posting("91", title="Designer")])
         await session.commit()
-    boards.ashby("example", {}, {"title": "Designer"}, {"title": "Tester"})
+    titles = ("Data Engineer", "Web Developer", "IT Manager")
+    boards.ashby("example", *({"title": title} for title in titles))
     board = "https://jobs.ashbyhq.com/example"
 
     monkeypatch.setattr(employers, "MOST_JOBS", 2)
     problem = (await person.add(board, 409))["error"]
-    assert problem["code"] == "too_many_jobs" and "3 open jobs" in problem["message"]
+    assert problem["code"] == "too_many_jobs"
+    assert "3 open jobs in software, data and AI in Europe" in problem["message"]
 
     monkeypatch.setattr(employers, "MOST_JOBS", 3)
     monkeypatch.setattr(employers, "ROOM", 4)
@@ -275,6 +327,43 @@ async def test_no_room_for_it(
     assert [each["name"] for each in await person.ask("GET", "/companies")] == ["Wolt"]
     monkeypatch.setattr(employers, "ROOM", 5)
     assert (await person.add(board))["open_jobs"] == 3
+
+
+async def test_a_very_large_employer(
+    app: FastAPI, person: Person, boards: Boards, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Only its jobs in software, data and AI come in, and only their ads are opened."""
+    monkeypatch.setattr(employers, "MOST_JOBS", 3)
+    texas = {"city": "Austin", "country": "us", "fullLocation": "Austin, TX, United States"}
+    boards.smartrecruiters(
+        "ExampleCranes",
+        {"name": "Crane Operator"},
+        {"name": "Software Engineer"},
+        {"name": "Piping Engineer"},
+        {"name": "Data Scientist"},
+        {"name": "Cloud Architect", "location": texas},
+    )
+    page = "https://careers.smartrecruiters.com/ExampleCranes"
+
+    found = (await person.look(page))["found"][0]
+    assert (found["name"], found["open_jobs"], found["tech_only"]) == ("Example Cranes", 2, True)
+    assert boards.ads_opened() == []
+    added = await person.add(page)
+
+    assert (added["open_jobs"], added["tech_only"]) == (2, True)
+    assert sorted(boards.ads_opened()) == ["700002", "700004"]
+    # A single job of theirs can be added all the same, and it stays while it's on a board.
+    link = "https://jobs.smartrecruiters.com/ExampleCranes/700001-crane-operator"
+    crane = await person.ask("POST", "/jobs/look", json={"text": link})
+    boards.asked.clear()
+    await person.ask("PUT", f"/jobs/{crane['job']['id']}/saved", json={})
+    async with app.state.sessionmaker() as session, make_client() as client:
+        company = await session.scalar(select(Company))
+        assert company
+        result = await fetch_company(session, client, company.id)
+    assert result and (result.seen, result.closed, company.open_jobs) == (3, 0, 3)
+    # They were opened a moment ago.
+    assert boards.ads_opened() == []
 
 
 async def test_so_many_employers_a_day(

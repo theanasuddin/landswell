@@ -75,6 +75,37 @@ async def test_jobs_only_outside_europe_and_open_applications_are_skipped(
     assert [(job.title, job.location_scope) for job in jobs] == [("Data Engineer", "global")]
 
 
+async def test_a_job_on_somebodys_board_stays_wherever_it_is(session: AsyncSession) -> None:
+    company = await add_company(session)
+    away = posting("7", locations=["Austin, TX"])
+    await ingest_board(session, company, [away], keep_keys=frozenset({"7"}), now=NOW)
+    later = NOW + timedelta(hours=4)
+
+    stays = await ingest_board(session, company, [away], keep_ids={"7"}, now=later)
+    assert (stays.closed, len(await open_jobs(session))) == (0, 1)
+    goes = await ingest_board(session, company, [away], now=later + timedelta(hours=4))
+    assert (goes.closed, len(await open_jobs(session))) == (1, 0)
+
+
+async def test_an_ad_that_was_not_opened_this_time_stays_as_it_is(session: AsyncSession) -> None:
+    company = await add_company(session)
+    await ingest_board(session, company, [posting("1")], now=NOW)
+    later = NOW + timedelta(hours=4)
+    listed = [
+        posting("1", description_html="", opened=False),
+        # New, and there's no ad of it yet.
+        posting("2", title="Analyst", description_html="", opened=False),
+    ]
+
+    result = await ingest_board(session, company, listed, now=later)
+
+    assert (result.created, result.updated, result.closed, result.skipped) == (0, 0, 0, 1)
+    job = (await open_jobs(session))[0]
+    assert job.description_text.startswith("You will design") and job.last_seen_at == later
+    one = await session.scalar(select(JobPosting))
+    assert one and (one.last_seen_at, one.read_at) == (later, NOW)
+
+
 async def test_an_imported_job_is_kept_even_outside_europe(session: AsyncSession) -> None:
     company = await add_company(session)
 

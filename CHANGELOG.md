@@ -88,6 +88,10 @@ New:
 - Before you send, Landswell tells you when your letter names something that the CV for that job leaves out.
 - One press puts a skill on your profile where an ad asks for it, and another takes it off again.
 - Your design can take over the headings of the CV you uploaded.
+- Nine more employers, among them CSC, Futurice, Nitor and M-Files. Landswell now reads eight of the systems that
+  employers keep their job boards on, so more of the ones you add yourself are found. Workable, SmartRecruiters
+  and Personio are new.
+- Of a very large employer, such as AFRY, only the jobs in software, data and AI come in.
 - Jobs say what they pay and whom to ask, when the ad does.
 - You can correct a job that you added, or delete it.
 
@@ -101,6 +105,7 @@ Better:
 - The list of models says when there's no credit in your OpenRouter account yet, so that only the free ones
   answer.
 - Corrections that go in with one press can be undone.
+- A job outside Europe that you've saved stays on your board for as long as the employer lists it.
 - The agent says what else an ad asks for besides a letter and a CV, and whether you have it.
 - Documents and your board say how many answers you've written for a job.
 - Corrections leave more of a draft alone. When only the end of a sentence claims too much, that end goes

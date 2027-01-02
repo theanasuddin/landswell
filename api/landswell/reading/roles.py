@@ -467,6 +467,38 @@ def roles_in(title: str) -> tuple[str, ...]:
     return ()
 
 
+# Kinds that are always about software or data, and words that say so for the others: an architect
+# may draw houses, and a tester may test concrete.
+_TECH = frozenset(
+    {"backend", "frontend", "fullstack", "mobile", "games", "embedded", "data_engineering"}
+    | {"data_science", "ml", "cloud", "it"}
+)
+_MAYBE_TECH = frozenset(
+    {"software", "analytics", "architecture", "security", "testing", "solutions", "research"}
+    | {"tech_lead", "hardware", "product", "project"}
+)
+_TECH_WORDS = re.compile(
+    r"software|ohjelmisto|mjukvar|programvar|programm|developer|kehittäjä|utvecklare|udvikler"
+    r"|entwickler|\bcoder\b|\bdata|tietoturva|cyber|kyber|pentest|penetration|cloud|pilvi|devops"
+    r"|(?<!\w)(?:ai|ml|it|ict|qa|bi|sap|erp|crm|ux|ui|api)(?![\w&])|machine learning"
+    r"|koneoppi|tekoäly|digital|business (?:analyst|intelligence)|\bweb|\bjava|python|\.net\b"
+    r"|c\+\+|c#|\blinux|robot|analytics|information (?:security|systems)|application|sovellus"
+    r"|systemutveck|(?:solution|enterprise|system)s? architect|lösningsarkitekt"
+    r"|systemarkitekt|test automation|testautomaatio|computer",
+    re.IGNORECASE,
+)
+
+
+@lru_cache(maxsize=4096)
+def is_tech(title: str) -> bool:
+    """Whether a title is about software, data, AI or IT. It's for employers that also hire
+    hundreds of others, so what isn't clear counts as no."""
+    roles = set(roles_in(title))
+    if roles & _TECH:
+        return True
+    return bool(roles & _MAYBE_TECH and _TECH_WORDS.search(title[:_LONGEST]))
+
+
 def _match(part: str, rules: tuple[tuple[str, re.Pattern[str]], ...]) -> tuple[str, ...]:
     return tuple(dict.fromkeys(role for role, pattern in rules if pattern.search(part)))
 

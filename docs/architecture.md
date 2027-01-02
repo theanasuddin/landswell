@@ -81,25 +81,28 @@ things, so the running version keeps working while a new one deploys.
 
 ## Jobs
 
-Jobs come from employers' public job boards on five applicant tracking systems:
-Greenhouse, Lever, Ashby, Recruitee and Teamtailor. Each has a feed that needs no key.
-`api/landswell/jobs/watchlist.py` lists the 47 boards Landswell started with, and anyone
-signed in can add others.
+Jobs come from employers' public job boards on eight applicant tracking systems:
+Greenhouse, Lever, Ashby, Recruitee, Teamtailor, Workable, SmartRecruiters and Personio. Each
+has a feed that needs no key. `api/landswell/jobs/watchlist.py` lists the boards Landswell
+follows from day one, and anyone signed in can add others.
 
 They do that in Settings, with the employer's name or the address of its careers page, or by
 adding a job from its link (`jobs/employers.py`). From a name we guess what its board may be
-called, in five ways at most, and ask all five systems for it. From an address we take the name
+called, in five ways at most, and ask the systems for it. Workable shuts out programs that ask for
+boards that aren't there, so it's asked last, and for one name only. From an address we take the name
 in it, and don't open the page. The answer says how many jobs are open to people in Europe and
 names three, so that they can tell whether it's the right employer. Once added, its board is read
 like the others and everyone sees its jobs. The free database has room for some 5,000 open jobs, so
-that's the limit for all employers, and one alone can bring 300.
+that's the limit for all employers, and one alone can bring 300. Of an employer with more than that
+only the jobs in software, data and AI come in, going by their titles (`is_tech` in
+`reading/roles.py`).
 
 ```mermaid
 flowchart LR
   cron[Supabase Cron, every minute] -->|pg_net POST with secret| tick[/internal/tick/]
   tick -->|due boards| tasks[(tasks table)]
   tasks -->|lease with SKIP LOCKED| fetch[Fetch a board]
-  fetch -->|feed| ats[Greenhouse, Lever, Ashby, Recruitee, Teamtailor]
+  fetch -->|feed| ats[Eight systems for job boards]
   fetch --> ingest[Clean, place, deduplicate]
   ingest --> jobs[(jobs and job_postings)]
 ```
@@ -112,11 +115,14 @@ model, daily rounds and emails, and those go before the boards.
 
 Reading a board:
 
-1. The connector turns the feed into a common shape (`sources/`).
+1. The connector turns the feed into a common shape (`sources/`). SmartRecruiters lists its jobs
+   without the ads, so those are opened one by one: new ones at once, the others once a day, and
+   120 at most in one go (`jobs/boards.py`).
 2. The ad's HTML is cleaned down to paragraphs, lists, headings and links. The browser
    cleans it again before showing it.
 3. Locations are matched against countries, cities and words such as EMEA. Jobs only
-   outside Europe are dropped, unless someone imported that job by its link.
+   outside Europe are dropped, unless someone imported that job by its link. One that's on
+   somebody's board stays for as long as the employer lists it, wherever it is.
 4. Postings are matched to jobs: first by the board's own ID, then by a fingerprint of
    employer, title and the start of the ad, then by an ad that is at least 90 percent the
    same with the same title. So one opening listed once per city shows up once.

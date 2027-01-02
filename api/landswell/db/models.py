@@ -470,7 +470,10 @@ class ProfileLanguage(Base):
 # Job discovery. Companies and jobs are shared by everyone, except jobs that someone added:
 # those carry `added_by` and only that person sees them.
 
-ATS_KINDS = ("greenhouse", "lever", "ashby", "recruitee", "teamtailor")
+ATS_KINDS = (
+    *("greenhouse", "lever", "ashby", "recruitee", "teamtailor"),
+    *("workable", "smartrecruiters", "personio"),
+)
 WORK_MODES = ("onsite", "hybrid", "remote")
 EMPLOYMENT_TYPES = ("full_time", "part_time", "contract", "internship", "thesis")
 TASK_STATUSES = ("queued", "running", "done", "failed")
@@ -508,6 +511,8 @@ class Company(Base):
     on_watchlist: Mapped[bool] = mapped_column(
         Boolean, server_default=text("false"), nullable=False
     )
+    # It has more jobs than we have room for, so only those in software, data and AI come in.
+    tech_only: Mapped[bool] = mapped_column(Boolean, server_default=text("false"), nullable=False)
     fetch_interval_minutes: Mapped[int] = mapped_column(
         Integer, server_default=text("240"), nullable=False
     )
@@ -683,6 +688,8 @@ class JobPosting(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When we last had the ad itself. Some boards list their jobs without the ads.
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class JobForm(Base):

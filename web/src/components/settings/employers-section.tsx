@@ -122,14 +122,17 @@ function Found({ employer }: { employer: FoundEmployer }) {
       </InTheList>
     );
   }
-  const jobs = employer.open_jobs ? `${countOf(employer.open_jobs, "open job")} in Europe` : "No open jobs in Europe now";
+  const ours = employer.tech_only ? " in software, data and AI" : "";
+  const jobs = employer.open_jobs
+    ? `${countOf(employer.open_jobs, "open job")}${ours} in Europe`
+    : `No open jobs${ours} in Europe now`;
   return (
     <div className="space-y-3">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 space-y-1">
           <p className="font-medium text-fg">{employer.name}</p>
           <p className="text-xs text-fg-muted">
-            {jobs}.{" "}
+            {jobs}.{employer.tech_only ? " It has hundreds of others, which stay out." : ""}{" "}
             <a href={employer.page} target="_blank" rel="noopener noreferrer" className={linkClasses}>
               See its board on {systemName(employer.ats)}
             </a>

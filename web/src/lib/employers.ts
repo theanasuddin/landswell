@@ -10,6 +10,9 @@ const SYSTEMS: Record<string, string> = {
   ashby: "Ashby",
   recruitee: "Recruitee",
   teamtailor: "Teamtailor",
+  workable: "Workable",
+  smartrecruiters: "SmartRecruiters",
+  personio: "Personio",
 };
 
 /** The system an employer keeps its job board on, the way it writes itself. */

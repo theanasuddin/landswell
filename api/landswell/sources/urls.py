@@ -49,11 +49,15 @@ _GREENHOUSE_HOSTS: dict[str, Region] = {
     "boards.eu.greenhouse.io": "eu",
     "job-boards.eu.greenhouse.io": "eu",
 }
+_PERSONIO = re.compile(r"(?P<name>[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)\.jobs\.personio\.(?:de|com)")
+_SMARTRECRUITERS_HOSTS = {"jobs.smartrecruiters.com", "careers.smartrecruiters.com"}
+# Parts of an address on Workable that aren't an employer's name
+_NOT_ON_WORKABLE = {"j", "api", "static", "www", "apply", "jobs", "help", "resources"}
 _LEVER_HOSTS: dict[str, Region] = {"jobs.lever.co": "us", "jobs.eu.lever.co": "eu"}
 
 
 def parse_job_url(url: str, teamtailor_hosts: frozenset[str] = frozenset()) -> JobLink | None:
-    """Read a job link from Greenhouse, Lever, Ashby, Recruitee or Teamtailor.
+    """Read a job link on one of the job boards we know.
 
     Teamtailor sites on an employer's own domain are only recognised when that domain is
     already a known board (`teamtailor_hosts`), so we never fetch arbitrary hosts.
@@ -92,6 +96,21 @@ def parse_job_url(url: str, teamtailor_hosts: frozenset[str] = frozenset()) -> J
         if match := re.fullmatch(r"(/[a-z]{2}(-[a-z]{2})?)?/jobs/(\d+)(-[^/]*)?/?", path):
             return JobLink(Board("teamtailor", token), match[3])
         return None
+    if host == "apply.workable.com" or host.endswith(".workable.com"):
+        # The short form, /j/<code>, doesn't say whose job it is. Opened, it leads to the long one.
+        if match := re.fullmatch(rf"(?:/({_SEGMENT}))?/j/([0-9A-Za-z]+)(/apply)?/?", path):
+            token = match[1] or host.removesuffix(".workable.com")
+            if token.lower() not in _NOT_ON_WORKABLE:
+                return JobLink(Board("workable", token.lower()), match[2].lower())
+        return None
+    if host in _SMARTRECRUITERS_HOSTS:
+        if match := re.fullmatch(rf"/({_SEGMENT})/(\d{{6,}})(-[^/]*)?/?", path):
+            return JobLink(Board("smartrecruiters", match[1]), match[2])
+        return None
+    if found := _PERSONIO.fullmatch(host):
+        if match := re.fullmatch(r"/job/(\d+)/?", path):
+            return JobLink(Board("personio", found["name"]), match[1])
+        return None
     return None
 
 
@@ -105,6 +124,7 @@ _ON_ASHBY = re.compile(r"//jobs\.ashbyhq\.com/(?P<name>[^/\"'?#\s<>\\]{2,100})")
 _NOT_A_BOARD = {"embed", "v1", "jobs", "users", "assets"}
 _KNOWN = re.compile(
     r"\bgreenhouse\.io/|\blever\.co/|\bashbyhq\.com/|\.recruitee\.com/|\.teamtailor\.com/"
+    r"|\bworkable\.com/|\bsmartrecruiters\.com/|\.personio\.(?:de|com)/"
 )
 
 
@@ -170,6 +190,15 @@ def parse_board_url(url: str, teamtailor_hosts: frozenset[str] = frozenset()) ->
         token = host.removesuffix(".teamtailor.com")
         if _LABEL.fullmatch(token):
             return Board("teamtailor", token)
+    elif host.endswith(".workable.com"):
+        token = first if host == "apply.workable.com" else host.removesuffix(".workable.com")
+        if re.fullmatch(_SEGMENT, token) and token.lower() not in _NOT_ON_WORKABLE:
+            return Board("workable", token.lower())
+    elif host in _SMARTRECRUITERS_HOSTS:
+        if re.fullmatch(_SEGMENT, first):
+            return Board("smartrecruiters", first)
+    elif found := _PERSONIO.fullmatch(host):
+        return Board("personio", found["name"])
     return None
 
 
@@ -188,6 +217,12 @@ def board_page(board: Board) -> str:
             return f"https://{board.token}.recruitee.com"
         case "teamtailor":
             return f"https://{host_for(board.token)}"
+        case "workable":
+            return f"https://apply.workable.com/{token}"
+        case "smartrecruiters":
+            return f"https://careers.smartrecruiters.com/{token}"
+        case "personio":
+            return f"https://{board.token}.jobs.personio.de"
 
 
 def job_key(job: NormalizedJob) -> str:

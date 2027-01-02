@@ -5,15 +5,15 @@ from datetime import UTC, datetime
 from typing import cast
 
 import httpx
-from sqlalchemy import select, text
+from sqlalchemy import exists, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from landswell.db.models import Company
+from landswell.db.models import Application, Company, JobPosting
 from landswell.db.repositories import read_setting, write_setting
+from landswell.jobs.boards import Before, listed_on, with_ads
 from landswell.jobs.ingest import IngestResult, ingest_board
 from landswell.jobs.watchlist import WATCHLIST, WatchedCompany, watchlist_hash
 from landswell.sources.base import Ats, Board, Region, SourceError
-from landswell.sources.registry import source_for
 
 log = logging.getLogger(__name__)
 
@@ -59,6 +59,7 @@ async def sync_watchlist(
         company.country = entry.country
         company.website = entry.website
         company.on_watchlist = True
+        company.tech_only = entry.tech_only
         await session.flush()
         listed.add(company.id)
     for company in existing:
@@ -103,6 +104,22 @@ async def enqueue_due_fetches(session: AsyncSession, limit: int = 100) -> int:
     return len(result.all())
 
 
+async def known_before(session: AsyncSession, company: Company) -> Before:
+    """What we know of its board from the last time we read it."""
+    saved = exists().where(Application.job_id == JobPosting.job_id)
+    rows = await session.execute(
+        select(JobPosting.external_id, JobPosting.read_at, saved).where(
+            JobPosting.company_id == company.id, JobPosting.source == company.ats
+        )
+    )
+    postings = list(rows.tuples())
+    return Before(
+        read_at={number: read_at for number, read_at, _ in postings if read_at},
+        kept=frozenset(number for number, _, on_a_board in postings if on_a_board),
+        tech_only=company.tech_only,
+    )
+
+
 async def fetch_company(
     session: AsyncSession, client: httpx.AsyncClient, company_id: int
 ) -> IngestResult | None:
@@ -111,14 +128,15 @@ async def fetch_company(
     if company is None:
         return None
     board = board_of(company)
+    before = await known_before(session, company)
     try:
-        jobs = await source_for(board.ats).fetch(client, board)
+        jobs = await with_ads(client, board, await listed_on(client, board), before)
     except SourceError as exc:
         company.last_fetched_at = datetime.now(UTC)
         company.last_error = str(exc)
         await session.commit()
         raise
-    result = await ingest_board(session, company, jobs)
+    result = await ingest_board(session, company, jobs, keep_ids=before.kept)
     await session.commit()
     log.info("Fetched %s: %s", company.slug, result)
     return result

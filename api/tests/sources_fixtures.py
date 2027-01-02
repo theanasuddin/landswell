@@ -135,3 +135,111 @@ TEAMTAILOR_RSS = """<?xml version="1.0" encoding="UTF-8"?>
     </item>
   </channel>
 </rss>"""
+
+
+def workable_job(code: str = "A1B2C3D4E5", **overrides: Any) -> dict[str, Any]:
+    return {
+        "title": "Data Engineer",
+        "shortcode": code,
+        "code": "",
+        "employment_type": "Full-time",
+        "telecommuting": False,
+        "department": "Engineering",
+        "url": f"https://apply.workable.com/j/{code}",
+        "shortlink": f"https://apply.workable.com/j/{code}",
+        "application_url": f"https://apply.workable.com/j/{code}/apply",
+        "published_on": "2026-12-15",
+        "created_at": "2026-12-14",
+        "country": "Finland",
+        "city": "Tampere",
+        "state": "Pirkanmaa",
+        "locations": [
+            {
+                "country": "Finland",
+                "countryCode": "FI",
+                "city": "Tampere",
+                "region": "Pirkanmaa",
+                "hidden": False,
+            },
+            {"country": "Germany", "countryCode": "DE", "city": "Ulm", "hidden": True},
+        ],
+        "description": "<p>Build pipelines in Python.</p>",
+        **overrides,
+    }
+
+
+def smart_posting(number: int = 744000169000001, **overrides: Any) -> dict[str, Any]:
+    """One in the list, which comes without the ad."""
+    return {
+        "id": str(number),
+        "name": "Data Engineer",
+        "uuid": "e944baa0-b130-40c9-acc6-000000000001",
+        "refNumber": "60067",
+        "company": {"identifier": "ExampleCranes", "name": "Example Cranes"},
+        "releasedDate": "2026-12-31T07:18:15.151Z",
+        "location": {
+            "city": "Hyvinkää",
+            "country": "fi",
+            "remote": False,
+            "hybrid": True,
+            "fullLocation": "Hyvinkää, , Finland",
+        },
+        "department": {},
+        "function": {"id": "engineering", "label": "Engineering"},
+        "typeOfEmployment": {"id": "permanent", "label": "Full-time"},
+        "customField": [{"fieldId": "1", "fieldLabel": "Region", "valueLabel": "North"}],
+        "ref": f"https://api.smartrecruiters.com/v1/companies/ExampleCranes/postings/{number}",
+        "creator": {"name": "Somebody Recruiting"},
+        "language": {"code": "en-GB", "label": "English (UK)"},
+        **overrides,
+    }
+
+
+def smart_ad(number: int = 744000169000001, **overrides: Any) -> dict[str, Any]:
+    """The same with its ad."""
+    page = f"https://jobs.smartrecruiters.com/ExampleCranes/{number}-data-engineer"
+    return {
+        **smart_posting(number),
+        "postingUrl": page,
+        "applyUrl": f"{page}?oga=true",
+        "jobAd": {
+            "sections": {
+                "companyDescription": {"title": "Company Description", "text": "<p>We lift.</p>"},
+                "jobDescription": {"title": "Job Description", "text": "<p>Move data.</p>"},
+                "qualifications": {"title": "Qualifications", "text": "<ul><li>SQL</li></ul>"},
+                "additionalInformation": {"title": "Additional Information", "text": ""},
+                "videos": {"urls": []},
+            }
+        },
+        "active": True,
+        **overrides,
+    }
+
+
+def personio_position(number: int = 2919702, ad: str = "<p>Train models.</p>", **more: str) -> str:
+    fields = {
+        "office": "Munich",
+        "department": "Engineering",
+        "name": "Working Student Machine Learning (d/f/m)",
+        "employmentType": "working_student",
+        "schedule": "part-time",
+        "createdAt": "2026-12-03T10:48:46+00:00",
+        "applyUrl": f"https://example.jobs.personio.de/job/{number}",
+        **more,
+    }
+    about = (
+        "<jobDescription><name>Your tasks &amp; more</name>"
+        f"<value><![CDATA[{ad}]]></value></jobDescription>"
+        if ad
+        else ""
+    )
+    rest = "".join(f"<{tag}>{text}</{tag}>" for tag, text in fields.items())
+    return (
+        f"<position><id>{number}</id>{rest}<jobDescriptions>{about}</jobDescriptions>"
+        "<additionalOffices><office>Berlin</office></additionalOffices></position>"
+    )
+
+
+def personio_feed(*positions: str) -> str:
+    listed = "".join(positions)
+    return f'<?xml version="1.0" encoding="UTF-8"?><workzag-jobs>{listed}</workzag-jobs>'

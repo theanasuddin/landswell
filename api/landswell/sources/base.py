@@ -8,14 +8,34 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
-from typing import Any, Literal, Protocol
+from typing import Any, Literal, Protocol, runtime_checkable
 
 import httpx
 
 from landswell import SITE, __version__
 from landswell.tasks.errors import TaskError
 
-Ats = Literal["greenhouse", "lever", "ashby", "recruitee", "teamtailor"]
+Ats = Literal[
+    "greenhouse",
+    "lever",
+    "ashby",
+    "recruitee",
+    "teamtailor",
+    "workable",
+    "smartrecruiters",
+    "personio",
+]
+# The way each of them writes its name.
+SYSTEMS: dict[Ats, str] = {
+    "greenhouse": "Greenhouse",
+    "lever": "Lever",
+    "ashby": "Ashby",
+    "recruitee": "Recruitee",
+    "teamtailor": "Teamtailor",
+    "workable": "Workable",
+    "smartrecruiters": "SmartRecruiters",
+    "personio": "Personio",
+}
 Region = Literal["us", "eu"]
 WorkMode = Literal["onsite", "hybrid", "remote"]
 EmploymentType = Literal["full_time", "part_time", "contract", "internship", "thesis"]
@@ -32,6 +52,10 @@ class Board:
     ats: Ats
     token: str
     region: Region = "us"
+
+    @property
+    def system(self) -> str:
+        return SYSTEMS[self.ats]
 
 
 @dataclass
@@ -52,6 +76,8 @@ class NormalizedJob:
     employment_type: EmploymentType | None = None
     language: str | None = None
     published_at: datetime | None = None
+    # False when a board's list comes without the ads and this one hasn't been opened.
+    opened: bool = True
     # The posting as the board sent it, minus the long text fields.
     raw: dict[str, Any] = field(default_factory=dict)
 
@@ -63,7 +89,7 @@ class SourceError(TaskError):
 class BoardNotFound(SourceError):
     def __init__(self, board: Board) -> None:
         super().__init__(
-            f"{board.ats.title()} has no job board called '{board.token}'.", retryable=False
+            f"{board.system} has no job board called '{board.token}'.", retryable=False
         )
 
 
@@ -71,6 +97,15 @@ class JobSource(Protocol):
     def board_url(self, board: Board) -> str: ...
 
     async def fetch(self, client: httpx.AsyncClient, board: Board) -> list[NormalizedJob]: ...
+
+
+@runtime_checkable
+class OpensAds(Protocol):
+    """A system whose list of jobs comes without the ads, which then get opened one by one."""
+
+    async def open_ad(
+        self, client: httpx.AsyncClient, board: Board, job: NormalizedJob
+    ) -> NormalizedJob | None: ...
 
 
 ClientFactory = Callable[[], httpx.AsyncClient]
@@ -86,7 +121,7 @@ def make_client() -> httpx.AsyncClient:
 
 async def get(client: httpx.AsyncClient, url: str, board: Board) -> httpx.Response:
     """GET with the error handling every connector wants."""
-    name = board.ats.title()
+    name = board.system
     try:
         response = await client.get(url)
     except httpx.TimeoutException as exc:

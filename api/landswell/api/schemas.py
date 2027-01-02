@@ -1395,6 +1395,8 @@ class CompanyOut(BaseModel):
     # Where people see the board.
     page: str
     open_jobs: int
+    # It has so many jobs that we keep only those in software, data and AI.
+    tech_only: bool
     last_success_at: datetime | None
     # Why the last read didn't work, if it didn't.
     last_error: str | None
@@ -1425,6 +1427,7 @@ class FoundCompanyOut(BaseModel):
     page: str
     # Those that are open to people in Europe.
     open_jobs: int
+    tech_only: bool
     examples: list[OpeningOut]
 
 
